@@ -107,6 +107,27 @@ header button.active { background: rgba(37,99,235,.35); color: #fff;
 }
 .doc-name:empty { display: none; }
 
+/* Proyectos recientes: flecha junto a «Abrir» con su lista desplegable. */
+.recent-wrap { position: relative; display: inline-flex; }
+#recent-btn { padding-left: 2px; padding-right: 2px; margin-left: -4px; }
+#recent-btn .chev { width: 12px; height: 12px; opacity: .7; }
+.recent-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+  border-bottom: 1px solid var(--grid); cursor: pointer; }
+.recent-item:hover { background: var(--grid); }
+.recent-item .ri-kind { flex: none; font-size: 10px; font-weight: 600;
+  padding: 1px 5px; border-radius: 4px; background: var(--grid-strong);
+  color: var(--ink-2); }
+.recent-item .ri-main { flex: 1; min-width: 0; }
+.recent-item .ri-name { font-size: 12.5px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.recent-item .ri-sub { font-size: 11px; color: var(--ink-3); overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.recent-item .ri-del { flex: none; border: 0; background: none; padding: 2px 6px;
+  font-size: 14px; line-height: 1; color: var(--ink-3); cursor: pointer; }
+.recent-empty, .recent-foot { padding: 10px 12px; font-size: 11.5px;
+  color: var(--ink-3); }
+.recent-foot button { font-size: 11.5px; }
+
 /* Versiones: botón en la barra superior con su lista desplegable. */
 .versions-wrap { position: relative; }
 #versions-btn .chev { width: 12px; height: 12px; opacity: .7; }
@@ -782,6 +803,13 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   <div class="hgroup">
     <button id="new-btn" class="icon-only" title="New section"><svg class="ic"><use href="#i-new"/></svg></button>
     <button id="open-btn" class="icon-only" title="Open project (Ctrl+O)"><svg class="ic"><use href="#i-open"/></svg></button>
+    <div class="recent-wrap">
+      <button id="recent-btn" class="icon-only" title="Recent projects (disk and Google Drive)"><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+      <div id="recent-pop" class="popover hidden">
+        <div class="popover-head">Recent projects</div>
+        <div id="recent-list"></div>
+      </div>
+    </div>
     <button id="save-btn" class="icon-only" title="Save (Ctrl+S)"><svg class="ic"><use href="#i-save"/></svg></button>
     <button id="saveas-btn" class="icon-only" title="Save as… (Ctrl+Shift+S)"><svg class="ic"><use href="#i-save-as"/></svg></button>
     <button id="google-btn" class="icon-only" title="Google account: open and save projects in Google Drive"></button>
@@ -1264,7 +1292,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 window.SW = window.SW || {};
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.32.1",
+  version: "0.32.2",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1276,6 +1304,17 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.32.2", date: "2026-12-01", highlights: [
+      "Google Drive remembers the last folder where the project was saved " +
+        "(or opened from), even after reloading the page: \"Save to " +
+        "Drive…\", \"Save in another folder…\" and \"Open / import from " +
+        "Drive…\" open right inside it, in a \"Last: <folder>\" tab.",
+      "Recent projects: the arrow next to Open lists the last 10 projects " +
+        "opened or saved, on disk or in Google Drive, to reopen them with a " +
+        "click (in Chrome / Edge a file on disk only asks to confirm " +
+        "permission). The system's Open and Save as dialogs also start in " +
+        "the folder of the last project.",
+    ] },
     { version: "0.32.1", date: "2026-10-29", highlights: [
       "Map rasters are embedded in the saved project reliably: they are " +
         "copied into memory when loaded, so re-exporting, moving or " +
@@ -27878,6 +27917,7 @@ SW.view = (function () {
     wireLayoutToggles();
 
     wireVersionsPopover();
+    wireRecentPopover();
 
     $("undo-btn").addEventListener("click", function () {
       SW.undo.undo(); requestDraw();
@@ -27992,6 +28032,99 @@ SW.view = (function () {
       SW.actions.unfoldApply(unfoldPin ? +unfoldPin.value || 0 : 0,
                              unfoldDatum ? +unfoldDatum.value || 0 : 0,
                              unfoldAmount ? +unfoldAmount.value : 100);
+    });
+  }
+
+  /* Proyectos recientes: flecha junto a «Abrir» con la lista de SW.recent.
+   * Se cierra con un click fuera o con Escape. */
+  function wireRecentPopover() {
+    const btn = $("recent-btn"), pop = $("recent-pop"), box = $("recent-list");
+    if (!btn || !pop || !box) return;
+    SW.recent.load();
+    function ago(t) {
+      const m = Math.round((Date.now() - t) / 60000);
+      if (m < 1) return "just now";
+      if (m < 60) return m + " min ago";
+      const h = Math.round(m / 60);
+      if (h < 24) return h + " h ago";
+      return new Date(t).toLocaleDateString();
+    }
+    function render() {
+      box.textContent = "";
+      const L = SW.recent.list();
+      if (!L.length) {
+        const d = document.createElement("div");
+        d.className = "recent-empty";
+        d.textContent = "No recent projects yet. Projects you open or save " +
+                        "(on disk or in Google Drive) appear here.";
+        box.appendChild(d);
+        return;
+      }
+      L.forEach(function (e) {
+        const row = document.createElement("div");
+        row.className = "recent-item";
+        row.title = e.kind === "drive"
+          ? "Google Drive" + (e.folder ? " › " + e.folder : "") + " › " + e.name
+          : "On disk: " + e.name;
+        const k = document.createElement("span");
+        k.className = "ri-kind";
+        k.textContent = e.kind === "drive" ? "Drive" : "Disk";
+        const main = document.createElement("div");
+        main.className = "ri-main";
+        const n = document.createElement("div");
+        n.className = "ri-name";
+        n.textContent = e.name;
+        const sub = document.createElement("div");
+        sub.className = "ri-sub";
+        sub.textContent = (e.kind === "drive" && e.folder ? e.folder + " · " : "") +
+                          ago(e.when);
+        main.appendChild(n);
+        main.appendChild(sub);
+        const del = document.createElement("button");
+        del.className = "ri-del";
+        del.type = "button";
+        del.title = "Remove from the list";
+        del.textContent = "×";
+        del.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          SW.recent.remove(e.key).then(render);
+          render();
+        });
+        row.appendChild(k);
+        row.appendChild(main);
+        row.appendChild(del);
+        row.addEventListener("click", function () {
+          setOpen(false);
+          SW.project.openRecent(e);
+        });
+        box.appendChild(row);
+      });
+      const foot = document.createElement("div");
+      foot.className = "recent-foot";
+      const clr = document.createElement("button");
+      clr.type = "button";
+      clr.textContent = "Clear list";
+      clr.addEventListener("click", function () {
+        SW.recent.clear().then(render);
+        render();
+      });
+      foot.appendChild(clr);
+      box.appendChild(foot);
+    }
+    function setOpen(open) {
+      pop.classList.toggle("hidden", !open);
+      btn.classList.toggle("active", open);
+      if (open) { render(); SW.recent.load().then(render); }
+    }
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      setOpen(pop.classList.contains("hidden"));
+    });
+    pop.addEventListener("click", function (e) { e.stopPropagation(); });
+    document.addEventListener("click", function () { setOpen(false); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !pop.classList.contains("hidden"))
+        setOpen(false);
     });
   }
 
@@ -28464,9 +28597,18 @@ SW.gdrive = (function () {
         .setSelectFolderEnabled(false).setMode(P.DocsViewMode.LIST);
       const shared = new P.DocsView(P.ViewId.DOCS).setEnableDrives(true)
         .setIncludeFolders(true).setSelectFolderEnabled(false);
+      const views = [mine, shared];
+      const last = lastFolder();
+      if (last) {
+        const v = new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true)
+          .setSelectFolderEnabled(false).setEnableDrives(true)
+          .setMode(P.DocsViewMode.LIST).setParent(last.id);
+        if (v.setLabel) v.setLabel("Last: " + (last.name || "folder"));
+        views.unshift(v);
+      }
       return new Promise(function (resolve) {
         const p = buildPicker(r[0], opts.title || "Open from Google Drive",
-                              [mine, shared], resolve);
+                              views, resolve);
         let b = p.builder;
         if (opts.multiple) b = b.enableFeature(P.Feature.MULTISELECT_ENABLED);
         b.build().setVisible(true);
@@ -28474,8 +28616,45 @@ SW.gdrive = (function () {
     });
   }
 
-  /** Selector de carpeta (abre en `startIn`, la última usada).
-   *  Resuelve {id, name} o null. */
+  /** Última carpeta de Drive usada ({id, name}) o null. Se recuerda en
+   *  localStorage: sobrevive a recargar la página. */
+  function lastFolder() {
+    const f = cfg().folder;
+    return f && f.id ? f : null;
+  }
+
+  /** Recuerda `id` como última carpeta. Sin nombre conserva el que ya se
+   *  sabía de esa carpeta (o lo pide a Drive, si la app puede verla). */
+  function rememberFolder(id, name) {
+    if (!id) return;
+    const prev = lastFolder();
+    if (!name && prev && prev.id === id) name = prev.name;
+    setCfg({ folder: { id: id, name: name || "" } });
+    if (name || !isSignedIn()) return;
+    fetch(API + "/" + encodeURIComponent(id) +
+          "?fields=name&supportsAllDrives=true",
+          { headers: { Authorization: "Bearer " + token.value } })
+      .then(r => (r.ok ? r.json() : null))
+      .then(function (j) {
+        const cur = lastFolder();
+        if (j && j.name && cur && cur.id === id)
+          setCfg({ folder: { id: id, name: j.name } });
+      }).catch(() => null);
+  }
+
+  /** Carpeta (primer padre) de un archivo de Drive, o null. */
+  function parentOf(id) {
+    if (!isSignedIn() || !id) return Promise.resolve(null);
+    return fetch(API + "/" + encodeURIComponent(id) +
+                 "?fields=parents&supportsAllDrives=true",
+                 { headers: { Authorization: "Bearer " + token.value } })
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => (j && j.parents && j.parents[0]) || null)
+      .catch(() => null);
+  }
+
+  /** Selector de carpeta (abre DENTRO de `startIn` {id, name}, la última
+   *  usada, en una pestaña con su nombre). Resuelve {id, name} o null. */
   function pickFolder(startIn) {
     return Promise.all([ensureSignedIn(), loadPicker()]).then(function (r) {
       const P = window.google.picker;
@@ -28483,7 +28662,15 @@ SW.gdrive = (function () {
         .setIncludeFolders(true).setSelectFolderEnabled(true)
         .setMimeTypes(FOLDER);
       const views = [];
-      if (startIn) views.push(folders().setParent(startIn));
+      if (startIn && startIn.id) {
+        // vista DOCS con padre: es la que de verdad abre dentro de la
+        // carpeta (la de FOLDERS con setParent a veces cae en la raíz)
+        const v = new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true)
+          .setSelectFolderEnabled(true).setMimeTypes(FOLDER)
+          .setEnableDrives(true).setParent(startIn.id);
+        if (v.setLabel) v.setLabel("Last: " + (startIn.name || "folder"));
+        views.push(v);
+      }
       views.push(folders().setParent("root"));
       views.push(folders().setEnableDrives(true));
       return new Promise(function (resolve) {
@@ -28581,6 +28768,7 @@ SW.gdrive = (function () {
     cfg, setCfg, clientId, apiKey, isConfigured, parseDriveId,
     isSignedIn, googleUser, signIn, signOut, ensureSignedIn, preload,
     pickFiles, pickFolder, download, upload,
+    lastFolder, rememberFolder, parentOf,
   };
 })();
 
@@ -28697,6 +28885,10 @@ SW.google = (function () {
             r2.appendChild(btn("Open / import from Drive…", "",
                                act(() => SW.project.openFromDrive())));
             body.appendChild(r2);
+            const lf = G.lastFolder();
+            if (lf)
+              U.note(body, "Drive pickers open in the last folder used: " +
+                           (lf.name || "(unnamed)") + ".");
           } else if (user && configured) {
             U.note(body, "This session's permission has expired (Google " +
                          "renews it every hour).");
@@ -28947,6 +29139,121 @@ SW.sections = (function () {
   return { list, refresh, switchTo, add, remove, rename, promptRename, reset, changed, init };
 })();
 
+/* ==== js/recent.js ==== */
+"use strict";
+/* Proyectos recientes: los últimos archivos abiertos o guardados, del disco
+ * y de Google Drive, para volver a abrirlos con un click (flecha junto a
+ * «Abrir»).
+ *
+ * Se guardan en IndexedDB y no en localStorage porque, en Chromium, el
+ * manejador del archivo de disco (File System Access API) se puede guardar
+ * ahí tal cual: al reabrirlo el navegador sólo pide confirmar el permiso,
+ * sin volver a buscar el archivo. De Drive basta el id. El último archivo
+ * de disco sirve además de carpeta inicial (`startIn`) para los selectores
+ * de «Abrir» y «Guardar como». Son preferencias de la APLICACIÓN en este
+ * navegador, no del documento. */
+
+window.SW = window.SW || {};
+
+SW.recent = (function () {
+  const DB = "structuralsketcher", STORE = "recent", MAX = 10;
+  let cache = [];          // entradas, la más reciente primero
+  let dbp = null;
+
+  function db() {
+    if (dbp) return dbp;
+    dbp = new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error("no IndexedDB")); return; }
+      const r = window.indexedDB.open(DB, 1);
+      r.onupgradeneeded = function () {
+        if (!r.result.objectStoreNames.contains(STORE))
+          r.result.createObjectStore(STORE, { keyPath: "key" });
+      };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+    dbp.catch(() => null);
+    return dbp;
+  }
+
+  function tx(mode, f) {
+    return db().then(function (d) {
+      return new Promise(function (resolve, reject) {
+        const t = d.transaction(STORE, mode);
+        const out = f(t.objectStore(STORE));
+        t.oncomplete = () => resolve(out && out.result);
+        t.onerror = () => reject(t.error);
+        t.onabort = () => reject(t.error);
+      });
+    });
+  }
+
+  /** Carga la lista desde IndexedDB (al arrancar y al abrir el menú). */
+  function load() {
+    return tx("readonly", st => st.getAll()).then(function (all) {
+      cache = (all || []).sort((a, b) => b.when - a.when);
+      return cache;
+    }).catch(function () { return cache; });
+  }
+
+  function put(entry) {
+    entry.when = Date.now();
+    cache = [entry].concat(cache.filter(e => e.key !== entry.key));
+    const drop = cache.slice(MAX);
+    cache = cache.slice(0, MAX);
+    return tx("readwrite", function (st) {
+      st.put(entry);
+      drop.forEach(e => st.delete(e.key));
+    }).catch(() => null);
+  }
+
+  function remove(key) {
+    cache = cache.filter(e => e.key !== key);
+    return tx("readwrite", st => st.delete(key)).catch(() => null);
+  }
+
+  function clear() {
+    cache = [];
+    return tx("readwrite", st => st.clear()).catch(() => null);
+  }
+
+  /** Archivo de disco (manejador de la File System Access API). Si ya está
+   *  en la lista (mismo archivo, aunque cambie el nombre) se sube arriba. */
+  function addDisk(handle) {
+    if (!handle) return Promise.resolve();
+    const disks = cache.filter(e => e.kind === "disk" && e.handle);
+    return Promise.all(disks.map(function (e) {
+      return Promise.resolve(e.handle.isSameEntry ? e.handle.isSameEntry(handle)
+                                                  : false)
+        .catch(() => false).then(same => (same ? e.key : null));
+    })).then(function (keys) {
+      const k = keys.find(Boolean) || "disk:" + Date.now().toString(36) +
+                Math.random().toString(36).slice(2, 6);
+      return put({ key: k, kind: "disk", name: handle.name, handle: handle });
+    }).catch(() => null);
+  }
+
+  /** Archivo de Drive ({id, name}) y el nombre de su carpeta, si se sabe. */
+  function addDrive(file, folderName) {
+    if (!file || !file.id) return Promise.resolve();
+    const prev = cache.find(e => e.key === "drive:" + file.id);
+    return put({ key: "drive:" + file.id, kind: "drive", id: file.id,
+                 name: file.name || (prev && prev.name) || file.id,
+                 folder: folderName || (prev && prev.folder) || "" });
+  }
+
+  /** Manejador del último archivo de disco: carpeta inicial de los
+   *  selectores del sistema. */
+  function lastDiskHandle() {
+    const e = cache.find(x => x.kind === "disk" && x.handle);
+    return e ? e.handle : null;
+  }
+
+  function list() { return cache.slice(); }
+
+  return { load, list, addDisk, addDrive, remove, clear, lastDiskHandle };
+})();
+
 /* ==== js/project.js ==== */
 "use strict";
 /* StructuralSketcher — ciclo de vida del proyecto: nuevo, abrir, guardar,
@@ -29149,33 +29456,53 @@ SW.project = (function () {
    * proyecto queda ligado a ESE archivo y "Save" lo sobrescribe sin volver a
    * preguntar. El <input type=file> de respaldo no entrega manejador, sólo
    * el contenido. */
+  /** Opciones de los selectores del sistema: abren en la carpeta del
+   *  último archivo de disco usado (si el navegador lo admite). */
+  function pickerOpts(o) {
+    const last = SW.recent && SW.recent.lastDiskHandle();
+    if (last) o.startIn = last;
+    return o;
+  }
+
+  /** Abre un manejador de archivo de disco y liga el proyecto a él. */
+  function openHandle(handle) {
+    return handle.getFile().then(t => t.text()).then(function (text) {
+      let doc;
+      try {
+        doc = JSON.parse(text);
+      } catch (e) {
+        SW.view.status("Could not read the file: not valid JSON.");
+        return;
+      }
+      adopt(doc);
+      fileHandle = handle;
+      drive = null;
+      fileName = handle.name;
+      updateTitle();
+      SW.recent.addDisk(handle);
+      SW.view.status("Opened " + handle.name +
+                     " — \"Save\" overwrites this file.");
+    });
+  }
+
   function openFile() {
     if (canPickFiles() && typeof window.showOpenFilePicker === "function") {
       let p;
       try {
-        p = window.showOpenFilePicker({ types: PICKER_TYPES,
-                                        multiple: false });
+        try {
+          p = window.showOpenFilePicker(pickerOpts({ types: PICKER_TYPES,
+                                                     multiple: false }));
+        } catch (e) {
+          // un startIn inválido (archivo borrado) no debe impedir abrir
+          p = window.showOpenFilePicker({ types: PICKER_TYPES,
+                                          multiple: false });
+        }
       } catch (e) { openFileFallback(); return; }
       p.then(function (handles) {
         const handle = handles && handles[0];
         if (!handle) return;
         if (!confirmDiscard()) return;
-        return handle.getFile().then(t => t.text()).then(function (text) {
-          let doc;
-          try {
-            doc = JSON.parse(text);
-          } catch (e) {
-            SW.view.status("Could not read the file: not valid JSON.");
-            return;
-          }
-          adopt(doc);
-          fileHandle = handle;
-          drive = null;
-          fileName = handle.name;
-          updateTitle();
-          SW.view.status("Opened " + handle.name +
-                         " — \"Save\" overwrites this file.");
-        });
+        return openHandle(handle);
       }).catch(function (e) {
         if (e && e.name === "AbortError") return;
         openFileFallback();
@@ -29260,6 +29587,7 @@ SW.project = (function () {
       dirty = false;
       fileName = fileHandle.name;
       updateTitle();
+      SW.recent.addDisk(fileHandle);
       SW.view.status("Saved " + fileHandle.name + "." + note);
     }).catch(function (e) {
       // El caso típico es que se revocara el permiso de escritura (por
@@ -29279,10 +29607,13 @@ SW.project = (function () {
     if (!canPickFiles()) { downloadCopy(); return; }
     let p;
     try {
-      p = window.showSaveFilePicker({
-        suggestedName: suggestedName() + ".sketch.json",
-        types: PICKER_TYPES,
-      });
+      const o = { suggestedName: suggestedName() + ".sketch.json",
+                  types: PICKER_TYPES };
+      try {
+        p = window.showSaveFilePicker(pickerOpts(Object.assign({}, o)));
+      } catch (e) {
+        p = window.showSaveFilePicker(o);
+      }
     } catch (e) { downloadCopy(); return; }
     p.then(function (handle) {
       fileHandle = handle;
@@ -29291,6 +29622,7 @@ SW.project = (function () {
         dirty = false;
         fileName = handle.name;
         updateTitle();
+        SW.recent.addDisk(handle);
         SW.view.status("Saved " + handle.name +
                        " — \"Save\" now overwrites this file." + note);
       });
@@ -29299,6 +29631,59 @@ SW.project = (function () {
       fileHandle = null;
       downloadCopy();
     });
+  }
+
+  /* -- recientes ------------------------------------------------------------ */
+  /** Reabre una entrada de SW.recent. Va directo desde el click en el menú:
+   *  pedir permiso al navegador o abrir la ventana de Google exige que siga
+   *  siendo el gesto del usuario. */
+  function openRecent(entry) {
+    if (!entry) return;
+    if (entry.kind === "disk") {
+      const h = entry.handle;
+      if (!h || !h.getFile) {
+        SW.view.status("This browser can't reopen files from disk: use Open.");
+        return;
+      }
+      if (!confirmDiscard()) return;
+      const ask = h.queryPermission
+        ? h.queryPermission({ mode: "readwrite" }).then(function (st) {
+            return st === "granted" ? st : h.requestPermission({ mode: "readwrite" });
+          })
+        : Promise.resolve("granted");
+      return ask.then(function (st) {
+        if (st !== "granted") {
+          SW.view.status("Permission to open " + entry.name + " was not granted.");
+          return;
+        }
+        return openHandle(h);
+      }).catch(function (e) {
+        SW.recent.remove(entry.key);
+        SW.view.status("Could not open " + entry.name + " (" +
+                       (e && e.name === "NotFoundError" ? "it was moved or deleted"
+                        : (e && e.name) || "error") +
+                       "); removed from the recent list.");
+      });
+    }
+    if (entry.kind === "drive") {
+      const G = SW.gdrive;
+      if (!G.isConfigured()) {
+        SW.view.status("Set up your Google account first (Google account → Setup).");
+        SW.google.open();
+        return;
+      }
+      if (!confirmDiscard()) return;
+      const signed = G.clientId() ? G.ensureSignedIn() : Promise.resolve();
+      return signed.then(function () {
+        SW.google.updateButton();
+        SW.view.status("Downloading " + entry.name + " from Google Drive…");
+        return G.download({ id: entry.id });
+      }).then(f => openDriveFiles([f], true)).catch(function (err) {
+        if (err && (err.status === 404 || err.status === 403))
+          SW.recent.remove(entry.key);
+        SW.view.status(err.message);
+      });
+    }
   }
 
   /* -- Google Drive --------------------------------------------------------- */
@@ -29339,11 +29724,14 @@ SW.project = (function () {
     });
   }
 
-  function openDriveFiles(files) {
+  function openDriveFiles(files, confirmed) {
     const proj = files.find(f => /\.json$/i.test(f.name) ||
                                  f.type === "application/json");
     if (proj) {
-      if (!confirmDiscard()) { SW.view.status("Open from Drive cancelled."); return; }
+      if (!confirmed && !confirmDiscard()) {
+        SW.view.status("Open from Drive cancelled.");
+        return;
+      }
       return proj.text().then(function (text) {
         let doc;
         try {
@@ -29355,6 +29743,16 @@ SW.project = (function () {
         adopt(doc);
         fileHandle = null;
         drive = { id: proj.driveId, name: proj.name, folderId: null };
+        const opened = drive;
+        SW.recent.addDrive(drive);
+        SW.gdrive.parentOf(proj.driveId).then(function (pid) {
+          if (!pid) return;
+          if (drive === opened) drive.folderId = pid;
+          SW.gdrive.rememberFolder(pid);
+          const lf = SW.gdrive.lastFolder();
+          if (lf && lf.id === pid && lf.name)
+            SW.recent.addDrive(opened, lf.name);
+        });
         fileName = proj.name;
         updateTitle();
         SW.view.status("Opened " + proj.name + " from Google Drive — " +
@@ -29386,10 +29784,9 @@ SW.project = (function () {
       if (drive && !opts.choose)
         return writeDrive({ fileId: drive.id, name: drive.name,
                             folderId: drive.folderId });
-      const last = G.cfg().folder;
-      return G.pickFolder(last && last.id).then(function (folder) {
+      return G.pickFolder(G.lastFolder()).then(function (folder) {
         if (!folder) return;
-        G.setCfg({ folder: { id: folder.id, name: folder.name } });
+        G.rememberFolder(folder.id, folder.name);
         const n = window.prompt("File name in \"" + folder.name + "\":",
                                 (drive && drive.name) ||
                                 suggestedName() + ".sketch.json");
@@ -29424,6 +29821,9 @@ SW.project = (function () {
       .then(function (res) {
         drive = { id: res.id, name: res.name || t.name,
                   folderId: (res.parents && res.parents[0]) || t.folderId || null };
+        G.rememberFolder(drive.folderId);
+        const lf = G.lastFolder();
+        SW.recent.addDrive(drive, lf && lf.id === drive.folderId ? lf.name : "");
         fileHandle = null;
         dirty = false;
         fileName = drive.name;
@@ -29472,7 +29872,7 @@ SW.project = (function () {
   }
 
   return { boot, touch, newProject, openFile, saveFile, saveFileAs,
-           openFromDrive, saveToDrive, driveFile: () => drive,
+           openFromDrive, saveToDrive, driveFile: () => drive, openRecent,
            adopt,
            clearAutosave, updateTitle, serialize, serializeFull,
            isDirty: () => dirty };
