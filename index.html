@@ -1290,7 +1290,8 @@ SW.APP = {
         "click on the map to draw them (double-click, Enter or right-click " +
         "finishes). Right-click one to rename it, change its type, delete " +
         "it or project it. The new Map crossings button marks where they " +
-        "cross the section's trace, on the topography.",
+        "cross the section's trace, on the topography — also in the SVG " +
+        "and PNG exports.",
       "Project now also takes the map's contacts and faults onto any " +
         "section with a trace — orthogonally or along a trend/plunge — at " +
         "the DEM's elevations (a DEM GeoTIFF on the map, or the online DEM " +
@@ -7209,6 +7210,8 @@ SW.exporter = (function () {
                        (b.axis === "v" ? " (V)" : " (H)")) + "</text>");
       }
     }
+    // cruces de los contactos / fallas del mapa con la traza (como en pantalla)
+    if (SW.mapWindow && SW.mapWindow.mapCrossingsSVG) out.push(SW.mapWindow.mapCrossingsSVG(V));
     out.push("</g>");
 
     // marcos y ejes
@@ -18383,23 +18386,40 @@ SW.mapWindow = (function () {
   }
   /* Marcas en el perfil: un triángulo sobre la topografía (o en el borde
    * superior si no hay), una semilla vertical punteada y el nombre. Se ven
-   * con el mapa abierto o cerrado; las apaga el botón de la barra. */
-  function drawMapCrossings(c, V) {
-    if (!SW.view.state.showMapCrossings) return;
+   * con el mapa abierto o cerrado; las apaga el botón de la barra. La misma
+   * geometría sale en pantalla (y por tanto en el PNG) y en el SVG.
+   * measure(texto) → ancho en px. */
+  function crossingMarks(V, measure) {
+    if (!SW.view.state.showMapCrossings) return [];
     const xs = crossings();
-    if (!xs.length) return;
-    const r = V.plotRect();
-    c.save();
-    c.setTransform(V.dpr(), 0, 0, V.dpr(), 0, 0);
-    c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
-    c.font = "bold 11px system-ui, sans-serif";
-    c.textBaseline = "middle"; c.textAlign = "left";
+    if (!xs.length) return [];
+    const r = V.plotRect(), out = [];
     for (const x of xs) {
       const px = V.sx(x.s);
       if (px < r.x - 2 || px > r.x + r.w + 2) continue;
       const z = topoAt(x.s);
       const y = Math.max(r.y + 14, Math.min(r.y + r.h, z === null ? r.y + 14 : V.zy(z)));
-      const col = lineColor(x.line);
+      const txt = (x.line.kind === "fault" ? "F " : "") + x.line.name;
+      // el nombre sube desde el triángulo; si no cabe (sin topografía la
+      // marca va pegada al borde superior) va bajo la semilla
+      const tw = measure(txt);
+      out.push({ px: px, y: y, ly: y - 15 - tw < r.y ? y + 54 + tw : y - 15,
+                 color: lineColor(x.line), text: txt });
+    }
+    return out;
+  }
+  const CROSS_FONT = "bold 11px system-ui, sans-serif";
+  function drawMapCrossings(c, V) {
+    c.save();
+    c.font = CROSS_FONT;
+    const marks = crossingMarks(V, t => c.measureText(t).width);
+    if (!marks.length) { c.restore(); return; }
+    const r = V.plotRect();
+    c.setTransform(V.dpr(), 0, 0, V.dpr(), 0, 0);
+    c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
+    c.textBaseline = "middle"; c.textAlign = "left";
+    for (const m of marks) {
+      const px = m.px, y = m.y, col = m.color;
       c.setLineDash([5, 3]);
       c.strokeStyle = col; c.lineWidth = 1.6;
       c.beginPath(); c.moveTo(px, y); c.lineTo(px, y + 48); c.stroke();
@@ -18408,18 +18428,36 @@ SW.mapWindow = (function () {
       c.moveTo(px, y); c.lineTo(px - 6, y - 11); c.lineTo(px + 6, y - 11); c.closePath();
       c.fillStyle = col; c.fill();
       c.lineWidth = 1.2; c.strokeStyle = "#fff"; c.stroke();
-      const txt = (x.line.kind === "fault" ? "F " : "") + x.line.name;
-      // el nombre sube desde el triángulo; si no cabe (sin topografía la
-      // marca va pegada al borde superior) va bajo la semilla
-      const tw = c.measureText(txt).width;
-      const ly = y - 15 - tw < r.y ? y + 54 + tw : y - 15;
       c.save();
-      c.translate(px, ly); c.rotate(-Math.PI / 2);
-      c.lineWidth = 3; c.strokeStyle = "rgba(255,255,255,.9)"; c.strokeText(txt, 0, 0);
-      c.fillStyle = col; c.fillText(txt, 0, 0);
+      c.translate(px, m.ly); c.rotate(-Math.PI / 2);
+      c.lineWidth = 3; c.strokeStyle = "rgba(255,255,255,.9)"; c.strokeText(m.text, 0, 0);
+      c.fillStyle = col; c.fillText(m.text, 0, 0);
       c.restore();
     }
     c.restore();
+  }
+  /* Las mismas marcas para el SVG exportado (dentro del recorte del área). */
+  let measureCv = null;
+  function mapCrossingsSVG(V) {
+    if (!measureCv) measureCv = document.createElement("canvas").getContext("2d");
+    measureCv.font = CROSS_FONT;
+    const marks = crossingMarks(V, t => measureCv.measureText(t).width);
+    if (!marks.length) return "";
+    const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const f = v => v.toFixed(1);
+    const out = ['<g id="map-crossings">'];
+    for (const m of marks) {
+      const px = m.px, y = m.y;
+      out.push('<path d="M' + f(px) + " " + f(y) + "V" + f(y + 48) + '" stroke="' + m.color +
+               '" stroke-width="1.6" stroke-dasharray="5 3" fill="none"/>');
+      out.push('<path d="M' + f(px) + " " + f(y) + "L" + f(px - 6) + " " + f(y - 11) + "L" + f(px + 6) +
+               " " + f(y - 11) + 'Z" fill="' + m.color + '" stroke="#fff" stroke-width="1.2"/>');
+      out.push('<text transform="translate(' + f(px) + "," + f(m.ly) + ') rotate(-90)" font-size="11" ' +
+               'font-weight="bold" dominant-baseline="middle" fill="' + m.color + '" stroke="#fff" ' +
+               'stroke-width="3" stroke-opacity=".9" paint-order="stroke">' + esc(m.text) + "</text>");
+    }
+    out.push("</g>");
+    return out.join("\n");
   }
 
   /* -- proyectar las líneas del mapa sobre una sección ----------------------
@@ -19432,7 +19470,7 @@ SW.mapWindow = (function () {
   SW.actions.addMapRasters = addRasterFiles;
   return { packRasters: packRasters, restoreRasters: restoreRasters, whenRestored: whenRestored,
            restoreLocal: restoreLocal, onToolChanged: onToolChanged,
-           drawMapCrossings: drawMapCrossings, mapCrossings: crossings,
+           drawMapCrossings: drawMapCrossings, mapCrossings: crossings, mapCrossingsSVG: mapCrossingsSVG,
            projectMapLines: projectMapLines, selectedMapLine: () => st.selLine,
            hasRasters: () => st.rasters.length > 0, open: toggle, show: show, init: init, toW: toW, fromW: fromW,
            setSectionCursor: setSectionCursor, onSectionDraw: onSectionDraw,

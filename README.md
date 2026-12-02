@@ -234,7 +234,8 @@ hides them.
   where each visible map line crosses the active section's trace — a
   triangle on the topography line (or at the top edge without one), a short
   dashed seed below it and the line's name. A folded contact crosses
-  several times, and each crossing is marked.
+  several times, and each crossing is marked. The marks go into the **SVG**
+  (as a `map-crossings` group) and **PNG** exports while the button is on.
 - **Project** (second bar) gets a *Source*: the selected lines and dips of
   the section (as before) or the **contacts & faults drawn on the map**,
   onto any section with a trace, the active one included. Each map line is
