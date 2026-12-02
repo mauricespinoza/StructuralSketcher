@@ -176,8 +176,16 @@ puts it back, and closing that window hides the map. The map shows:
   them back (the map opens if it was closed). The embedded total is capped
   at ~200 MB — a JSON text can't hold much more — so a bigger raster is
   not embedded: it is listed in the status bar and must be loaded again
-  after opening. The browser's autosave does not carry them (its quota is a
-  few MB); a reload brings back the drawing but not the rasters:
+  after opening. **They also come back when the app is reopened**: the
+  autosave (localStorage, a few MB) can't hold them, so the original files
+  are kept as well in the browser's IndexedDB storage (hundreds of MB, no
+  base64), with the order, visibility, opacity, style and CRS, and are
+  restored at start-up. That copy always mirrors the open project — adding,
+  removing or restyling a raster updates it, opening another project or a
+  new one replaces it — and a raster that can't be read at start-up is kept
+  for the next time rather than dropped. (A project too large for
+  localStorage is likewise autosaved to IndexedDB instead of switching
+  autosave off.) Formats:
   - **GeoTIFF** (`.tif`, plus its `.tfw` world file and `.prj` if it has
     them): classic or BigTIFF, strips or tiles, uncompressed, LZW,
     Deflate, PackBits, JPEG or WebP, predictors 2 and 3, 8–64-bit integer
@@ -210,6 +218,36 @@ of the map view, marked with a magenta crosshair — is projected onto the
 trace and shown on the section as a **magenta dot**, on the topography line
 when there is one (otherwise on the top edge); it follows as you pan the
 map.
+
+**Contacts and faults on the map**: with **Add Layer** or **Add Fault**
+active (the same rail buttons as on the section), clicking on the map
+draws the line there instead — double click, Enter, right click or a long
+press finishes; Backspace removes the last point; Esc cancels; on a tablet
+the *Finish line* bar does the same. Map lines belong to the project (not
+to a section), are stored in lon/lat (`map_lines` in the `.sketch.json`)
+and every change is undoable. Click one to select it (Del deletes it);
+right-click (long-press) for **Rename…**, **Make it a fault / contact**,
+**Project onto a section…** and **Delete**. The **Lines** checkbox shows or
+hides them.
+
+- **Map crossings** (button in the visibility group of the second bar):
+  where each visible map line crosses the active section's trace — a
+  triangle on the topography line (or at the top edge without one), a short
+  dashed seed below it and the line's name. A folded contact crosses
+  several times, and each crossing is marked. The marks go into the **SVG**
+  (as a `map-crossings` group) and **PNG** exports while the button is on.
+- **Project** (second bar) gets a *Source*: the selected lines and dips of
+  the section (as before) or the **contacts & faults drawn on the map**,
+  onto any section with a trace, the active one included. Each map line is
+  densified and the parts within the *max. distance* of the trace are
+  projected — **orthogonally**, or **along a trend/plunge** (plunge positive
+  downwards; the elevation changes by distance travelled × tan plunge, the
+  same convention as between sections). Elevations come from a single-band
+  DEM GeoTIFF loaded on the map where it covers the line, otherwise from the
+  online DEM chosen in **Topo** (Terrarium or OpenTopography); points with
+  no elevation cut the line rather than being invented. The result is new
+  editable layers/faults named "… (map)", with the fault's sense, in one
+  undo step.
 
 **Draw trace** draws a new profile trace with clicks (bends allowed;
 double click or Enter finishes, Backspace removes the last point, Esc

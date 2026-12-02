@@ -726,6 +726,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   <symbol id="i-redo" viewBox="0 0 24 24"><path d="M21 8H10a6 6 0 0 0 0 12h4"/><path d="M17 4l4 4-4 4"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6m12-6v6h-6"/></symbol>
+  <symbol id="i-mapx" viewBox="0 0 24 24"><path d="M3 16c4-1 6-6 9-7s6 1 9-2"/><path d="M12 3v18" stroke-dasharray="2.5 2"/><path d="M9 5l3 4 3-4z"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/></symbol>
   <symbol id="i-labels" viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0l-7-7A2 2 0 0 1 3 12.2V4a1 1 0 0 1 1-1h8.2a2 2 0 0 1 1.4.6l7 7a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.4"/></symbol>
   <symbol id="i-frame" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/></symbol>
@@ -838,12 +839,13 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
     <button id="frame-btn" class="icon-only active" title="Section frame"><svg class="ic"><use href="#i-frame"/></svg></button>
     <button id="scalebar-btn" class="icon-only active" title="Scale bars"><svg class="ic"><use href="#i-scale"/></svg></button>
     <button id="polygons-btn" class="icon-only active" title="Unit fills"><svg class="ic"><use href="#i-polygons"/></svg></button>
+    <button id="mapx-btn" class="icon-only active" title="Map crossings: where the contacts and faults drawn on the map cross this section's trace (marked on the topography)"><svg class="ic"><use href="#i-mapx"/></svg></button>
   </div>
   <span class="grow"></span>
   <!-- Botonera aparte: medir, escalar y construir. Son tools/acciones de
        uso puntual, fuera del riel de dibujo/edición. -->
   <div class="bgroup utility" aria-label="Measure &amp; build">
-    <button id="project-trace-btn" title="Project to trace: project the selected lines and dips onto another section's trace — orthogonally or along a trend/plunge"><svg class="ic"><use href="#i-project"/></svg>Project</button>
+    <button id="project-trace-btn" title="Project to trace: project the selected lines and dips onto another section's trace, or the contacts and faults drawn on the map onto a section — orthogonally or along a trend/plunge"><svg class="ic"><use href="#i-project"/></svg>Project</button>
     <button data-tool="measure" title="Ruler — real length (M)"><svg class="ic"><use href="#i-ruler"/></svg>Ruler</button>
     <button data-tool="calibrate" title="Calibrate scale — calibrate H and V separately (G)"><svg class="ic"><use href="#i-scale"/></svg>Calibrate</button>
     <button data-tool="image" title="Move / resize imported images (I)"><svg class="ic"><use href="#i-image"/></svg>Image</button>
@@ -1264,7 +1266,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 window.SW = window.SW || {};
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.32.1",
+  version: "0.33.0",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1276,6 +1278,25 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.33.0", date: "2026-12-02", highlights: [
+      "Map rasters come back reliably when the app is reopened: their " +
+        "original files are also kept in the browser's IndexedDB storage " +
+        "(hundreds of MB, not the few MB of the autosave), with order, " +
+        "visibility, opacity and style, and are restored at start-up. One " +
+        "that can't be read is kept for the next time instead of being " +
+        "dropped. A project too big for localStorage is now autosaved to " +
+        "IndexedDB instead of switching autosave off.",
+      "Contacts and faults on the map: with Add Layer or Add Fault active, " +
+        "click on the map to draw them (double-click, Enter or right-click " +
+        "finishes). Right-click one to rename it, change its type, delete " +
+        "it or project it. The new Map crossings button marks where they " +
+        "cross the section's trace, on the topography — also in the SVG " +
+        "and PNG exports.",
+      "Project now also takes the map's contacts and faults onto any " +
+        "section with a trace — orthogonally or along a trend/plunge — at " +
+        "the DEM's elevations (a DEM GeoTIFF on the map, or the online DEM " +
+        "of Topo), within a maximum distance of the trace.",
+    ] },
     { version: "0.32.1", date: "2026-10-29", highlights: [
       "Map rasters are embedded in the saved project reliably: they are " +
         "copied into memory when loaded, so re-exporting, moving or " +
@@ -5085,8 +5106,40 @@ SW.model = (function () {
     for (const x of all) if (order.indexOf(x.id) < 0) order.push(x.id);
     const out = { app: "StructuralSketcher", version: 1, section: sec };
     if (others.length) { out.other_sections = others; out.section_order = order; }
+    const ml = normalizeMapLines(doc && doc.map_lines);
+    if (ml.length) out.map_lines = ml;
     return out;
   }
+
+  /* Líneas dibujadas en la VISTA DE MAPA (contactos y fallas en planta):
+   * son del proyecto, no de una sección — una misma línea corta a varias
+   * trazas. Coordenadas en lon/lat WGS 84, que no dependen del CRS de
+   * ninguna traza. {id, kind ("horizon" | "contact" | "fault"), name,
+   * color [r,g,b], width, fault_sense, visible, coords [[lon, lat]…]} */
+  function normalizeMapLines(list) {
+    if (!Array.isArray(list)) return [];
+    const out = [];
+    for (const raw of list) {
+      if (!raw || !Array.isArray(raw.coords)) continue;
+      const coords = raw.coords
+        .map(c => [+c[0], +c[1]])
+        .filter(c => isFinite(c[0]) && isFinite(c[1]));
+      if (coords.length < 2) continue;
+      const kind = raw.kind === "fault" || raw.kind === "contact" ? raw.kind : "horizon";
+      out.push({
+        id: raw.id || genId(), kind: kind,
+        name: String(raw.name || (kind === "fault" ? "Fault" : "Contact")),
+        color: Array.isArray(raw.color) && raw.color.length >= 3
+          ? [+raw.color[0] | 0, +raw.color[1] | 0, +raw.color[2] | 0] : null,
+        width: isFinite(+raw.width) && +raw.width > 0 ? +raw.width : 2,
+        fault_sense: raw.fault_sense || (kind === "fault" ? "normal" : "none"),
+        visible: raw.visible !== false,
+        coords: coords,
+      });
+    }
+    return out;
+  }
+  function mapLines() { return (M.doc && M.doc.map_lines) || []; }
 
   /* -- varias secciones ---------------------------------------------------- */
   function sections() {
@@ -5428,6 +5481,11 @@ SW.model = (function () {
             if (k in (op.props || {})) o[k] = clone(op.props[k]);
         break;
       }
+      case "set_map_lines": {
+        const ml = normalizeMapLines(op.lines);
+        if (ml.length) M.doc.map_lines = ml; else delete M.doc.map_lines;
+        break;
+      }
       case "set_geo_trace":
         sec.geo_trace = op.trace ? clone(op.trace) : null;
         break;
@@ -5563,6 +5621,7 @@ SW.model = (function () {
     getImage, imageIndex, getScalebar,
     getWell, wellIndex, nextWellName, newWell,
     applyOp, applyGlobalTransform, invertTransform, syncUnitIds, contentBBox,
+    mapLines, normalizeMapLines,
   };
 })();
 
@@ -7151,6 +7210,8 @@ SW.exporter = (function () {
                        (b.axis === "v" ? " (V)" : " (H)")) + "</text>");
       }
     }
+    // cruces de los contactos / fallas del mapa con la traza (como en pantalla)
+    if (SW.mapWindow && SW.mapWindow.mapCrossingsSVG) out.push(SW.mapWindow.mapCrossingsSVG(V));
     out.push("</g>");
 
     // marcos y ejes
@@ -14827,6 +14888,16 @@ SW.shp = (function () {
   SW.shp.symbolizer = symbolizer;
   SW.shp.runTopography = runTopography;
   SW.shp.demPrefs = demPrefs;
+  /* Muestreador del DEM en línea elegido en Topo (Terrarium o
+   * OpenTopography) para puntos sueltos en lon/lat — lo usa la proyección
+   * de las líneas del mapa. → {label, prepare(), at(lng, lat) → z | null} */
+  SW.shp.demSampler = function (lonlats) {
+    const pr = demPrefs(), src = pr.source || "terrarium";
+    const info = DEM_SOURCES.find(d => d.id === src);
+    const smp = src === "terrarium" ? terrariumSampler(13)
+      : openTopoSampler(src, (pr.key || "").trim(), lonlats);
+    return { label: info ? info.label : src, prepare: smp.prepare, at: smp.at };
+  };
   SW.shp.DEM_SOURCES = DEM_SOURCES;
 })();
 
@@ -15125,7 +15196,12 @@ SW.actions = SW.actions || {};
 })();
 
 /* ==== js/actions/project_trace.js ====
- * "Project to trace": las líneas y dips seleccionados se llevan a 3D con la
+ * "Project to trace" tiene dos fuentes: (1) las líneas y dips
+ * seleccionados de la sección activa, sobre la traza de OTRA sección (abajo);
+ * (2) los contactos y fallas dibujados en el MAPA (doc.map_lines), sobre
+ * cualquier sección con traza —también la activa—, a la cota del DEM (ver
+ * runMap y SW.mapWindow.projectMapLines).
+ * (1): las líneas y dips seleccionados se llevan a 3D con la
  * traza de la sección activa (s, z → x, y, z) y se proyectan sobre la traza
  * de OTRA sección del proyecto:
  *   - ortogonal: cada punto viaja en planta perpendicular a la traza de
@@ -15237,32 +15313,129 @@ SW.actions = SW.actions || {};
                    " onto " + (dst.name || "section") + " " + how + ".");
   }
 
-  SW.actions.projectToTrace = function () {
-    const src = SW.model.state.sec, U = SW.ui;
-    if (!src.geo_trace) {
-      SW.view.status("Project to trace: this section has no georeferenced trace " +
-                     "(draw one on the Map, or import a 3D shapefile / SEG-Y).");
+  /* Contactos y fallas del MAPA (doc.map_lines) sobre la traza de una
+   * sección, a la cota del DEM: ver SW.mapWindow.projectMapLines. */
+  async function runMap(dstId, opts) {
+    const M = SW.model;
+    const dst = M.sections().find(x => x.id === dstId);
+    if (!dst || !SW.mapWindow) return;
+    SW.view.status("Project map lines onto \"" + (dst.name || "section") + "\"…");
+    let res;
+    try {
+      res = await SW.mapWindow.projectMapLines(dst, Object.assign({}, opts, {
+        progress: msg => SW.view.status("Project map lines: " + msg) }));
+    } catch (err) {
+      SW.view.status("Project map lines: " + (err && err.message ? err.message : err));
       return;
     }
+    if (!res.lines.length) {
+      SW.view.status("Project map lines: " + (res.runs
+        ? "no elevations for them" + (res.error ? " — " + res.error : "") +
+          ". Load a DEM GeoTIFF on the map, or check the DEM source in Topo."
+        : "none of them passes within " + Math.round(opts.band) + " m of \"" + (dst.name || "section") +
+          "\"'s trace" + (opts.mode === "trend" ? " along " + opts.trend + "°" : "") + ". Try a larger distance."));
+      return;
+    }
+    // las líneas se crean en la sección de destino (nombres y undo suyos)
+    if (M.state.sec.id !== dst.id) SW.sections.switchTo(dst.id);
+    const added = res.lines.map(function (p) {
+      const l = p.source;
+      const nl = M.newLine(l.kind, p.vertices, "projected");
+      if (l.color) nl.style.color = l.color.slice();
+      nl.name = l.name + " (map)";
+      if (l.kind === "fault")
+        nl.fault_style = Object.assign({}, nl.fault_style, { sense: l.fault_sense || "normal" });
+      return nl;
+    });
+    SW.undo.push(SW.undo.addLines(added, "Project " + added.length + " map line(s)"));
+    SW.view.setSelection(added.map(l => ({ type: "line", id: l.id })));
+    SW.view.requestDraw();
+    const how = opts.mode === "trend" ? "along " + opts.trend + "/" + opts.plunge : "orthogonally";
+    SW.view.status("Projected " + added.length + " piece(s) of map line onto \"" + (dst.name || "section") +
+      "\" " + how + ", within " + Math.round(opts.band) + " m; elevations from " + (res.source || "the DEM") +
+      (res.missing ? " (" + res.missing + " points without elevation left out" +
+                     (res.error ? ": " + res.error : "") + ")" : "") + ".");
+  }
+
+  /* pre: {source: "map", lineId} desde el menú de una línea del mapa */
+  SW.actions.projectToTrace = function (pre) {
+    pre = pre || {};
+    const src = SW.model.state.sec, U = SW.ui;
     const nSel = SW.view.selectedLines().length +
                  (SW.view.selectedDips ? SW.view.selectedDips().length : 0);
-    if (!nSel) { SW.view.status("Project to trace: select the lines and/or dips to project first."); return; }
     const T = targets();
-    if (!T.length) {
-      SW.view.status("Project to trace: no other section with a trace — add one from the Map " +
-                     "(\"Add as new section\").");
+    const mapL = SW.model.mapLines();
+    const traced = SW.model.sections().filter(x => x.geo_trace);
+    const canSel = !!src.geo_trace && nSel > 0 && T.length > 0;
+    const canMap = mapL.length > 0 && traced.length > 0;
+    if (!canSel && !canMap) {
+      if (mapL.length)
+        SW.view.status("Project: the map lines need a section with a georeferenced trace — " +
+                       "draw one on the Map (Draw trace).");
+      else if (!src.geo_trace)
+        SW.view.status("Project to trace: this section has no georeferenced trace " +
+                       "(draw one on the Map, or import a 3D shapefile / SEG-Y).");
+      else if (!nSel)
+        SW.view.status("Project to trace: select the lines and/or dips to project first — " +
+                       "or draw contacts and faults on the Map (Add Layer / Add Fault) to project them.");
+      else
+        SW.view.status("Project to trace: no other section with a trace — add one from the Map " +
+                       "(\"Add as new section\").");
       return;
     }
-    let dstSel, modeSel, trendInp, plungeInp;
+    let srcSel, dstSel, modeSel, trendInp, plungeInp, whichSel, bandInp, mapRows = [], noteEl;
+    const fillTargets = function () {
+      const map = srcSel.value === "map";
+      const list = map
+        ? traced.slice().sort((a, b) => (b.id === src.id) - (a.id === src.id))
+        : T;
+      dstSel.innerHTML = "";
+      for (const x of list) {
+        const o = document.createElement("option");
+        o.value = x.id;
+        o.textContent = (x.name || "Untitled section") + (x.id === src.id ? " (active)" : "");
+        dstSel.appendChild(o);
+      }
+      for (const r of mapRows) r.style.display = map ? "" : "none";
+      noteEl.textContent = map
+        ? "Contacts and faults drawn on the map are copied onto the chosen section's trace, at " +
+          "the elevation of the DEM — a single-band DEM GeoTIFF loaded on the map where it covers " +
+          "them, otherwise the online DEM chosen in Topo. Only the parts within the given distance " +
+          "of the trace are projected. Orthogonal moves each point square to the trace; " +
+          "trend/plunge moves it along that line (plunge positive downwards) until it meets the " +
+          "trace's vertical plane, its elevation changing with the distance travelled."
+        : nSel + " selected item(s) from \"" + (src.name || "section") +
+          "\" will be copied onto the chosen section's trace. Orthogonal keeps " +
+          "each point's elevation; trend/plunge moves it along that line " +
+          "(plunge positive downwards) until it meets the trace's vertical plane.";
+    };
     U.modal({
       title: "Project to trace",
       build: function (body) {
-        U.note(body, nSel + " selected item(s) from \"" + (src.name || "section") +
-          "\" will be copied onto the chosen section's trace. Orthogonal keeps " +
-          "each point's elevation; trend/plunge moves it along that line " +
-          "(plunge positive downwards) until it meets the trace's vertical plane.");
-        dstSel = U.select(T.map(x => ({ value: x.id, label: x.name || "Untitled section" })));
+        noteEl = U.note(body, "");
+        const srcOpts = [];
+        if (canSel) srcOpts.push({ value: "sel", label: "Selected lines / dips of this section (" + nSel + ")" });
+        if (canMap) srcOpts.push({ value: "map", label: "Contacts & faults drawn on the map (" + mapL.length + ")" });
+        srcSel = U.select(srcOpts, pre.source === "map" && canMap ? "map" : srcOpts[0].value);
+        srcSel.disabled = srcOpts.length < 2;
+        U.row(body, "Source", srcSel);
+        if (canMap) {
+          const wo = [{ value: "all", label: "All visible map lines" },
+                      { value: "horizon", label: "Contacts only" },
+                      { value: "fault", label: "Faults only" }];
+          const one = pre.lineId ? mapL.find(l => l.id === pre.lineId) : null;
+          if (one) wo.unshift({ value: "id:" + one.id, label: "Only \"" + one.name + "\"" });
+          whichSel = U.select(wo, one ? "id:" + one.id : "all");
+          mapRows.push(U.row(body, "Map lines", whichSel));
+        }
+        dstSel = U.select([]);
         U.row(body, "Target section", dstSel);
+        if (canMap) {
+          bandInp = U.numberInput(1000, "any", 1);
+          mapRows.push(U.row(body, "Max. distance (m)", bandInp,
+            "Only the parts of the map lines closer than this to the trace are projected " +
+            "(measured along the trend in trend/plunge mode)"));
+        }
         modeSel = U.select([{ value: "ortho", label: "Orthogonal" },
                             { value: "trend", label: "Along trend / plunge" }], "ortho");
         U.row(body, "Projection", modeSel);
@@ -15277,14 +15450,23 @@ SW.actions = SW.actions || {};
           pr.style.display = on ? "" : "none";
         };
         modeSel.addEventListener("change", sync);
+        srcSel.addEventListener("change", fillTargets);
         sync();
+        fillTargets();
       },
       buttons: [
         { label: "Cancel" },
         { label: "Project", primary: true, action: function () {
             const trend = ((+trendInp.value || 0) % 360 + 360) % 360;
             const plunge = Math.max(-89.9, Math.min(89.9, +plungeInp.value || 0));
-            run(dstSel.value, { mode: modeSel.value, trend: trend, plunge: plunge });
+            const o = { mode: modeSel.value, trend: trend, plunge: plunge };
+            if (srcSel.value !== "map") { run(dstSel.value, o); return; }
+            const w = whichSel.value;
+            o.lines = SW.model.mapLines().filter(l => w.indexOf("id:") === 0 ? l.id === w.slice(3)
+              : l.visible !== false && (w === "all" || (w === "fault") === (l.kind === "fault")));
+            o.band = Math.max(1, +bandInp.value || 1000);
+            if (!o.lines.length) { SW.view.status("Project: no map line of that kind."); return; }
+            runMap(dstSel.value, o);
           } },
       ],
     });
@@ -16873,6 +17055,69 @@ SW.contours = (function () {
   return { TERRARIUM, N, levelsFor, decodeTerrarium, grid, trace };
 })();
 
+/* ==== js/io/kv.js ====
+ * Almacén clave-valor sobre IndexedDB. localStorage (lo que usa el
+ * autoguardado) tiene unos pocos MB y sólo guarda texto: no le caben los
+ * rasters del mapa ni un proyecto con imágenes grandes. IndexedDB guarda
+ * Blobs tal cual (sin base64) con una cuota de cientos de MB a GB.
+ * Almacenes: "rasters" (lista y archivos de los rasters del mapa) y
+ * "autosave" (el documento cuando no cabe en localStorage). Todo es
+ * asíncrono y cualquier fallo (modo privado, cuota, navegador sin
+ * IndexedDB) se rechaza para que quien llama decida: nunca rompe la app. */
+"use strict";
+window.SW = window.SW || {};
+SW.kv = (function () {
+  const NAME = "structuralsketcher", VER = 1, STORES = ["rasters", "autosave"];
+  let dbP = null, persistAsked = false;
+  function db() {
+    if (dbP) return dbP;
+    dbP = new Promise(function (ok, bad) {
+      let req;
+      try { req = window.indexedDB.open(NAME, VER); } catch (e) { bad(e); return; }
+      req.onupgradeneeded = function () {
+        for (const n of STORES)
+          if (!req.result.objectStoreNames.contains(n)) req.result.createObjectStore(n);
+      };
+      req.onsuccess = function () {
+        const d = req.result;
+        // otra pestaña con una versión nueva: se cierra para no bloquearla
+        d.onversionchange = function () { d.close(); dbP = null; };
+        ok(d);
+      };
+      req.onerror = function () { bad(req.error || new Error("IndexedDB unavailable")); };
+      req.onblocked = function () { bad(new Error("IndexedDB blocked by another tab")); };
+    });
+    dbP.catch(function () { dbP = null; });     // reintentar la próxima vez
+    return dbP;
+  }
+  function run(store, mode, fn) {
+    return db().then(d => new Promise(function (ok, bad) {
+      let tx;
+      try { tx = d.transaction(store, mode); } catch (e) { dbP = null; bad(e); return; }
+      let out;
+      const r = fn(tx.objectStore(store));
+      if (r) r.onsuccess = function () { out = r.result; };
+      tx.oncomplete = function () { ok(out); };
+      tx.onerror = function () { bad(tx.error || new Error("IndexedDB error")); };
+      tx.onabort = function () { bad(tx.error || new Error("IndexedDB: aborted (quota?)")); };
+    }));
+  }
+  /* Pide que el navegador no borre estos datos al faltarle espacio. */
+  function askPersist() {
+    if (persistAsked) return;
+    persistAsked = true;
+    try {
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    } catch (e) { /* nada */ }
+  }
+  return {
+    get: (store, key) => run(store, "readonly", os => os.get(key)),
+    keys: (store) => run(store, "readonly", os => os.getAllKeys()),
+    put: function (store, key, value) { askPersist(); return run(store, "readwrite", os => os.put(value, key)); },
+    del: (store, key) => run(store, "readwrite", os => os.delete(key)),
+  };
+})();
+
 /* ==== js/panels/map_window.js ====
  * Vista de mapa: mapas base gratuitos de Esri (World Imagery, Topo,
  * Street, relieve…), rasters propios (GeoTIFF, MBTiles, PMTiles — ver
@@ -16994,6 +17239,7 @@ SW.mapWindow = (function () {
       window.localStorage.setItem(VIEW_KEY, JSON.stringify({
         cx: st.cx, cy: st.cy, zoom: st.zoom, base: st.base, labels: st.labels,
         follow: st.follow, contours: st.contours, mode: st.mode, dockH: st.dockH,
+        lines: st.showLines,
       }));
     } catch (e) { /* nada */ }
   }
@@ -17069,13 +17315,16 @@ SW.mapWindow = (function () {
     mapS: null,                   // s del cursor del mapa proyectado a la traza
     viewS: null,                  // s del CENTRO del mapa proyectado a la traza
     rasters: [],
+    showLines: saved.lines !== false,   // contactos y fallas dibujados en el mapa
+    lineDraft: [],                // línea del mapa en curso ([lon, lat]…)
+    selLine: null,                // id de la línea del mapa seleccionada
   };
   if (isFinite(saved.cx)) { st.cx = saved.cx; st.cy = saved.cy; st.zoom = saved.zoom; }
   else setView(-71.5, -35.5, 5);        // centro-sur de Chile
   let fitPending = !isFinite(saved.cx);
 
   let root = null, cv = null, ctx = null, W = 0, H = 0, raf = 0, info = null,
-      drawBtn = null, applyBox = null, popBtn = null, layersBox = null,
+      drawBtn = null, applyBox = null, popBtn = null, layersBox = null, lineBox = null,
       attrEl = null, wrapEl = null, ro = null, popup = null, popupPoll = 0;
 
   function setView(lon, lat, z) {
@@ -17369,6 +17618,7 @@ SW.mapWindow = (function () {
     }
     if (st.contours) drawContours();
     if (st.labels && bm.path) drawTiles(esriOf(LABELS, 19));
+    if (st.showLines) drawMapLines();
 
     const sec = SW.model.state.sec;
     for (const o of otherTraces()) {
@@ -17436,6 +17686,11 @@ SW.mapWindow = (function () {
       const pts = st.drawing && st.hover ? st.draft.concat([st.hover]) : st.draft;
       poly(pts, "#ffd60a", 2.5, st.drawing ? [7, 5] : null);
       label(ll2s(st.draft[0]), "start", "#ffd60a");
+    }
+    if (st.lineDraft.length) {
+      const col = kindColor(draftKind());
+      const pts = st.hover ? st.lineDraft.concat([st.hover]) : st.lineDraft;
+      poly(pts, col, 2.5, [7, 5]);
     }
     viewCenter();
     saveView();
@@ -17521,8 +17776,20 @@ SW.mapWindow = (function () {
       d = " · New trace " + (draftLength() / 1000).toFixed(2) + " km, " + st.draft.length +
           " points, azimuth " + az.toFixed(0) + "°";
     } else if (st.drawing) d = " · Click on the map to place the start of the trace";
+    else if (mapDigitizing()) {
+      const what = draftKind() === "fault" ? "fault" : "contact";
+      if (!MAP_KINDS[lineKind()])
+        d = " · Topography is drawn on the section: pick Layer or Fault to draw on the map";
+      else if (st.lineDraft.length) {
+        let Lm = 0;
+        for (let i = 1; i < st.lineDraft.length; i++) Lm += geodesic(st.lineDraft[i - 1], st.lineDraft[i]);
+        d = " · Map " + what + ": " + st.lineDraft.length + " points, " + (Lm / 1000).toFixed(2) +
+            " km — double-click, Enter or right-click finishes; Backspace removes the last; Esc cancels";
+      } else d = " · Click on the map to draw a " + what + " (Add " + (what === "fault" ? "Fault" : "Layer") + ")";
+    }
     info.textContent = (c + d) || " ";
     if (applyBox) applyBox.style.display = !st.drawing && st.draft.length >= 2 ? "" : "none";
+    if (lineBox) lineBox.style.display = st.lineDraft.length ? "" : "none";
   }
 
   /* -- interacción --------------------------------------------------------- */
@@ -17543,7 +17810,11 @@ SW.mapWindow = (function () {
     if (drag && e.pointerType !== "mouse" && !st.drawing) {
       const x = e.offsetX, y = e.offsetY;
       pressTimer = setTimeout(function () {
-        if (drag && drag.moved <= 4) { drag = null; openMenu(x, y); }
+        if (!drag || drag.moved > 4) return;
+        drag = null;
+        // dibujando una línea del mapa, mantener pulsado la termina
+        if (mapDigitizing() && st.lineDraft.length >= 2) finishLine();
+        else openMenu(x, y);
       }, 600);
     }
   }
@@ -17565,8 +17836,10 @@ SW.mapWindow = (function () {
         cv.style.cursor = "grabbing";
       }
     }
-    st.hover = st.drawing ? st.cursor : null;
-    if (!drag && !st.drawing) cv.style.cursor = hitTrace(e.offsetX, e.offsetY) ? "pointer" : "grab";
+    st.hover = st.drawing || (mapDigitizing() && st.lineDraft.length) ? st.cursor : null;
+    if (!drag && !st.drawing)
+      cv.style.cursor = mapDigitizing() ? "crosshair"
+        : hitLine(e.offsetX, e.offsetY) || hitTrace(e.offsetX, e.offsetY) ? "pointer" : "grab";
     projectCursor();
     request();
   }
@@ -17595,7 +17868,38 @@ SW.mapWindow = (function () {
     if (ptrs.size < 2) pinch = null;
     const d = drag;
     drag = null;
-    cv.style.cursor = st.drawing ? "crosshair" : "grab";
+    cv.style.cursor = st.drawing || mapDigitizing() ? "crosshair" : "grab";
+    // Add Layer / Fault activos: el clic agrega un vértice a la línea del mapa
+    if (d && d.moved <= 4 && !st.drawing && e.button === 0 && mapDigitizing()) {
+      if (!MAP_KINDS[lineKind()]) {
+        SW.view.status("Topography can't be drawn on the map — it comes from the DEM (Topo). " +
+                       "Pick Layer or Fault to draw on the map.");
+        return;
+      }
+      const p = fromW.apply(null, toWorld(e.offsetX, e.offsetY));
+      const last = st.lineDraft[st.lineDraft.length - 1];
+      // doble clic: el segundo clic cae sobre el mismo punto y termina
+      if (last && Date.now() - (st.lastLineClick || 0) < 350) { finishLine(); return; }
+      st.lastLineClick = Date.now();
+      st.lineDraft.push(p);
+      st.hover = p;
+      request();
+      return;
+    }
+    // un clic sobre una línea del mapa la selecciona
+    if (d && d.moved <= 4 && !st.drawing && e.button === 0) {
+      const lid = hitLine(e.offsetX, e.offsetY);
+      if (lid || st.selLine) {
+        st.selLine = lid;
+        request();
+        if (lid) {
+          const l = SW.model.mapLines().find(q => q.id === lid);
+          if (l) SW.view.status("Map " + (l.kind === "fault" ? "fault" : "contact") + " \"" + l.name +
+            "\" — right-click (or long-press) for its menu; Del deletes it.");
+          return;
+        }
+      }
+    }
     // un clic sobre la traza de otra sección la hace la activa
     if (d && d.moved <= 4 && !st.drawing && e.button === 0) {
       const id = hitTrace(e.offsetX, e.offsetY);
@@ -17629,10 +17933,25 @@ SW.mapWindow = (function () {
     zoomAt(e.offsetX, e.offsetY, -Math.sign(e.deltaY) * (e.ctrlKey ? 0.25 : 0.5));
   }
   function onKey(e) {
-    if (!st.drawing) return;
-    if (e.key === "Enter") { finishDraw(); e.preventDefault(); }
-    else if (e.key === "Backspace") { st.draft.pop(); request(); e.preventDefault(); }
-    else if (e.key === "Escape") { clearDraft(); e.preventDefault(); }
+    // lo que el mapa atiende no sigue a los atajos del perfil (Backspace o
+    // Del borrarían lo seleccionado en la sección)
+    const eat = () => { e.preventDefault(); e.stopPropagation(); };
+    if (st.drawing) {
+      if (e.key === "Enter") { finishDraw(); eat(); }
+      else if (e.key === "Backspace" || e.key === "Delete") { st.draft.pop(); request(); eat(); }
+      else if (e.key === "Escape") { clearDraft(); eat(); }
+      return;
+    }
+    if (st.lineDraft.length) {
+      if (e.key === "Enter") { finishLine(); eat(); }
+      else if (e.key === "Backspace" || e.key === "Delete") { st.lineDraft.pop(); request(); eat(); }
+      else if (e.key === "Escape") { cancelLine(); eat(); }
+      return;
+    }
+    if (st.selLine) {
+      if (e.key === "Backspace" || e.key === "Delete") { deleteMapLine(st.selLine); eat(); }
+      else if (e.key === "Escape") { st.selLine = null; request(); eat(); }
+    }
   }
 
   /* -- varias secciones: trazas, menú secundario, imagen vertical ---------- */
@@ -17667,7 +17986,30 @@ SW.mapWindow = (function () {
     const U = SW.ui, id = hitTrace(x, y, cv.ownerDocument.defaultView.matchMedia &&
       cv.ownerDocument.defaultView.matchMedia("(pointer: coarse)").matches ? 16 : 9);
     const items = [];
-    if (id) {
+    const lid = hitLine(x, y, cv.ownerDocument.defaultView.matchMedia &&
+      cv.ownerDocument.defaultView.matchMedia("(pointer: coarse)").matches ? 16 : 9);
+    const ml = lid ? SW.model.mapLines().find(q => q.id === lid) : null;
+    if (ml) {
+      st.selLine = ml.id; request();
+      const isF = ml.kind === "fault";
+      const pw = cv.ownerDocument.defaultView;
+      items.push({ head: (isF ? "Map fault: " : "Map contact: ") + ml.name });
+      items.push({ text: "Rename…", run: function () {
+        const n = pw.prompt("Name of the map " + (isF ? "fault" : "contact") + ":", ml.name);
+        if (n && n.trim()) setMapLine(ml.id, { name: n.trim() }, "Rename map line");
+      } });
+      items.push({ text: isF ? "Make it a contact" : "Make it a fault", run: function () {
+        setMapLine(ml.id, isF ? { kind: "horizon", fault_sense: "none" }
+                              : { kind: "fault", fault_sense: "normal" }, "Change map line type");
+      } });
+      items.push({ text: "Project onto a section…", title: "Project this line onto a section's trace " +
+                   "(orthogonally or along a trend/plunge), at the DEM's elevations",
+                   run: function () {
+                     try { window.focus(); } catch (e) { /* nada */ }
+                     SW.actions.projectToTrace({ source: "map", lineId: ml.id });
+                   } });
+      items.push({ text: "Delete", danger: true, run: () => deleteMapLine(ml.id) });
+    } else if (id) {
       const x2 = SW.model.sections().find(q => q.id === id);
       const active = SW.model.state.sec.id === id;
       items.push({ head: (x2.name || "Untitled section") + (active ? " (active)" : "") });
@@ -17849,6 +18191,406 @@ SW.mapWindow = (function () {
     request();
   }
 
+  /* -- líneas del mapa: contactos y fallas en planta ------------------------
+   * Se dibujan con los MISMOS botones del riel: con Add Layer o Add Fault
+   * activos, el clic sobre el mapa pone vértices (doble clic, Enter, clic
+   * derecho o mantener pulsado terminan; Backspace quita el último; Esc
+   * cancela). Viven en el documento (doc.map_lines, lon/lat WGS 84), son del
+   * proyecto y no de una sección, y cada cambio es un paso de deshacer
+   * ("set_map_lines"). En el perfil se ven sus cruces con la traza (botón de
+   * la barra de visibilidad) y Project las lleva a cualquier sección. */
+  const MAP_KINDS = { horizon: 1, contact: 1, fault: 1 };
+  function lineKind() {
+    const el = document.getElementById("line-kind");
+    return el ? el.value : "horizon";
+  }
+  function draftKind() { const k = lineKind(); return MAP_KINDS[k] ? k : "horizon"; }
+  function mapDigitizing() {
+    return !!(SW.tools && SW.tools.activeToolName() === "digitize") && !st.drawing;
+  }
+  function kindColor(kind) {
+    const spec = (SW.model.KINDS || {})[kind] || { color: "horizonColor" };
+    return SW.settings.sym(spec.color) || (kind === "fault" ? "#ef2b2b" : "#10b981");
+  }
+  function lineColor(l) {
+    return l.color ? "rgb(" + l.color[0] + "," + l.color[1] + "," + l.color[2] + ")" : kindColor(l.kind);
+  }
+
+  function drawMapLines() {
+    const lines = SW.model.mapLines();
+    if (!lines.length) return;
+    ctx.save();
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    for (const l of lines) {
+      if (l.visible === false) continue;
+      const q = l.coords.map(ll2s);
+      const path = () => {
+        ctx.beginPath();
+        q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+      };
+      const w = l.kind === "fault" ? 3 : 2.2;
+      const sel = l.id === st.selLine;
+      path();
+      ctx.strokeStyle = sel ? "rgba(255,214,10,.95)" : "rgba(0,0,0,.55)";
+      ctx.lineWidth = w + (sel ? 6 : 2.5);
+      ctx.stroke();
+      ctx.strokeStyle = lineColor(l); ctx.lineWidth = w;
+      ctx.stroke();
+      // falla: dientes cortos a un lado, para distinguirla de un contacto
+      if (l.kind === "fault") {
+        ctx.beginPath();
+        let acc = 0;
+        for (let i = 1; i < q.length; i++) {
+          const ax = q[i - 1][0], ay = q[i - 1][1], dx = q[i][0] - ax, dy = q[i][1] - ay;
+          const L = Math.hypot(dx, dy);
+          if (!(L > 0)) continue;
+          for (let t = (28 - acc); t < L; t += 28) {
+            const x = ax + dx * t / L, y = ay + dy * t / L;
+            ctx.moveTo(x, y); ctx.lineTo(x - dy / L * 6, y + dx / L * 6);
+          }
+          acc = (acc + L) % 28;
+        }
+        ctx.lineWidth = 2; ctx.stroke();
+      }
+      if (sel || st.zoom >= 13) {
+        const m = q[Math.floor((q.length - 1) / 2)];
+        label(m, l.name, lineColor(l), 6, -8);
+      }
+    }
+    ctx.restore();
+  }
+
+  /* id de la línea del mapa a menos de `tol` px de (x, y) */
+  function hitLine(x, y, tol) {
+    if (!st.showLines) return null;
+    tol = tol || 8;
+    let best = null, bd = tol;
+    for (const l of SW.model.mapLines()) {
+      if (l.visible === false) continue;
+      const q = l.coords.map(ll2s);
+      for (let i = 1; i < q.length; i++) {
+        const ax = q[i - 1][0], ay = q[i - 1][1], dx = q[i][0] - ax, dy = q[i][1] - ay;
+        const L2 = dx * dx + dy * dy;
+        let u = L2 ? ((x - ax) * dx + (y - ay) * dy) / L2 : 0;
+        u = Math.max(0, Math.min(1, u));
+        const d = Math.hypot(x - (ax + u * dx), y - (ay + u * dy));
+        if (d < bd) { bd = d; best = l.id; }
+      }
+    }
+    return best;
+  }
+
+  function nextMapName(kind) {
+    const base = kind === "fault" ? "Fault" : "Contact";
+    const re = new RegExp("^" + base + " (\\d+)$");
+    let n = 0;
+    for (const l of SW.model.mapLines()) { const m = re.exec(l.name || ""); if (m) n = Math.max(n, +m[1]); }
+    return base + " " + (n + 1);
+  }
+  function pushMapLines(after, label) {
+    const before = SW.model.clone(SW.model.mapLines());
+    SW.undo.push({ label: label, redo: [{ op: "set_map_lines", lines: SW.model.clone(after) }],
+                   undo: [{ op: "set_map_lines", lines: before }] });
+    if (SW.view) SW.view.requestDraw();
+    request();
+  }
+  function finishLine() {
+    const pts = st.lineDraft.filter((p, i, a) => !i || geodesic(a[i - 1], p) > 0.05);
+    st.lineDraft = []; st.hover = null;
+    if (pts.length < 2) {
+      SW.view.status("A map line needs at least two points.");
+      request();
+      return;
+    }
+    const kind = draftKind();
+    const senseEl = document.getElementById("fault-sense");
+    const line = { id: SW.model.genId(), kind: kind, name: nextMapName(kind), color: null, width: 2,
+                   fault_sense: kind === "fault" ? (senseEl && senseEl.value) || "normal" : "none",
+                   visible: true, coords: pts };
+    pushMapLines(SW.model.mapLines().concat([line]),
+                 "Draw map " + (kind === "fault" ? "fault" : "contact"));
+    st.selLine = line.id;
+    const nx = crossings().filter(x => x.line.id === line.id).length;
+    SW.view.status("Map " + (kind === "fault" ? "fault" : "contact") + " \"" + line.name + "\" drawn (" +
+      pts.length + " points)" + (nx ? ", crossing the section trace " + nx + " time" + (nx > 1 ? "s" : "") +
+      " (shown on the section)" : "") + ". Project → Map lines brings it into a section.");
+    // como en el perfil: al terminar una forma se vuelve a Select
+    if (SW.tools.get("select")) SW.tools.activate("select");
+    request();
+  }
+  function cancelLine() {
+    const had = st.lineDraft.length;
+    st.lineDraft = []; st.hover = null;
+    if (had) SW.view.status("Map line canceled.");
+    request();
+  }
+  function setMapLine(id, props, label) {
+    pushMapLines(SW.model.mapLines().map(l => l.id === id ? Object.assign({}, l, props) : l), label);
+  }
+  function deleteMapLine(id) {
+    const l = SW.model.mapLines().find(q => q.id === id);
+    if (!l) return;
+    pushMapLines(SW.model.mapLines().filter(q => q.id !== id), "Delete map line " + l.name);
+    if (st.selLine === id) st.selLine = null;
+    SW.view.status("Deleted the map line \"" + l.name + "\" (Undo brings it back).");
+  }
+  /* cambió la herramienta (o el tipo de Add): fuera de Add Layer / Fault la
+   * línea a medio dibujar se descarta */
+  function onToolChanged() {
+    if (!mapDigitizing() && st.lineDraft.length) { st.lineDraft = []; st.hover = null; }
+    if (cv && !st.drawing) cv.style.cursor = mapDigitizing() ? "crosshair" : "grab";
+    request();
+  }
+
+  /* -- cruces de las líneas del mapa con la traza activa --------------------
+   * Segmento contra segmento en el CRS de la traza; la s del cruce sale del
+   * mismo proyector que usa todo lo demás (con la corrección de Mercator).
+   * Se recalcula sólo cuando cambian la traza o las líneas (cada cambio
+   * crea objetos nuevos). Un contacto plegado corta varias veces: cada cruce
+   * es un dato. */
+  let xCache = { gt: null, lines: null, out: [] };
+  function segX(a, b, c, d) {
+    const rx = b[0] - a[0], ry = b[1] - a[1], sx = d[0] - c[0], sy = d[1] - c[1];
+    const den = rx * sy - ry * sx;
+    if (!den) return null;
+    const t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / den;
+    const u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / den;
+    if (t < 0 || t > 1 || u < 0 || u > 1) return null;
+    return [a[0] + t * rx, a[1] + t * ry];
+  }
+  function crossings() {
+    const sec = SW.model.state.sec, gt = sec && sec.geo_trace;
+    const lines = SW.model.mapLines();
+    if (!gt || !lines.length) return [];
+    if (xCache.gt === gt && xCache.lines === lines) return xCache.out;
+    const out = [];
+    const t = traceFor(gt);
+    if (t && t.fwd && t.proj) {
+      const path = (gt.path && gt.path.length >= 2 ? gt.path : [[gt.x0, gt.y0], [gt.x1, gt.y1]])
+        .map(p => [+p[0], +p[1]]);
+      for (const l of lines) {
+        if (l.visible === false) continue;
+        const q = l.coords.map(c => t.fwd(c[0], c[1]));
+        for (let i = 1; i < q.length; i++)
+          for (let j = 1; j < path.length; j++) {
+            const x = segX(q[i - 1], q[i], path[j - 1], path[j]);
+            if (!x) continue;
+            const s = t.proj.project(x[0], x[1])[0];
+            if (isFinite(s)) out.push({ s: s, line: l });
+          }
+      }
+    }
+    out.sort((a, b) => a.s - b.s);
+    xCache = { gt: gt, lines: lines, out: out };
+    return out;
+  }
+  /* Marcas en el perfil: un triángulo sobre la topografía (o en el borde
+   * superior si no hay), una semilla vertical punteada y el nombre. Se ven
+   * con el mapa abierto o cerrado; las apaga el botón de la barra. La misma
+   * geometría sale en pantalla (y por tanto en el PNG) y en el SVG.
+   * measure(texto) → ancho en px. */
+  function crossingMarks(V, measure) {
+    if (!SW.view.state.showMapCrossings) return [];
+    const xs = crossings();
+    if (!xs.length) return [];
+    const r = V.plotRect(), out = [];
+    for (const x of xs) {
+      const px = V.sx(x.s);
+      if (px < r.x - 2 || px > r.x + r.w + 2) continue;
+      const z = topoAt(x.s);
+      const y = Math.max(r.y + 14, Math.min(r.y + r.h, z === null ? r.y + 14 : V.zy(z)));
+      const txt = (x.line.kind === "fault" ? "F " : "") + x.line.name;
+      // el nombre sube desde el triángulo; si no cabe (sin topografía la
+      // marca va pegada al borde superior) va bajo la semilla
+      const tw = measure(txt);
+      out.push({ px: px, y: y, ly: y - 15 - tw < r.y ? y + 54 + tw : y - 15,
+                 color: lineColor(x.line), text: txt });
+    }
+    return out;
+  }
+  const CROSS_FONT = "bold 11px system-ui, sans-serif";
+  function drawMapCrossings(c, V) {
+    c.save();
+    c.font = CROSS_FONT;
+    const marks = crossingMarks(V, t => c.measureText(t).width);
+    if (!marks.length) { c.restore(); return; }
+    const r = V.plotRect();
+    c.setTransform(V.dpr(), 0, 0, V.dpr(), 0, 0);
+    c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
+    c.textBaseline = "middle"; c.textAlign = "left";
+    for (const m of marks) {
+      const px = m.px, y = m.y, col = m.color;
+      c.setLineDash([5, 3]);
+      c.strokeStyle = col; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(px, y); c.lineTo(px, y + 48); c.stroke();
+      c.setLineDash([]);
+      c.beginPath();
+      c.moveTo(px, y); c.lineTo(px - 6, y - 11); c.lineTo(px + 6, y - 11); c.closePath();
+      c.fillStyle = col; c.fill();
+      c.lineWidth = 1.2; c.strokeStyle = "#fff"; c.stroke();
+      c.save();
+      c.translate(px, m.ly); c.rotate(-Math.PI / 2);
+      c.lineWidth = 3; c.strokeStyle = "rgba(255,255,255,.9)"; c.strokeText(m.text, 0, 0);
+      c.fillStyle = col; c.fillText(m.text, 0, 0);
+      c.restore();
+    }
+    c.restore();
+  }
+  /* Las mismas marcas para el SVG exportado (dentro del recorte del área). */
+  let measureCv = null;
+  function mapCrossingsSVG(V) {
+    if (!measureCv) measureCv = document.createElement("canvas").getContext("2d");
+    measureCv.font = CROSS_FONT;
+    const marks = crossingMarks(V, t => measureCv.measureText(t).width);
+    if (!marks.length) return "";
+    const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const f = v => v.toFixed(1);
+    const out = ['<g id="map-crossings">'];
+    for (const m of marks) {
+      const px = m.px, y = m.y;
+      out.push('<path d="M' + f(px) + " " + f(y) + "V" + f(y + 48) + '" stroke="' + m.color +
+               '" stroke-width="1.6" stroke-dasharray="5 3" fill="none"/>');
+      out.push('<path d="M' + f(px) + " " + f(y) + "L" + f(px - 6) + " " + f(y - 11) + "L" + f(px + 6) +
+               " " + f(y - 11) + 'Z" fill="' + m.color + '" stroke="#fff" stroke-width="1.2"/>');
+      out.push('<text transform="translate(' + f(px) + "," + f(m.ly) + ') rotate(-90)" font-size="11" ' +
+               'font-weight="bold" dominant-baseline="middle" fill="' + m.color + '" stroke="#fff" ' +
+               'stroke-width="3" stroke-opacity=".9" paint-order="stroke">' + esc(m.text) + "</text>");
+    }
+    out.push("</g>");
+    return out.join("\n");
+  }
+
+  /* -- proyectar las líneas del mapa sobre una sección ----------------------
+   * Cada línea se densifica, cada muestra se proyecta sobre la traza de
+   * destino (perpendicular, o a lo largo de un trend en planta) y se queda
+   * si cae a menos de `band` m de ella (el recorrido horizontal, en
+   * oblicua) y dentro de su largo. Su cota sale de un DEM raster de una banda
+   * cargado en el mapa donde lo cubre, y si no del DEM en línea elegido en
+   * Topo. Con trend/plunge la cota cambia en (recorrido) · tan(plunge), la
+   * misma convención que Project entre secciones. Un tramo sin cota corta la
+   * línea ahí en vez de inventarla. */
+  function localDems() {
+    const out = [];
+    for (const r of st.rasters) {
+      if (!r.single || !r.vals || !r.toCrs || !r.crs) continue;
+      const fwd = SW.shp.fromLonLat(r.crs);
+      if (!fwd) continue;
+      const o = r.toCrs(0, 0), ax = r.toCrs(1, 0), ay = r.toCrs(0, 1);
+      const a = ax[0] - o[0], b = ay[0] - o[0], c = ax[1] - o[1], d = ay[1] - o[1];
+      const det = a * d - b * c;
+      if (!det) continue;
+      const w = r.w, h = r.h, v = r.vals, nd = r.nodata;
+      const ok = q => q === q && isFinite(q) && q !== nd && q > -12000;
+      out.push({ name: r.name, at: function (lon, lat) {
+        const q = fwd(lon, lat), X = q[0] - o[0], Y = q[1] - o[1];
+        const fx = (d * X - b * Y) / det - 0.5, fy = (-c * X + a * Y) / det - 0.5;
+        if (!(fx >= -0.5 && fy >= -0.5 && fx <= w - 0.5 && fy <= h - 0.5)) return null;
+        const x0 = Math.max(0, Math.min(w - 1, Math.floor(fx))), y0 = Math.max(0, Math.min(h - 1, Math.floor(fy)));
+        const x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1);
+        const tx = Math.max(0, Math.min(1, fx - x0)), ty = Math.max(0, Math.min(1, fy - y0));
+        const p = v[y0 * w + x0], q1 = v[y0 * w + x1], q2 = v[y1 * w + x0], q3 = v[y1 * w + x1];
+        if (ok(p) && ok(q1) && ok(q2) && ok(q3))
+          return p * (1 - tx) * (1 - ty) + q1 * tx * (1 - ty) + q2 * (1 - tx) * ty + q3 * tx * ty;
+        // borde con nodata: el vecino más cercano, si vale
+        const n = v[Math.round(Math.max(0, Math.min(h - 1, fy))) * w + Math.round(Math.max(0, Math.min(w - 1, fx)))];
+        return ok(n) ? n : null;
+      } });
+    }
+    return out;
+  }
+
+  async function projectMapLines(dst, opts) {
+    const S = SW.shp, gt = dst && dst.geo_trace;
+    if (!gt) throw new Error("the target section has no georeferenced trace");
+    const crs = S.parsePrj(gt.crs || "");
+    if (gt.crs_kind && crs.kind === "unknown") crs.kind = gt.crs_kind;
+    const fwd = S.fromLonLat(crs);
+    if (!fwd) throw new Error("the target trace's coordinate system (" + S.crsLabel(crs) +
+                              ") can't be placed on the map");
+    const oblique = opts.mode === "trend";
+    const P = S.makeProjector(Object.assign({}, gt, { proj_az: oblique ? opts.trend : null }), crs,
+                              { correct: gt.mercator_correction !== false });
+    const L = P.length;
+    const band = opts.band > 0 ? opts.band : Infinity;
+    const tanP = oblique ? Math.tan(opts.plunge * Math.PI / 180) : 0;
+    const step = Math.max(5, Math.min(100, (isFinite(band) ? band : L) / 20));
+    const MAXRUN = 600;
+
+    // 1) muestras que caen en la franja, por tramos continuos
+    const runs = [];
+    for (const l of opts.lines) {
+      let run = null;
+      const close = function () {
+        if (run && run.pts.length >= 2) {
+          const k = Math.ceil(run.pts.length / MAXRUN);
+          if (k > 1) run.pts = run.pts.filter((p, i, a) => i % k === 0 || i === a.length - 1);
+          runs.push(run);
+        }
+        run = null;
+      };
+      const visit = function (ll) {
+        const q = fwd(ll[0], ll[1]), r = P.project(q[0], q[1]);
+        if (isFinite(r[0]) && isFinite(r[1]) && Math.abs(r[1]) <= band && r[0] >= -1 && r[0] <= L + 1) {
+          if (!run) run = { line: l, pts: [] };
+          run.pts.push({ ll: ll, s: r[0], d: r[1], z: null });
+        } else close();
+      };
+      const c = l.coords;
+      visit(c[0]);
+      for (let i = 1; i < c.length; i++) {
+        const a = c[i - 1], b = c[i];
+        const n = Math.min(4000, Math.max(1, Math.ceil(geodesic(a, b) / step)));
+        for (let k = 1; k <= n; k++) visit([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+      }
+      close();
+    }
+    const res = { lines: [], runs: runs.length, missing: 0, source: "", error: null };
+    if (!runs.length) return res;
+
+    // 2) cotas: DEM del mapa primero, DEM en línea para lo que falte
+    const all = [];
+    for (const r of runs) for (const p of r.pts) all.push(p);
+    const dems = localDems();
+    let nLocal = 0;
+    const need = [];
+    for (const p of all) {
+      for (const dm of dems) { const z = dm.at(p.ll[0], p.ll[1]); if (z !== null) { p.z = z; break; } }
+      if (p.z !== null) nLocal++; else need.push(p);
+    }
+    const src = [];
+    if (nLocal) src.push("the DEM raster on the map");
+    if (need.length) {
+      const smp = S.demSampler(need.map(p => p.ll));
+      try {
+        if (opts.progress) opts.progress("Reading " + need.length + " elevations from " + smp.label + "…");
+        await smp.prepare();
+        const zs = await Promise.all(need.map(p => smp.at(p.ll[0], p.ll[1]).catch(() => null)));
+        let got = 0;
+        need.forEach(function (p, i) {
+          if (zs[i] !== null && isFinite(zs[i])) { p.z = zs[i]; got++; }
+        });
+        if (got) src.push(smp.label);
+        else res.error = smp.label + " gave no elevations (no signal, or outside its coverage)";
+      } catch (err) {
+        res.error = err && err.message ? err.message : String(err);
+      }
+    }
+    res.source = src.join(" + ");
+
+    // 3) vértices de la sección; un hueco sin cota corta el tramo
+    const r1 = v => Math.round(v * 10) / 10;
+    for (const r of runs) {
+      let cur = [];
+      const flush = function () { if (cur.length >= 2) res.lines.push({ source: r.line, vertices: cur }); cur = []; };
+      for (const p of r.pts) {
+        if (p.z === null) { res.missing++; flush(); continue; }
+        cur.push([r1(p.s), r1(oblique ? p.z + p.d * tanP : p.z)]);
+      }
+      flush();
+    }
+    return res;
+  }
+
   /* -- rasters propios ------------------------------------------------------ */
   let rasterSeq = 0;
   function askCrs(current, crs) {
@@ -17886,7 +18628,12 @@ SW.mapWindow = (function () {
     });
   }
 
-  const dirtyProject = () => { if (SW.project && SW.project.touch) SW.project.touch(); };
+  /* un cambio en los rasters: el proyecto queda sin guardar y la copia del
+   * navegador (IndexedDB) se actualiza */
+  const dirtyProject = () => {
+    if (SW.project && SW.project.touch) SW.project.touch();
+    persistLocal();
+  };
 
   /* Copia en memoria de los archivos de un raster (si caben en el tope de
    * incrustado; uno más grande no se incrustará igual y se queda como
@@ -17921,6 +18668,8 @@ SW.mapWindow = (function () {
           if (!o.quiet) SW.view.status("Reading " + m.name + "… " + Math.round(p * 100) + "%");
         });
         r.id = ++rasterSeq;
+        // identidad estable entre sesiones: con ella se guarda en IndexedDB
+        r.uid = (o.restore && o.restore.uid) || SW.model.genId();
         // los archivos originales: es lo que se incrusta al guardar. Se copian
         // a memoria ya: el File del disco deja de poder leerse (NotReadableError)
         // si el archivo se modifica, mueve o borra después de cargarlo.
@@ -18060,8 +18809,9 @@ SW.mapWindow = (function () {
     return { parts: parts, embedded: embedded, bytes: total, skipped: skipped };
   }
 
-  /* Rasters que se están restaurando de un proyecto recién abierto: guardar
-   * antes de que terminen los perdería, así que serializeFull los espera. */
+  /* Rasters que se están restaurando (de un proyecto recién abierto o de la
+   * copia del navegador): guardar antes de que terminen los perdería, así
+   * que serializeFull los espera. */
   let restoring = Promise.resolve();
   let restoreGen = 0;
   function whenRestored() { return restoring; }
@@ -18070,44 +18820,178 @@ SW.mapWindow = (function () {
     for (const r of st.rasters)
       if (r.kind === "tiles" && r.src) for (const t of r.src.cache.values()) if (t.img && t.img.close) t.img.close();
     st.rasters = [];
+    orphans = [];
   }
 
-  /* Reemplaza los rasters por los de un proyecto que se abre (lista de
-   * `map_rasters`, o nada: un proyecto sin rasters deja el mapa limpio). */
-  function restoreRasters(list) {
+  /* -- copia de los rasters en el navegador (IndexedDB) ---------------------
+   * El autoguardado (localStorage) no puede con rasters de decenas de MB:
+   * al volver a abrir la app el dibujo reaparecía pero el mapa no. Por eso
+   * los archivos ORIGINALES de cada raster se guardan además en IndexedDB
+   * (SW.kv, almacén "rasters": la clave "list" con orden, visibilidad,
+   * opacidad, estilo y CRS; cada uid con sus archivos como Blobs) y el
+   * arranque los vuelve a leer con el mismo código de siempre. Reglas:
+   *   - el almacén refleja los rasters del proyecto abierto: agregar,
+   *     quitar, ordenar o cambiar opacidad lo actualiza; abrir otro
+   *     proyecto (o uno nuevo) lo reemplaza;
+   *   - cada archivo se escribe una sola vez (por uid); cambiar la opacidad
+   *     sólo reescribe la lista;
+   *   - mientras se restaura no se escribe nada: borraría lo aún no leído;
+   *   - un raster que no se pudo leer al restaurar NO se borra (orphans): se
+   *     reintenta al abrir la próxima vez, porque un fallo pasajero no debe
+   *     costar el mapa. */
+  let localUids = new Set();      // uids con archivos en IndexedDB
+  let localLoaded = false;        // la lista se leyó (o se escribió) bien una vez
+  let orphans = [];               // entradas que no se pudieron leer: se conservan
+  let localBusy = false;          // restaurando: no escribir
+  let localTimer = 0, localChain = Promise.resolve(), localWarned = false;
+
+  function rasterMeta(r) {
+    return { uid: r.uid, name: r.name, format: r.format, visible: r.visible,
+             opacity: r.opacity, style: r.single ? r.style : null,
+             crs: r.crsAsked || null,
+             size: (r.files || []).reduce((t, f) => t + f.size, 0) };
+  }
+  function persistLocal() {
+    if (!SW.kv || localBusy) return;
+    clearTimeout(localTimer);
+    localTimer = setTimeout(function () {
+      localChain = localChain.then(writeLocal, writeLocal);
+    }, 400);
+  }
+  async function writeLocal() {
+    if (localBusy) return;
+    const list = st.rasters.slice();
+    // la copia nunca se leyó (IndexedDB no respondió al arrancar): una
+    // lista vacía la borraría sin saber qué había
+    if (!localLoaded && !list.length) return;
+    const failed = [];
+    for (const r of list) {
+      if (localUids.has(r.uid) || !(r.files || []).length) continue;
+      try {
+        await SW.kv.put("rasters", "f:" + r.uid, r.files.map(f => ({ name: f.name, blob: f })));
+        localUids.add(r.uid);
+      } catch (e) { failed.push(r.name); }
+    }
+    if (localBusy) return;
+    const meta = list.filter(r => localUids.has(r.uid)).map(rasterMeta).concat(orphans);
+    const keep = new Set(meta.map(m => m.uid));
+    try {
+      await SW.kv.put("rasters", "list", meta);
+      localLoaded = true;
+      for (const u of Array.from(localUids))
+        if (!keep.has(u)) { await SW.kv.del("rasters", "f:" + u); localUids.delete(u); }
+    } catch (e) { failed.push("the layer list"); }
+    if (failed.length && !localWarned) {
+      localWarned = true;
+      SW.view.status("⚠ Browser storage couldn't keep " + failed.join(", ") +
+        " (quota or private mode): the map rasters may not come back when the app " +
+        "is reopened. Save the project to keep them.");
+    }
+  }
+
+  /* Corre una restauración: `entries` = [{meta, files: () → Promise<File[]>,
+   * keep}] (o una promesa de eso). keep: si no se puede leer, se conserva en
+   * IndexedDB para reintentar. */
+  function startRestore(entries, label) {
     const gen = ++restoreGen;
-    const p = doRestore(list, gen);
+    localBusy = true;
+    clearTimeout(localTimer);
+    const p = Promise.resolve(entries).then(en => doRestore(en || [], gen, label))
+      .finally(function () {
+        if (gen !== restoreGen) return;
+        localBusy = false;
+        persistLocal();
+      });
     restoring = p.catch(() => {});
     return p;
   }
-  async function doRestore(list, gen) {
+  async function doRestore(entries, gen, label) {
     clearRasters();
     renderLayers(); request();
-    if (!Array.isArray(list) || !list.length) return;
-    SW.view.status("Restoring " + list.length + " map raster" + (list.length > 1 ? "s" : "") + "…");
+    if (!entries.length) return;
+    SW.view.status("Restoring " + entries.length + " map raster" + (entries.length > 1 ? "s" : "") + "…");
     const missing = [];
-    for (const e of list) {
+    for (const en of entries) {
       if (gen !== restoreGen) return;    // se abrió otro proyecto mientras tanto
-      if (!e || !e.embedded || !Array.isArray(e.files)) { if (e) missing.push(e.name || "raster"); continue; }
-      try {
-        const files = e.files.map(f => new File([unb64(f.data, f.size)], f.name));
-        const before = st.rasters.length;
-        await addRasterFiles(files, { restore: e, quiet: true });
-        if (gen !== restoreGen) return;
-        // addRasterFiles no lanza: si no lo agregó, se avisa igual
-        if (st.rasters.length === before) missing.push((e.name || "raster") + " (couldn't be read)");
-      } catch (err) {
-        missing.push((e.name || "raster") + " (" + (err && err.message ? err.message : err) + ")");
+      const e = en.meta || {};
+      let files = null, why = "not embedded, load it again";
+      try { files = en.files ? await en.files() : null; }
+      catch (err) {
+        files = null; why = err && err.message ? err.message : String(err);
+        if (err && err.gone) en.keep = false;
+      }
+      if (gen !== restoreGen) return;
+      if (!files || !files.length) {
+        missing.push((e.name || "raster") + " (" + why + ")");
+        if (en.keep) orphans.push(e);
+        continue;
+      }
+      const before = st.rasters.length;
+      try { await addRasterFiles(files, { restore: e, quiet: true }); }
+      catch (err) { /* addRasterFiles no lanza; por si acaso */ }
+      if (gen !== restoreGen) return;
+      // addRasterFiles no lanza: si no lo agregó, se avisa igual
+      if (st.rasters.length === before) {
+        missing.push((e.name || "raster") + " (couldn't be read" + (en.keep ? "; kept for next time" : "") + ")");
+        if (en.keep) orphans.push(e);
       }
     }
     if (st.rasters.length) {
       if (st.mode === "hidden") show("dock");
       const t = trace();
       if (t && t.pts) fit(t.pts); else zoomToRaster(st.rasters[0]);
+      renderLayers();
       request();
     }
-    SW.view.status("Map rasters restored from the project: " + st.rasters.length +
-      (missing.length ? ". Not embedded, load again: " + missing.join(", ") : "") + ".");
+    SW.view.status("Map rasters restored " + label + ": " + st.rasters.length +
+      (missing.length ? ". ⚠ Not restored: " + missing.join(", ") : "") + ".");
+  }
+
+  /* Reemplaza los rasters por los de un proyecto que se abre (lista de
+   * `map_rasters`, o nada: un proyecto sin rasters deja el mapa limpio). */
+  function restoreRasters(list) {
+    const entries = (Array.isArray(list) ? list : []).filter(Boolean).map(function (e) {
+      const meta = Object.assign({}, e);
+      delete meta.files;
+      delete meta.uid;       // copia nueva: el mismo proyecto abierto dos veces no comparte archivos
+      return { meta: meta, files: e.embedded && Array.isArray(e.files)
+        ? () => Promise.resolve(e.files.map(f => new File([unb64(f.data, f.size)], f.name)))
+        : null };
+    });
+    return startRestore(entries, "from the project");
+  }
+
+  /* Al abrir la app: los rasters de la sesión anterior, desde IndexedDB. */
+  function restoreLocal() {
+    if (!SW.kv) return Promise.resolve();
+    const entries = (async function () {
+      let meta;
+      try {
+        meta = await SW.kv.get("rasters", "list");
+        const keys = await SW.kv.keys("rasters");
+        localUids = new Set(keys.filter(k => typeof k === "string" && k.indexOf("f:") === 0)
+                                .map(k => k.slice(2)));
+        localLoaded = true;
+      } catch (e) {
+        SW.view.status("⚠ Couldn't read the map rasters kept in this browser (" +
+          (e && e.message ? e.message : e) + "). Open the saved project to get them back.");
+        return [];
+      }
+      if (!Array.isArray(meta)) return [];
+      return meta.filter(e => e && e.uid).map(e => ({
+        meta: e, keep: true,
+        files: async function () {
+          const rec = await SW.kv.get("rasters", "f:" + e.uid);
+          if (!Array.isArray(rec) || !rec.length) {
+            const er = new Error("its files are no longer in browser storage");
+            er.gone = true;       // no hay nada que reintentar
+            throw er;
+          }
+          return rec.map(f => f.blob instanceof File ? f.blob : new File([f.blob], f.name));
+        },
+      }));
+    })();
+    return startRestore(entries, "from the previous session");
   }
 
   function pickRasters() {
@@ -18207,6 +19091,14 @@ SW.mapWindow = (function () {
     cl.title = "Contour lines computed here from the free Terrarium DEM (AWS Open Data, ~30 m; needs internet): " +
                "thin every minor step, thicker and labelled every major one, with steps chosen by zoom (from zoom 9)";
     bar.appendChild(cl);
+    const ll = U.el("label", "map-check");
+    const lck = document.createElement("input");
+    lck.type = "checkbox"; lck.checked = st.showLines;
+    lck.addEventListener("change", function () { st.showLines = lck.checked; saveView(); request(); });
+    ll.appendChild(lck); ll.appendChild(document.createTextNode("Lines"));
+    ll.title = "Contacts and faults drawn on the map (with Add Layer / Add Fault active, click on the map " +
+               "to draw them; right-click one for its menu)";
+    bar.appendChild(ll);
     const lay = U.el("button", "mini", "Layers");
     lay.title = "Your rasters: GeoTIFF, MBTiles, PMTiles — add, show/hide, opacity, order";
     lay.addEventListener("click", function () {
@@ -18315,6 +19207,21 @@ SW.mapWindow = (function () {
     applyBox.appendChild(cancel);
     root.appendChild(applyBox);
 
+    // dibujando una línea del mapa (sobre todo con el dedo o el lápiz)
+    lineBox = U.el("div", "map-apply");
+    lineBox.style.display = "none";
+    const fin = U.el("button", "primary mini", "Finish line");
+    fin.title = "Finish the contact / fault being drawn on the map (double-click, Enter or right-click also finish)";
+    fin.addEventListener("click", finishLine);
+    lineBox.appendChild(fin);
+    const undoPt = U.el("button", "mini", "Remove last point");
+    undoPt.addEventListener("click", function () { st.lineDraft.pop(); request(); });
+    lineBox.appendChild(undoPt);
+    const can = U.el("button", "mini", "Cancel");
+    can.addEventListener("click", cancelLine);
+    lineBox.appendChild(can);
+    root.appendChild(lineBox);
+
     cv.addEventListener("pointerdown", onDown);
     cv.addEventListener("pointermove", onMove);
     cv.addEventListener("pointerup", onUp);
@@ -18322,7 +19229,9 @@ SW.mapWindow = (function () {
     cv.addEventListener("pointerleave", onLeave);
     cv.addEventListener("contextmenu", function (e) {
       e.preventDefault();
-      if (!st.drawing) openMenu(e.offsetX, e.offsetY);
+      if (st.drawing) return;
+      if (mapDigitizing() && st.lineDraft.length) { finishLine(); return; }
+      openMenu(e.offsetX, e.offsetY);
     });
     cv.addEventListener("wheel", onWheel, { passive: false });
     cv.addEventListener("keydown", onKey);
@@ -18539,6 +19448,11 @@ SW.mapWindow = (function () {
 
   function init() {
     wireSplit();
+    // deshacer / rehacer puede tocar las líneas del mapa
+    if (SW.undo && SW.undo.onChange) SW.undo.onChange(function () {
+      if (st.selLine && !SW.model.mapLines().some(l => l.id === st.selLine)) st.selLine = null;
+      request();
+    });
     window.addEventListener("resize", function () { if (st.mode === "dock") layout(); request(); });
     window.addEventListener("pagehide", closePopup);
     // se reabre acoplado si quedó abierto (una ventana nueva la bloquearía
@@ -18555,6 +19469,9 @@ SW.mapWindow = (function () {
   SW.actions.openMap = toggle;
   SW.actions.addMapRasters = addRasterFiles;
   return { packRasters: packRasters, restoreRasters: restoreRasters, whenRestored: whenRestored,
+           restoreLocal: restoreLocal, onToolChanged: onToolChanged,
+           drawMapCrossings: drawMapCrossings, mapCrossings: crossings, mapCrossingsSVG: mapCrossingsSVG,
+           projectMapLines: projectMapLines, selectedMapLine: () => st.selLine,
            hasRasters: () => st.rasters.length > 0, open: toggle, show: show, init: init, toW: toW, fromW: fromW,
            setSectionCursor: setSectionCursor, onSectionDraw: onSectionDraw,
            onSectionsChanged: onSectionsChanged, hitTrace: hitTrace,
@@ -26866,6 +27783,7 @@ SW.view = (function () {
     scale: 0.01, ve: 1, s0: 0, zTop: 6000,
     showGrid: true, showLabels: true, showScalebars: true, showFrame: true,
     showPolygons: true, showWells: true,
+    showMapCrossings: true,    // cruces de las líneas del mapa con la traza
     // refs de selección: {type:"line",id} | {type:"dip",id}
     //                  | {type:"image",id} | {type:"scalebar",id}
     selection: [],
@@ -26909,6 +27827,10 @@ SW.view = (function () {
     requestAnimationFrame(function () {
       drawQueued = false;
       SW.render.draw();
+      // cruces de los contactos / fallas del mapa con la traza (con el mapa
+      // abierto o cerrado)
+      if (SW.mapWindow && SW.mapWindow.drawMapCrossings && cv && cv.width > 0)
+        SW.mapWindow.drawMapCrossings(ctx, SW.view);
       // vista de mapa: tramo visible de la sección y cursor del mapa
       if (SW.mapWindow && SW.mapWindow.mode !== "hidden" && cv && cv.width > 0) {
         const r = plotRect();
@@ -27137,6 +28059,8 @@ SW.view = (function () {
     if (senseField)
       senseField.style.display =
         active === "digitize" && kind === "fault" ? "" : "none";
+    // con Add Layer / Fault activos también se dibuja en el mapa
+    if (SW.mapWindow && SW.mapWindow.onToolChanged) SW.mapWindow.onToolChanged();
   }
 
   function syncUndoButtons() {
@@ -27804,6 +28728,7 @@ SW.view = (function () {
     toggleBtn("scalebar-btn", "showScalebars");
     toggleBtn("polygons-btn", "showPolygons");
     toggleBtn("wells-btn", "showWells");
+    toggleBtn("mapx-btn", "showMapCrossings");
 
     const selFilter = $("select-filter");
     if (selFilter)
@@ -28969,6 +29894,10 @@ SW.project = (function () {
 
   let dirty = false;
   let autosaveOk = true;
+  /* El documento no cupo en localStorage y se autoguarda en IndexedDB
+   * (SW.kv, almacén "autosave"). Cada copia lleva su hora (KEY + ".ts" y
+   * {ts}) y al arrancar gana la más reciente. */
+  let autosaveIdb = false, idbNoted = false;
   let timer = null;
   let fileName = null;      // nombre del último archivo abierto/guardado
   /* Manejador del archivo real en disco (File System Access API). Es lo que
@@ -29047,20 +29976,40 @@ SW.project = (function () {
   function autosave() {
     timer = null;
     if (!autosaveOk || !SW.model.state.doc) return;
-    try {
-      window.localStorage.setItem(KEY, serialize());
-    } catch (e) {
-      autosaveOk = false;
-      // El caso realista es QuotaExceededError con imágenes embebidas
-      // grandes. Se avisa UNA vez y se sigue trabajando: el proyecto no se
-      // pierde, sólo deja de recuperarse solo al recargar. La copia anterior
-      // se borra: si se quedara, al recargar volvería una versión vieja como
-      // si fuera la última, y lo hecho desde entonces se perdería sin aviso.
-      try { window.localStorage.removeItem(KEY); } catch (e2) { /* nada */ }
-      if (SW.view && SW.view.status)
-        SW.view.status("Autosave off: the project is too large for browser " +
-                       "storage. Use \"Save\" to keep a copy on disk.");
+    const text = serialize(), ts = Date.now();
+    if (!autosaveIdb) {
+      try {
+        window.localStorage.setItem(KEY, text);
+        window.localStorage.setItem(KEY + ".ts", String(ts));
+        return;
+      } catch (e) {
+        // El caso realista es QuotaExceededError con imágenes embebidas
+        // grandes. La copia anterior se borra: si se quedara, al recargar
+        // volvería una versión vieja como si fuera la última.
+        try {
+          window.localStorage.removeItem(KEY);
+          window.localStorage.removeItem(KEY + ".ts");
+        } catch (e2) { /* nada */ }
+      }
     }
+    // no cabe en localStorage: IndexedDB, que aguanta cientos de MB
+    autosaveIdb = true;
+    if (!SW.kv) { autosaveOff(); return; }
+    SW.kv.put("autosave", "doc", { ts: ts, text: text }).then(function () {
+      if (idbNoted) return;
+      idbNoted = true;
+      if (SW.view && SW.view.status)
+        SW.view.status("Autosave: the project outgrew localStorage and is now kept " +
+                       "in the browser's IndexedDB storage.");
+    }, autosaveOff);
+  }
+  function autosaveOff() {
+    autosaveOk = false;
+    // Se avisa UNA vez y se sigue trabajando: el proyecto no se pierde,
+    // sólo deja de recuperarse solo al recargar.
+    if (SW.view && SW.view.status)
+      SW.view.status("Autosave off: the project is too large for browser " +
+                     "storage. Use \"Save\" to keep a copy on disk.");
   }
 
   /* Guarda ya lo pendiente (al pasar a segundo plano o cerrar). */
@@ -29079,8 +30028,27 @@ SW.project = (function () {
   }
 
   function clearAutosave() {
-    try { window.localStorage.removeItem(KEY); } catch (e) { /* nada */ }
+    try {
+      window.localStorage.removeItem(KEY);
+      window.localStorage.removeItem(KEY + ".ts");
+    } catch (e) { /* nada */ }
+    if (SW.kv) SW.kv.del("autosave", "doc").catch(() => {});
     autosaveOk = true;
+    autosaveIdb = false;
+  }
+
+  /* La copia de IndexedDB, si es más nueva que la de localStorage. */
+  function loadIdbAutosave() {
+    if (!SW.kv) return Promise.resolve(null);
+    let lsTs = 0;
+    try {
+      if (window.localStorage.getItem(KEY))
+        lsTs = +window.localStorage.getItem(KEY + ".ts") || 1;
+    } catch (e) { /* nada */ }
+    return SW.kv.get("autosave", "doc").then(function (rec) {
+      if (!rec || typeof rec.text !== "string" || !(rec.ts > lsTs)) return null;
+      return JSON.parse(rec.text);
+    }).catch(() => null);
   }
 
   function updateTitle() {
@@ -29120,7 +30088,7 @@ SW.project = (function () {
     dirty = !!opts.dirty;
     updateTitle();
     if (opts.autosave !== false) { autosaveOk = true; scheduleAutosave(); }
-    if (SW.mapWindow) {
+    if (SW.mapWindow && !opts.keepRasters) {
       SW.mapWindow.restoreRasters(mapRasters).catch(function (e) {
         SW.view.status("Couldn't restore the map rasters: " + (e && e.message ? e.message : e));
       });
@@ -29442,7 +30410,9 @@ SW.project = (function () {
     if (saved && saved.section &&
         ((saved.section.lines || []).length ||
          (saved.section.dips || []).length ||
-         (saved.section.images || []).length)) {
+         (saved.section.images || []).length ||
+         saved.section.geo_trace || (saved.other_sections || []).length ||
+         (saved.map_lines || []).length)) {
       doc = saved;
       restored = true;
     } else {
@@ -29456,6 +30426,24 @@ SW.project = (function () {
       ? "Restored the section autosaved in this browser."
       : "New section — draw with the tools on the left, or import an image " +
         "and calibrate its scale.");
+
+    // los rasters del mapa de la sesión anterior (IndexedDB): el
+    // autoguardado de localStorage no los lleva
+    if (SW.mapWindow && SW.mapWindow.restoreLocal)
+      SW.mapWindow.restoreLocal().catch(function (e) {
+        SW.view.status("Couldn't restore the map rasters: " + (e && e.message ? e.message : e));
+      });
+    // un proyecto que no cupo en localStorage se autoguardó en IndexedDB
+    loadIdbAutosave().then(function (big) {
+      if (!big || dirty) return;
+      try {
+        adopt(big, { keepRasters: true });
+        autosaveIdb = true; idbNoted = true;
+        SW.view.status("Restored the project autosaved in this browser (IndexedDB).");
+      } catch (e) {
+        SW.view.status("The large autosaved copy couldn't be opened: " + (e && e.message ? e.message : e));
+      }
+    });
 
     // En iOS no hay beforeunload: sin esto, lo de los últimos 1,5 s antes
     // de cerrar la app no llegaba al autoguardado.
