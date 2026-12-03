@@ -1268,7 +1268,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 window.SW = window.SW || {};
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.34.0",
+  version: "0.35.0",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1280,6 +1280,14 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.35.0", date: "2026-12-03", highlights: [
+      "Point density: Export PNG… writes only the interpolated density (and " +
+        "its isolines) with the section's topography on a transparent " +
+        "background — no frame, axes or points — at a chosen width and " +
+        "vertical exaggeration, over the section frame or the density extent.",
+      "Properties panel: show / hide all the faults or all the horizons of " +
+        "the section at once (one undo step).",
+    ] },
     { version: "0.34.0", date: "2026-12-03", highlights: [
       "Point layers with 3D data on the map: import a CSV / TXT (X, Y and " +
         "Z / depth columns — e.g. a USGS or CSN earthquake catalogue), a " +
@@ -21058,6 +21066,111 @@ SW.mapPoints = (function () {
     return out.join("\n");
   }
 
+  /* -- PNG transparente: sólo la densidad interpolada (+ isolíneas) y la topografía --
+   * Sin fondo, marco, ejes ni puntos: para montarla sobre otra figura. La escala
+   * horizontal sale del ancho pedido y la vertical de la exageración. */
+  function exportDensityPNG(o) {
+    const U = SW.ui, sec = SW.model.state.sec, D = o.density || {};
+    const res = density(o);
+    if (!res || !(res.vmax > 0)) { SW.view.status("No density to export — turn on Point density first."); return; }
+    const topo = (sec.lines || []).filter(l => l.kind === "topography" && l.visible !== false && (l.vertices || []).length >= 2);
+    const e = res.ext, L = +sec.length || e[1];
+    const zMin = sec.z_min !== undefined ? +sec.z_min : e[2], zMax = sec.z_max !== undefined ? +sec.z_max : e[3];
+    const extentOf = function (mode) {
+      if (mode === "section") return [0, L, zMin, zMax];
+      let x0 = e[0], x1 = e[1], z0 = e[2], z1 = e[3];
+      if (mode === "union") for (const l of topo) for (const v of l.vertices) {
+        if (v[0] < x0) x0 = v[0]; if (v[0] > x1) x1 = v[0]; if (v[1] < z0) z0 = v[1]; if (v[1] > z1) z1 = v[1];
+      }
+      return [x0, x1, z0, z1];
+    };
+    let extSel, wInp, veInp, lwInp, isoChk, topoChk, info;
+    const MAXPX = 16000;
+    const dims = function () {
+      const X = extentOf(extSel.value), W = Math.max(16, Math.min(MAXPX, (+wInp.value | 0) || 2000));
+      const ve = +veInp.value > 0 ? +veInp.value : 1;
+      const k = W / Math.max(1e-9, X[1] - X[0]);
+      let H = Math.round((X[3] - X[2]) * k * ve), Wf = W;
+      if (H > MAXPX) { Wf = Math.max(16, Math.round(W * MAXPX / H)); H = MAXPX; }
+      return { X: X, W: Wf, H: Math.max(16, H), ve: ve };
+    };
+    const upd = function () {
+      const d = dims();
+      const f = m => Math.abs(m) >= 1000 ? (m / 1000).toFixed(2) + " km" : Math.round(m) + " m";
+      info.textContent = d.W + " × " + d.H + " px · distance " + f(d.X[0]) + " – " + f(d.X[1]) +
+        ", elevation " + f(d.X[2]) + " – " + f(d.X[3]) + " · " + (d.W / ((d.X[1] - d.X[0]) / 1000)).toFixed(2) +
+        " px/km horizontal, V.E. " + d.ve + "×";
+    };
+    U.modal({
+      title: "Export density as transparent PNG",
+      build: function (body) {
+        U.note(body, "Only the interpolated density and the section's topography, on a transparent background — " +
+          "no frame, axes, labels or points — to lay it over another figure. The extent is written below " +
+          "so it can be placed exactly.");
+        extSel = U.select([{ value: "section", label: "Section frame (0 – length, z min – z max)" },
+                           { value: "density", label: "Density extent" },
+                           { value: "union", label: "Density + topography extent" }], "section");
+        U.row(body, "Extent", extSel);
+        wInp = U.numberInput(2000, 1, 16, MAXPX); wInp.style.width = "90px";
+        U.row(body, "Width (px)", wInp);
+        veInp = U.numberInput(sec.vertical_exaggeration || 1, "any", 0.01); veInp.style.width = "90px";
+        U.row(body, "Vertical exaggeration", veInp, "The section's by default, so the image matches its geometry");
+        lwInp = U.numberInput(3, 0.5, 0.5, 40); lwInp.style.width = "60px";
+        U.row(body, "Topography width (px)", lwInp);
+        topoChk = document.createElement("input"); topoChk.type = "checkbox"; topoChk.checked = topo.length > 0;
+        topoChk.disabled = !topo.length;
+        U.row(body, "Topography", topoChk, topo.length ? "Visible topography lines of the section, in their own colour"
+                                                       : "This section has no topography line");
+        isoChk = document.createElement("input"); isoChk.type = "checkbox"; isoChk.checked = D.contours > 0;
+        U.row(body, "Isolines", isoChk, D.contours > 0 ? "The " + (D.contours | 0) + " density contours of the panel"
+                                                       : "Set the number of isolines in the panel to include them");
+        isoChk.disabled = !(D.contours > 0);
+        info = U.note(body, "");
+        for (const el of [extSel, wInp, veInp]) { el.addEventListener("input", upd); el.addEventListener("change", upd); }
+        upd();
+      },
+      buttons: [
+        { label: "Cancel" },
+        { label: "Export PNG", primary: true, action: function () {
+          const d = dims(), X = d.X;
+          const sx = s => (s - X[0]) / (X[1] - X[0]) * d.W, zy = z => (X[3] - z) / (X[3] - X[2]) * d.H;
+          const cv = document.createElement("canvas"); cv.width = d.W; cv.height = d.H;
+          const g = cv.getContext("2d");
+          g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+          g.drawImage(densityCanvas(o, res), sx(e[0]), zy(e[3]), sx(e[1]) - sx(e[0]), zy(e[2]) - zy(e[3]));
+          const scale = Math.max(1, d.W / 1500);
+          if (isoChk.checked && D.contours > 0) {
+            g.lineWidth = 0.9 * scale; g.strokeStyle = "rgba(60,20,10,.75)";
+            g.beginPath();
+            for (const Lv of isolines(res, Math.min(12, D.contours | 0)))
+              for (let k = 0; k < Lv.segs.length; k += 4) {
+                g.moveTo(sx(Lv.segs[k]), zy(Lv.segs[k + 1])); g.lineTo(sx(Lv.segs[k + 2]), zy(Lv.segs[k + 3]));
+              }
+            g.stroke();
+          }
+          if (topoChk.checked) {
+            g.lineJoin = "round"; g.lineCap = "round";
+            for (const l of topo) {
+              const c = (l.style || {}).color;
+              g.strokeStyle = Array.isArray(c) ? rgb(c) : (c || "#5a3a1a");
+              g.lineWidth = Math.max(0.5, +lwInp.value || 3);
+              g.beginPath();
+              l.vertices.forEach((v, i) => i ? g.lineTo(sx(v[0]), zy(v[1])) : g.moveTo(sx(v[0]), zy(v[1])));
+              g.stroke();
+            }
+          }
+          const name = (sec.name || "section") + "_density";
+          const ext = "x " + Math.round(X[0]) + "–" + Math.round(X[1]) + " m, z " + Math.round(X[2]) + "–" + Math.round(X[3]) + " m";
+          SW.bridge.call("saveExport", { format: "png", data: cv.toDataURL("image/png"), suggested_name: name },
+            function (r) {
+              if (r && r.ok === false) SW.view.status("Export failed: " + r.error);
+              else SW.view.status("Exported transparent density PNG (" + d.W + "×" + d.H + " px; " + ext + ").");
+            });
+        } },
+      ],
+    });
+  }
+
   /* -- controles en el panel Imported data -------------------------------------- */
   function overlayControls(box, o, pushProps, rerender) {
     const U = SW.ui;
@@ -21112,6 +21225,11 @@ SW.mapPoints = (function () {
     U.row(rows, "Show points", pts);
     const dl = document.createElement("input"); dl.type = "checkbox"; dl.checked = D.legend !== false;
     U.row(rows, "Legend", dl);
+    const xb = U.el("button", "mini", "Export PNG…");
+    xb.title = "Transparent PNG with only the interpolated density and the topography (no frame, axes or points)";
+    xb.addEventListener("click", () => exportDensityPNG(o));
+    const xr = U.el("div"); xr.style.cssText = "margin-top:4px;"; xr.appendChild(xb);
+    rows.appendChild(xr);
     sec2.appendChild(rows);
     const syncD = () => { rows.style.display = on.checked ? "" : "none"; wmRow.style.display = wSel.value ? "" : "none"; };
     syncD();
@@ -21151,7 +21269,7 @@ SW.mapPoints = (function () {
            list, byId, importFiles, pick, isPointFile: f => POINT_EXT.test(f.name),
            drawOnMap, hitMap, pointText, select, menuItems, buildMapUI, renderBox, hideBox,
            projectDialog, reproject, isSmart, drawOverlay, drawLegends, legendsSVG, overlaySVG,
-           overlayControls, styleDialog, get shown() { return st.show; } };
+           overlayControls, styleDialog, exportDensityPNG, get shown() { return st.show; } };
 })();
 
 /* ==== js/panels/view3d.js ====
@@ -29751,6 +29869,34 @@ SW.panels.properties = (function () {
     lineActions(body);
   }
 
+  /* Encender / apagar de una vez todas las fallas o todos los horizontes de la
+   * sección (un solo undo). Va siempre arriba del panel: una línea oculta no se
+   * puede seleccionar, así que éste es el camino para volver a mostrarla. */
+  function kindVisibility(body) {
+    const all = SW.model.state.sec.lines || [];
+    const kinds = [["fault", "Faults"], ["horizon", "Horizons"]].filter(k => all.some(l => l.kind === k[0]));
+    if (!kinds.length) return;
+    const row = document.createElement("div");
+    row.className = "row";
+    row.style.cssText = "margin-bottom:6px;gap:6px;flex-wrap:wrap;";
+    for (const k of kinds) {
+      const lines = all.filter(l => l.kind === k[0]);
+      const shown = lines.filter(l => l.visible !== false).length;
+      const on = shown > 0;
+      const b = document.createElement("button");
+      b.className = "mini eye-btn" + (on ? "" : " off");
+      b.innerHTML = '<svg class="ic"><use href="#' + (on ? "i-eye" : "i-eye-off") + '"/></svg> ' +
+                    k[1] + " " + shown + "/" + lines.length;
+      b.title = on ? "Hide all " + k[1].toLowerCase() + " of the section"
+                   : "Show all " + k[1].toLowerCase() + " of the section";
+      b.addEventListener("click", function () {
+        pushPropsMulti(lines, "visible", { visible: !on }, (on ? "Hide all " : "Show all ") + k[1].toLowerCase());
+      });
+      row.appendChild(b);
+    }
+    body.appendChild(row);
+  }
+
   function render() {
     const body = document.getElementById("panel-properties-body");
     if (!body) return;
@@ -29761,6 +29907,7 @@ SW.panels.properties = (function () {
     const imgRef = sel.find(r => r.type === "image");
     const barRef = sel.find(r => r.type === "scalebar");
 
+    kindVisibility(body);
     if (!sel.length) { emptyNote(body, "No selection."); return; }
     if (imgRef && !lineIds.length && !dips.length) {
       const img = SW.model.getImage(imgRef.id);
@@ -31572,6 +31719,10 @@ SW.view = (function () {
       if (SW.panels.restore) SW.panels.restore.render();
       if (SW.panels.versions) SW.panels.versions.render();
       if (SW.panels.imports) SW.panels.imports.render();
+      // Properties: refresca (p. ej. los contadores de fallas/horizontes visibles
+      // tras un undo) salvo que el usuario esté escribiendo en uno de sus campos.
+      const pb = document.getElementById("panel-properties-body");
+      if (SW.panels.properties && pb && !pb.contains(document.activeElement)) SW.panels.properties.render();
       if (SW.project) SW.project.touch();
     });
 

@@ -48,6 +48,8 @@ Drawing and editing helpers:
 - **Vertices** (X): drag a vertex; double click, Alt+press or the **Add
   vertices** option inserts one on a segment (press and drag in one
   gesture), and a click past an end extends the line; right click deletes.
+- **Faults / Horizons** buttons at the top of the Properties panel hide or
+  show every fault or every horizon of the section at once (one undo).
 - **Select all** (Ctrl+A): every visible line and dip (the Select filter
   in the rail restricts it to lines or dips). With several lines selected,
   Properties offers **Type (all)** to make them all Fault, Horizon,
@@ -281,6 +283,11 @@ section): earthquake catalogues, stations, samples, wells…
   field or by the energy of a magnitude (10^1.5·M), drawn with a colour
   ramp and optional isolines. Points, density, isolines and legends go into
   the PNG and SVG exports.
+  **Export PNG…** (under the density options) writes only the interpolated
+  density — with its isolines and the section's topography — on a
+  transparent background, without frame, axes or points, to lay it over
+  another figure; choose the width, the vertical exaggeration and the extent
+  (section frame or density extent), which the dialog reports in metres.
 
 **3D view** (**3D** in the header or the map bar), as in the DEM 3D Viewer
 plugin: the area of the project's data (or what the map shows) with the
