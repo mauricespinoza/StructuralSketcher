@@ -261,7 +261,10 @@ section): earthquake catalogues, stations, samples, wells…
   Y / latitude and Z columns, the coordinate system (EPSG code or WKT:
   geographic, Mercator, UTM / Transverse Mercator), whether Z is a depth
   (+ down) or an elevation (+ up) and its units (km / m); Z can also be
-  left out or taken from the DEM. A date column also gives a numeric
+  left out or taken from the DEM. **Depth from the surface** turns depths
+  measured from the ground into real elevations: the DEM elevation at each
+  point's X, Y minus its depth (the elevation used is kept as a
+  `surface elev (m)` field). A date column also gives a numeric
   "… (year)" field. Points are stored in lon/lat with Z in metres
   (`map_points` in the `.sketch.json`) and every change is undoable.
 - **Symbology** by a numeric field (or Z / depth): colour ramp (Turbo,

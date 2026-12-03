@@ -1268,7 +1268,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 window.SW = window.SW || {};
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.35.1",
+  version: "0.36.0",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1280,6 +1280,11 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.36.0", date: "2026-12-03", highlights: [
+      "Import points: a Depth from the surface tick box turns depths measured " +
+        "from the ground into real elevations — the DEM elevation at each " +
+        "point's X, Y minus its depth — keeping the elevation used as a field.",
+    ] },
     { version: "0.35.1", date: "2026-12-03", highlights: [
       "Density PNG export: a Points tick box adds the projected points, with " +
         "their symbology and a size multiplier, to the transparent image.",
@@ -19968,7 +19973,7 @@ SW.mapPoints = (function () {
   function importDialog(tables, done) {
     const U = SW.ui;
     let ti = 0;
-    let nameInp, xSel, ySel, zSel, crsInp, zKind, zUnit, info, xRow, yRow, tSel;
+    let nameInp, xSel, ySel, zSel, crsInp, zKind, zUnit, relChk, relRow, info, xRow, yRow, tSel;
     const colOpts = (t, none) => (none ? [{ value: "", label: none }] : [])
       .concat(t.columns.filter(c => c.num).map(c => ({ value: c.name, label: c.name })));
     function table() { return tables[ti]; }
@@ -20036,9 +20041,11 @@ SW.mapPoints = (function () {
         z.push(zz === null || zz === undefined || !isFinite(zz) ? null : Math.round(sg * k * zz * 100) / 100);
         keep.push(i);
       }
-      return { lon, lat, z, keep, dem: zv === "@dem" };
+      const rel = !!zs && zKind.value === "depth" && relChk.checked;
+      return { lon, lat, z, keep, dem: zv === "@dem", rel: rel };
     }
     function summary() {
+      relRow.style.display = zSel.value && zSel.value !== "@dem" && zKind.value === "depth" ? "" : "none";
       const r = build();
       if (r.error) { info.textContent = r.error; info.style.color = "var(--danger)"; return; }
       info.style.color = "";
@@ -20048,8 +20055,9 @@ SW.mapPoints = (function () {
       const nz = r.z.filter(v => v !== null).length;
       info.textContent = r.lon.length.toLocaleString() + " of " + t.n.toLocaleString() + " points — lon " +
         a[0].toFixed(3) + " … " + a[1].toFixed(3) + ", lat " + b[0].toFixed(3) + " … " + b[1].toFixed(3) +
-        (r.dem ? "; Z from the DEM at import" : nz ? "; Z (elevation) " + Math.round(zz[0]) + " … " +
-          Math.round(zz[1]) + " m" : "; no Z") + ". " +
+        (r.dem ? "; Z from the DEM at import" : r.rel ? "; depth " + Math.round(-zz[1]) + " … " + Math.round(-zz[0]) +
+          " m below the surface — the DEM elevation at each point is read at import and the depth subtracted from it"
+          : nz ? "; Z (elevation) " + Math.round(zz[0]) + " … " + Math.round(zz[1]) + " m" : "; no Z") + ". " +
         t.columns.filter(c => c.num).length + " numeric field(s) for the symbology.";
     }
     U.modal({
@@ -20082,8 +20090,14 @@ SW.mapPoints = (function () {
         U.row(body, "Z is", zKind);
         zUnit = U.select([{ value: "km", label: "km" }, { value: "m", label: "m" }], "km");
         U.row(body, "Z units", zUnit);
+        relChk = document.createElement("input"); relChk.type = "checkbox"; relChk.checked = false;
+        relRow = U.row(body, "Depth from the surface", relChk,
+          "Real elevation = DEM elevation at the point's X, Y − depth. Tick it when the depths are measured from the " +
+          "ground surface (most catalogues give them from sea level / the geoid, which is the unticked case). The " +
+          "DEM is a GeoTIFF loaded on the map where it covers, otherwise the online Terrarium tiles; the elevation " +
+          "used is kept as a field.");
         info = U.note(body, "");
-        for (const e of [xSel, ySel, zSel, zKind, zUnit]) e.addEventListener("change", summary);
+        for (const e of [xSel, ySel, zSel, zKind, zUnit, relChk]) e.addEventListener("change", summary);
         zSel.addEventListener("change", function () {
           const zc = table().columns.find(c => c.name === zSel.value);
           if (zc) {
@@ -20114,34 +20128,63 @@ SW.mapPoints = (function () {
                          lon: r.lon, lat: r.lat, z: r.z, fields: fields, attrs: attrs,
                          style: Object.assign({}, DEF_STYLE, mag ? { field: mag, mode: "both" } : {}),
                          src: { file: t.name, crs: crsInp.value.trim() } };
-            done(ds, r.dem);
+            if (r.rel) ds.src.depth_ref = "surface";
+            done(ds, r.dem, r.rel);
           } },
       ],
     });
   }
 
-  /* cota del DEM para los puntos sin Z (DEM del mapa, si no el en línea) */
+  /* cota del DEM en los puntos `idx` (DEM del mapa donde cubre, si no el en
+   * línea): devuelve un arreglo paralelo a idx, con null donde no hay DEM */
+  async function demElevations(ds, idx) {
+    const out = idx.map(() => null);
+    if (!idx.length) return out;
+    const dems = SW.mapWindow && SW.mapWindow.localDems ? SW.mapWindow.localDems() : [];
+    const rest = [];
+    idx.forEach(function (i, k) {
+      let z = null;
+      for (const d of dems) { z = d.at(ds.lon[i], ds.lat[i]); if (z !== null) break; }
+      if (z !== null && isFinite(z)) out[k] = Math.round(z * 10) / 10; else rest.push(k);
+    });
+    if (rest.length) {
+      const smp = SW.shp.demSampler(rest.map(k => [ds.lon[idx[k]], ds.lat[idx[k]]]));
+      SW.view.status("Reading " + rest.length + " elevations from " + smp.label + "…");
+      try {
+        await smp.prepare();
+        const zs = await Promise.all(rest.map(k => smp.at(ds.lon[idx[k]], ds.lat[idx[k]]).catch(() => null)));
+        rest.forEach(function (k, j) { if (zs[j] !== null && isFinite(zs[j])) out[k] = Math.round(zs[j] * 10) / 10; });
+      } catch (e) { /* quedan sin cota */ }
+    }
+    return out;
+  }
+  /* cota del DEM para los puntos sin Z */
   async function fillFromDem(ds) {
     const need = [];
     for (let i = 0; i < ds.lon.length; i++) if (ds.z[i] === null) need.push(i);
     if (!need.length) return 0;
-    const dems = SW.mapWindow && SW.mapWindow.localDems ? SW.mapWindow.localDems() : [];
-    const rest = [];
-    for (const i of need) {
-      let z = null;
-      for (const d of dems) { z = d.at(ds.lon[i], ds.lat[i]); if (z !== null) break; }
-      if (z !== null) ds.z[i] = Math.round(z * 10) / 10; else rest.push(i);
-    }
-    if (rest.length) {
-      const smp = SW.shp.demSampler(rest.map(i => [ds.lon[i], ds.lat[i]]));
-      SW.view.status("Reading " + rest.length + " elevations from " + smp.label + "…");
-      try {
-        await smp.prepare();
-        const zs = await Promise.all(rest.map(i => smp.at(ds.lon[i], ds.lat[i]).catch(() => null)));
-        rest.forEach(function (i, k) { if (zs[k] !== null && isFinite(zs[k])) ds.z[i] = Math.round(zs[k] * 10) / 10; });
-      } catch (e) { /* quedan sin cota */ }
-    }
+    const zs = await demElevations(ds, need);
+    need.forEach(function (i, k) { if (zs[k] !== null) ds.z[i] = zs[k]; });
     return ds.z.filter(v => v !== null).length;
+  }
+  /* profundidad desde la superficie → cota real: z = cota DEM − profundidad.
+   * z llega como −profundidad (m); la cota usada queda como campo. */
+  async function depthFromSurface(ds) {
+    const idx = [];
+    for (let i = 0; i < ds.lon.length; i++) if (ds.z[i] !== null) idx.push(i);
+    const zs = await demElevations(ds, idx);
+    const surf = ds.lon.map(() => null);
+    let ok = 0;
+    idx.forEach(function (i, k) {
+      if (zs[k] === null) return;
+      surf[i] = zs[k];
+      ds.z[i] = Math.round((zs[k] + ds.z[i]) * 100) / 100;
+      ok++;
+    });
+    const fname = "surface elev (m)";
+    ds.fields.push({ name: fname, num: true });
+    ds.attrs[fname] = surf;
+    return { ok: ok, miss: idx.length - ok };
   }
 
   async function importFiles(files) {
@@ -20153,9 +20196,13 @@ SW.mapPoints = (function () {
     }
     if (res.errors.length) SW.view.status("Import points: " + res.errors.join("; "));
     try { window.focus(); } catch (e) { /* nada */ }
-    importDialog(res.tables, async function (ds, dem) {
+    importDialog(res.tables, async function (ds, dem, rel) {
       if (dem) await fillFromDem(ds);
+      let rr = null;
+      if (rel) rr = await depthFromSurface(ds);
       add(ds);
+      if (rr) SW.view.status("Depths converted to real elevation (DEM − depth) for " + rr.ok.toLocaleString() + " point(s)" +
+        (rr.miss ? "; " + rr.miss.toLocaleString() + " outside any DEM keep the depth from sea level" : "") + ".");
     });
   }
   function pick() {
