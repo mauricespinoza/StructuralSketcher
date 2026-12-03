@@ -295,8 +295,11 @@ section): earthquake catalogues, stations, samples, wells…
   density — with its isolines, the section's topography and, if ticked,
   the points with their symbology — on a transparent background, without
   frame or axes, to lay it over
-  another figure; choose the width, the vertical exaggeration and the extent
-  (section frame or density extent), which the dialog reports in metres.
+  another figure; choose the extent (section frame, current view of the
+  profile or density extent, optionally cropped between two depths in km),
+  the size (pixels, or a print width in cm), the resolution in dpi (written
+  in the PNG) and the vertical exaggeration; the dialog reports the extent
+  in metres.
 
 **3D view** (**3D** in the header or the map bar), as in the DEM 3D Viewer
 plugin: the area of the project's data (or what the map shows) with the

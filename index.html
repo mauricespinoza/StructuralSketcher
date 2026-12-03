@@ -1268,7 +1268,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 window.SW = window.SW || {};
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.37.1",
+  version: "0.38.0",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1280,6 +1280,12 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.38.0", date: "2026-12-03", highlights: [
+      "Density PNG export: the extent can be the current view of the profile " +
+        "and cropped between two depths (km); the size can be given in pixels " +
+        "or as a print width in cm, at a chosen resolution (dpi) that is " +
+        "written in the PNG.",
+    ] },
     { version: "0.37.1", date: "2026-12-03", highlights: [
       "Filter polygon on the map: the map now frames the file's points and " +
         "shows them while you draw (blue inside, grey outside), with Use " +
@@ -21437,6 +21443,36 @@ SW.mapPoints = (function () {
   /* -- PNG transparente: sólo la densidad interpolada (+ isolíneas) y la topografía --
    * Sin fondo, marco, ejes ni puntos: para montarla sobre otra figura. La escala
    * horizontal sale del ancho pedido y la vertical de la exageración. */
+  /* PNG con la resolución escrita (bloque pHYs, en píxeles por metro) tras el IHDR */
+  let crcTab = null;
+  function crc32(bytes) {
+    if (!crcTab) {
+      crcTab = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; crcTab[n] = c >>> 0; }
+    }
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = crcTab[(c ^ bytes[i]) & 255] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+  function pngWithDpi(dataUrl, dpi) {
+    try {
+      const bin = atob(dataUrl.split(",")[1]);
+      const src = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) src[i] = bin.charCodeAt(i);
+      const ppm = Math.round(dpi / 0.0254);
+      const ch = new Uint8Array(21), dv = new DataView(ch.buffer);
+      dv.setUint32(0, 9);
+      ch.set([0x70, 0x48, 0x59, 0x73], 4);              // "pHYs"
+      dv.setUint32(8, ppm); dv.setUint32(12, ppm); ch[16] = 1;   // 1 = metro
+      dv.setUint32(17, crc32(ch.subarray(4, 17)));
+      const at = 8 + 25;                                  // firma + IHDR (13 + 12)
+      const out = new Uint8Array(src.length + 21);
+      out.set(src.subarray(0, at), 0); out.set(ch, at); out.set(src.subarray(at), at + 21);
+      let s = "";
+      for (let i = 0; i < out.length; i += 32768) s += String.fromCharCode.apply(null, out.subarray(i, i + 32768));
+      return "data:image/png;base64," + btoa(s);
+    } catch (err) { return dataUrl; }
+  }
   function exportDensityPNG(o) {
     const U = SW.ui, sec = SW.model.state.sec, D = o.density || {};
     const res = density(o);
@@ -21444,30 +21480,54 @@ SW.mapPoints = (function () {
     const topo = (sec.lines || []).filter(l => l.kind === "topography" && l.visible !== false && (l.vertices || []).length >= 2);
     const e = res.ext, L = +sec.length || e[1];
     const zMin = sec.z_min !== undefined ? +sec.z_min : e[2], zMax = sec.z_max !== undefined ? +sec.z_max : e[3];
+    // lo que se ve ahora del perfil (s y z del recuadro de dibujo)
+    const V = SW.view, pr = V.plotRect ? V.plotRect() : null;
+    const viewExt = pr && pr.w > 0 && pr.h > 0
+      ? [V.xs(pr.x), V.xs(pr.x + pr.w), V.yz(pr.y + pr.h), V.yz(pr.y)] : null;
     const extentOf = function (mode) {
-      if (mode === "section") return [0, L, zMin, zMax];
-      let x0 = e[0], x1 = e[1], z0 = e[2], z1 = e[3];
-      if (mode === "union") for (const l of topo) for (const v of l.vertices) {
-        if (v[0] < x0) x0 = v[0]; if (v[0] > x1) x1 = v[0]; if (v[1] < z0) z0 = v[1]; if (v[1] > z1) z1 = v[1];
+      let X;
+      if (mode === "view" && viewExt) X = viewExt.slice();
+      else if (mode === "section") X = [0, L, zMin, zMax];
+      else {
+        X = [e[0], e[1], e[2], e[3]];
+        if (mode === "union") for (const l of topo) for (const v of l.vertices) {
+          if (v[0] < X[0]) X[0] = v[0]; if (v[0] > X[1]) X[1] = v[0]; if (v[1] < X[2]) X[2] = v[1]; if (v[1] > X[3]) X[3] = v[1];
+        }
       }
-      return [x0, x1, z0, z1];
+      // filtro de profundidad (km, + hacia abajo desde el nivel del mar): recorta arriba / abajo
+      const dk = el => el.value.trim() === "" || !isFinite(+el.value) ? null : +el.value * 1000;
+      const dTop = dk(dTopInp), dBot = dk(dBotInp);
+      if (dTop !== null) X[3] = -dTop;
+      if (dBot !== null) X[2] = -dBot;
+      return X;
     };
-    let extSel, wInp, veInp, lwInp, isoChk, topoChk, ptsChk, psInp, psRow, info;
+    let extSel, dTopInp, dBotInp, sizeSel, wInp, wRow, cmInp, cmRow, dpiInp, veInp, lwInp, isoChk, topoChk,
+        ptsChk, psInp, psRow, info;
     const MAXPX = 16000;
+    const dpiOf = () => Math.max(1, Math.min(2400, +dpiInp.value || 300));
     const dims = function () {
-      const X = extentOf(extSel.value), W = Math.max(16, Math.min(MAXPX, (+wInp.value | 0) || 2000));
+      const X = extentOf(extSel.value);
+      if (!(X[1] > X[0]) || !(X[3] > X[2])) return { X: X, bad: true };
+      const dpi = dpiOf();
+      const want = sizeSel.value === "cm" ? Math.round((+cmInp.value || 0) / 2.54 * dpi) : (+wInp.value | 0);
+      const W = Math.max(16, Math.min(MAXPX, want || 2000));
       const ve = +veInp.value > 0 ? +veInp.value : 1;
       const k = W / Math.max(1e-9, X[1] - X[0]);
       let H = Math.round((X[3] - X[2]) * k * ve), Wf = W;
       if (H > MAXPX) { Wf = Math.max(16, Math.round(W * MAXPX / H)); H = MAXPX; }
-      return { X: X, W: Wf, H: Math.max(16, H), ve: ve };
+      return { X: X, W: Wf, H: Math.max(16, H), ve: ve, dpi: dpi, capped: Wf < want || want > MAXPX };
     };
     const upd = function () {
+      wRow.style.display = sizeSel.value === "px" ? "" : "none";
+      cmRow.style.display = sizeSel.value === "cm" ? "" : "none";
       const d = dims();
+      if (d.bad) { info.textContent = "Empty extent: check the depth limits (top must be shallower than bottom)."; info.style.color = "var(--danger)"; return; }
+      info.style.color = "";
       const f = m => Math.abs(m) >= 1000 ? (m / 1000).toFixed(2) + " km" : Math.round(m) + " m";
-      info.textContent = d.W + " × " + d.H + " px · distance " + f(d.X[0]) + " – " + f(d.X[1]) +
-        ", elevation " + f(d.X[2]) + " – " + f(d.X[3]) + " · " + (d.W / ((d.X[1] - d.X[0]) / 1000)).toFixed(2) +
-        " px/km horizontal, V.E. " + d.ve + "×";
+      info.textContent = d.W + " × " + d.H + " px at " + d.dpi + " dpi = " + (d.W / d.dpi * 2.54).toFixed(1) + " × " +
+        (d.H / d.dpi * 2.54).toFixed(1) + " cm" + (d.capped ? " (limited to " + MAXPX + " px)" : "") +
+        " · distance " + f(d.X[0]) + " – " + f(d.X[1]) + ", elevation " + f(d.X[2]) + " – " + f(d.X[3]) +
+        " (depth " + f(-d.X[3]) + " – " + f(-d.X[2]) + ") · V.E. " + d.ve + "×";
     };
     U.modal({
       title: "Export density as transparent PNG",
@@ -21475,16 +21535,37 @@ SW.mapPoints = (function () {
         U.note(body, "Only the interpolated density and the section's topography (and, if ticked, the points), on a " +
           "transparent background — no frame, axes or labels — to lay it over another figure. The extent is written below " +
           "so it can be placed exactly.");
-        extSel = U.select([{ value: "section", label: "Section frame (0 – length, z min – z max)" },
-                           { value: "density", label: "Density extent" },
-                           { value: "union", label: "Density + topography extent" }], "section");
+        extSel = U.select([{ value: "section", label: "Section frame (0 – length, z min – z max)" }]
+          .concat(viewExt ? [{ value: "view", label: "Current view of the profile" }] : [])
+          .concat([{ value: "density", label: "Density extent" },
+                   { value: "union", label: "Density + topography extent" }]), "section");
         U.row(body, "Extent", extSel);
+        const dRow = U.el("div");
+        dRow.style.cssText = "display:flex;gap:6px;align-items:center;";
+        dTopInp = U.numberInput("", "any"); dTopInp.style.width = "70px"; dTopInp.placeholder = "top";
+        dBotInp = U.numberInput("", "any"); dBotInp.style.width = "70px"; dBotInp.placeholder = "bottom";
+        dRow.appendChild(dTopInp); dRow.appendChild(U.el("span", null, "–")); dRow.appendChild(dBotInp);
+        U.row(body, "Depth (km)", dRow, "Crop the extent between these depths below sea level (km, + downwards; " +
+          "a negative top reaches above sea level, e.g. −5 for the topography); empty = the extent's own");
+        sizeSel = U.select([{ value: "px", label: "Width in pixels" }, { value: "cm", label: "Print width (cm)" }], "px");
+        U.row(body, "Size", sizeSel);
         wInp = U.numberInput(2000, 1, 16, MAXPX); wInp.style.width = "90px";
-        U.row(body, "Width (px)", wInp);
+        wRow = U.row(body, "Width (px)", wInp);
+        cmInp = U.numberInput(17, 0.1, 0.5); cmInp.style.width = "90px";
+        cmRow = U.row(body, "Width (cm)", cmInp, "Physical width on paper; the pixels follow from the dpi");
+        dpiInp = U.numberInput(300, 1, 1, 2400); dpiInp.style.width = "90px";
+        dpiInp.setAttribute("list", "sw-dpi-list");
+        if (!document.getElementById("sw-dpi-list")) {
+          const dl = document.createElement("datalist"); dl.id = "sw-dpi-list";
+          for (const v of [72, 96, 150, 300, 600, 1200]) { const op = document.createElement("option"); op.value = v; dl.appendChild(op); }
+          document.body.appendChild(dl);
+        }
+        U.row(body, "Resolution (dpi)", dpiInp, "Written in the PNG (pHYs) so that layout programs place it at its print " +
+          "size; with a print width it also sets the pixels");
         veInp = U.numberInput(sec.vertical_exaggeration || 1, "any", 0.01); veInp.style.width = "90px";
         U.row(body, "Vertical exaggeration", veInp, "The section's by default, so the image matches its geometry");
-        lwInp = U.numberInput(3, 0.5, 0.5, 40); lwInp.style.width = "60px";
-        U.row(body, "Topography width (px)", lwInp);
+        lwInp = U.numberInput(2, 0.25, 0.25, 40); lwInp.style.width = "60px";
+        U.row(body, "Topography width", lwInp, "In screen pixels (1/96 in = 0.26 mm), scaled to the dpi");
         topoChk = document.createElement("input"); topoChk.type = "checkbox"; topoChk.checked = topo.length > 0;
         topoChk.disabled = !topo.length;
         U.row(body, "Topography", topoChk, topo.length ? "Visible topography lines of the section, in their own colour"
@@ -21496,24 +21577,27 @@ SW.mapPoints = (function () {
         ptsChk = document.createElement("input"); ptsChk.type = "checkbox"; ptsChk.checked = false;
         U.row(body, "Points", ptsChk, "Also draw the projected points with their symbology (colour / size by field)");
         psInp = U.numberInput(1, 0.1, 0.1, 20); psInp.style.width = "60px";
-        psRow = U.row(body, "Point size ×", psInp, "Multiplier of the symbol size; 1 = the size on screen at 1500 px of width, " +
-          "scaled with the image width");
+        psRow = U.row(body, "Point size ×", psInp, "Multiplier of the symbol size; 1 = the size on screen, scaled to the dpi");
         const syncP = () => { psRow.style.display = ptsChk.checked ? "" : "none"; };
         ptsChk.addEventListener("change", syncP); syncP();
         info = U.note(body, "");
-        for (const el of [extSel, wInp, veInp]) { el.addEventListener("input", upd); el.addEventListener("change", upd); }
+        for (const el of [extSel, dTopInp, dBotInp, sizeSel, wInp, cmInp, dpiInp, veInp]) {
+          el.addEventListener("input", upd); el.addEventListener("change", upd);
+        }
         upd();
       },
       buttons: [
         { label: "Cancel" },
         { label: "Export PNG", primary: true, action: function () {
           const d = dims(), X = d.X;
+          if (d.bad) { upd(); return false; }
           const sx = s => (s - X[0]) / (X[1] - X[0]) * d.W, zy = z => (X[3] - z) / (X[3] - X[2]) * d.H;
           const cv = document.createElement("canvas"); cv.width = d.W; cv.height = d.H;
           const g = cv.getContext("2d");
           g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
           g.drawImage(densityCanvas(o, res), sx(e[0]), zy(e[3]), sx(e[1]) - sx(e[0]), zy(e[2]) - zy(e[3]));
-          const scale = Math.max(1, d.W / 1500);
+          // grosores y tamaños: los de pantalla a 96 dpi, llevados a la resolución pedida
+          const scale = Math.max(1, d.dpi / 96);
           if (isoChk.checked && D.contours > 0) {
             g.lineWidth = 0.9 * scale; g.strokeStyle = "rgba(60,20,10,.75)";
             g.beginPath();
@@ -21548,7 +21632,7 @@ SW.mapPoints = (function () {
             for (const l of topo) {
               const c = (l.style || {}).color;
               g.strokeStyle = Array.isArray(c) ? rgb(c) : (c || "#5a3a1a");
-              g.lineWidth = Math.max(0.5, +lwInp.value || 3);
+              g.lineWidth = Math.max(0.5, (+lwInp.value || 2) * scale);
               g.beginPath();
               l.vertices.forEach((v, i) => i ? g.lineTo(sx(v[0]), zy(v[1])) : g.moveTo(sx(v[0]), zy(v[1])));
               g.stroke();
@@ -21556,10 +21640,10 @@ SW.mapPoints = (function () {
           }
           const name = (sec.name || "section") + "_density";
           const ext = "x " + Math.round(X[0]) + "–" + Math.round(X[1]) + " m, z " + Math.round(X[2]) + "–" + Math.round(X[3]) + " m";
-          SW.bridge.call("saveExport", { format: "png", data: cv.toDataURL("image/png"), suggested_name: name },
+          SW.bridge.call("saveExport", { format: "png", data: pngWithDpi(cv.toDataURL("image/png"), d.dpi), suggested_name: name },
             function (r) {
               if (r && r.ok === false) SW.view.status("Export failed: " + r.error);
-              else SW.view.status("Exported transparent density PNG (" + d.W + "×" + d.H + " px; " + ext + ").");
+              else SW.view.status("Exported transparent density PNG (" + d.W + "×" + d.H + " px, " + d.dpi + " dpi; " + ext + ").");
             });
         } },
       ],
