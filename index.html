@@ -1268,7 +1268,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 window.SW = window.SW || {};
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.35.0",
+  version: "0.35.1",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1280,6 +1280,10 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.35.1", date: "2026-12-03", highlights: [
+      "Density PNG export: a Points tick box adds the projected points, with " +
+        "their symbology and a size multiplier, to the transparent image.",
+    ] },
     { version: "0.35.0", date: "2026-12-03", highlights: [
       "Point density: Export PNG… writes only the interpolated density (and " +
         "its isolines) with the section's topography on a transparent " +
@@ -21084,7 +21088,7 @@ SW.mapPoints = (function () {
       }
       return [x0, x1, z0, z1];
     };
-    let extSel, wInp, veInp, lwInp, isoChk, topoChk, info;
+    let extSel, wInp, veInp, lwInp, isoChk, topoChk, ptsChk, psInp, psRow, info;
     const MAXPX = 16000;
     const dims = function () {
       const X = extentOf(extSel.value), W = Math.max(16, Math.min(MAXPX, (+wInp.value | 0) || 2000));
@@ -21104,8 +21108,8 @@ SW.mapPoints = (function () {
     U.modal({
       title: "Export density as transparent PNG",
       build: function (body) {
-        U.note(body, "Only the interpolated density and the section's topography, on a transparent background — " +
-          "no frame, axes, labels or points — to lay it over another figure. The extent is written below " +
+        U.note(body, "Only the interpolated density and the section's topography (and, if ticked, the points), on a " +
+          "transparent background — no frame, axes or labels — to lay it over another figure. The extent is written below " +
           "so it can be placed exactly.");
         extSel = U.select([{ value: "section", label: "Section frame (0 – length, z min – z max)" },
                            { value: "density", label: "Density extent" },
@@ -21125,6 +21129,13 @@ SW.mapPoints = (function () {
         U.row(body, "Isolines", isoChk, D.contours > 0 ? "The " + (D.contours | 0) + " density contours of the panel"
                                                        : "Set the number of isolines in the panel to include them");
         isoChk.disabled = !(D.contours > 0);
+        ptsChk = document.createElement("input"); ptsChk.type = "checkbox"; ptsChk.checked = false;
+        U.row(body, "Points", ptsChk, "Also draw the projected points with their symbology (colour / size by field)");
+        psInp = U.numberInput(1, 0.1, 0.1, 20); psInp.style.width = "60px";
+        psRow = U.row(body, "Point size ×", psInp, "Multiplier of the symbol size; 1 = the size on screen at 1500 px of width, " +
+          "scaled with the image width");
+        const syncP = () => { psRow.style.display = ptsChk.checked ? "" : "none"; };
+        ptsChk.addEventListener("change", syncP); syncP();
         info = U.note(body, "");
         for (const el of [extSel, wInp, veInp]) { el.addEventListener("input", upd); el.addEventListener("change", upd); }
         upd();
@@ -21147,6 +21158,26 @@ SW.mapPoints = (function () {
                 g.moveTo(sx(Lv.segs[k]), zy(Lv.segs[k + 1])); g.lineTo(sx(Lv.segs[k + 2]), zy(Lv.segs[k + 3]));
               }
             g.stroke();
+          }
+          if (ptsChk.checked) {
+            const xy = o.xy || [], C = ovSym(o), sym = C.sym, gg = C.g;
+            const f = scale * Math.max(0.1, +psInp.value || 1);
+            g.save();
+            g.globalAlpha = o.opacity === undefined ? 1 : o.opacity;
+            for (let bb = -1; bb < NB; bb++) {
+              const a0 = gg.start[bb + 1], a1 = gg.start[bb + 2];
+              if (a1 <= a0) continue;
+              const rad = Math.max(0.5, sym.size(bb) / 2 * f);
+              g.beginPath();
+              for (let k = a0; k < a1; k++) {
+                const i = gg.order[k], Xp = sx(xy[2 * i]), Yp = zy(xy[2 * i + 1]);
+                if (Xp < -rad || Xp > d.W + rad || Yp < -rad || Yp > d.H + rad) continue;
+                g.moveTo(Xp + rad, Yp); g.arc(Xp, Yp, rad, 0, Math.PI * 2);
+              }
+              g.fillStyle = rgb(sym.color(bb)); g.fill();
+              if (C.style.outline !== false && rad > 2) { g.lineWidth = 0.6 * f; g.strokeStyle = "rgba(0,0,0,0.6)"; g.stroke(); }
+            }
+            g.restore();
           }
           if (topoChk.checked) {
             g.lineJoin = "round"; g.lineCap = "round";
@@ -21226,7 +21257,7 @@ SW.mapPoints = (function () {
     const dl = document.createElement("input"); dl.type = "checkbox"; dl.checked = D.legend !== false;
     U.row(rows, "Legend", dl);
     const xb = U.el("button", "mini", "Export PNG…");
-    xb.title = "Transparent PNG with only the interpolated density and the topography (no frame, axes or points)";
+    xb.title = "Transparent PNG with only the interpolated density, the topography and optionally the points (no frame or axes)";
     xb.addEventListener("click", () => exportDensityPNG(o));
     const xr = U.el("div"); xr.style.cssText = "margin-top:4px;"; xr.appendChild(xb);
     rows.appendChild(xr);

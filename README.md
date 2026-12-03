@@ -284,8 +284,9 @@ section): earthquake catalogues, stations, samples, wells…
   ramp and optional isolines. Points, density, isolines and legends go into
   the PNG and SVG exports.
   **Export PNG…** (under the density options) writes only the interpolated
-  density — with its isolines and the section's topography — on a
-  transparent background, without frame, axes or points, to lay it over
+  density — with its isolines, the section's topography and, if ticked,
+  the points with their symbology — on a transparent background, without
+  frame or axes, to lay it over
   another figure; choose the width, the vertical exaggeration and the extent
   (section frame or density extent), which the dialog reports in metres.
 
