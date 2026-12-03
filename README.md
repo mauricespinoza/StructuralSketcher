@@ -10,7 +10,7 @@ measure, split, extend, transform and export the section.
 
 Single self-contained `index.html` — no build step, no dependencies, no
 network access except optional features: Google Drive (below), which
-loads Google's sign-in and picker scripts only once it is set up, the DEM topography of the shapefile import (below) and the Esri basemaps of the map view. GeoTIFF, MBTiles and PMTiles rasters on the map are read with built-in code, offline. Open it directly from disk (double-click) or
+loads Google's sign-in and picker scripts only once it is set up, the DEM topography of the shapefile import (below), the Esri basemaps of the map view and the 3D view (three.js from a CDN, DEM and imagery tiles). GeoTIFF, MBTiles and PMTiles rasters on the map are read with built-in code, offline. Open it directly from disk (double-click) or
 serve it with any static file server:
 
 ```bash
@@ -248,6 +248,53 @@ hides them.
   no elevation cut the line rather than being invented. The result is new
   editable layers/faults named "… (map)", with the fault's sense, in one
   undo step.
+
+**Point layers with 3D data** (**Points…** in the map bar, the map's
+right-click menu, **Import data**, or drop the files on the map or the
+section): earthquake catalogues, stations, samples, wells…
+
+- **Import** a CSV / TXT (a header row; comma, semicolon, tab or space
+  separated), a GeoJSON (Point / MultiPoint) or a point shapefile
+  (`.shp` + `.dbf` + `.prj`). The dialog guesses the X / longitude,
+  Y / latitude and Z columns, the coordinate system (EPSG code or WKT:
+  geographic, Mercator, UTM / Transverse Mercator), whether Z is a depth
+  (+ down) or an elevation (+ up) and its units (km / m); Z can also be
+  left out or taken from the DEM. A date column also gives a numeric
+  "… (year)" field. Points are stored in lon/lat with Z in metres
+  (`map_points` in the `.sketch.json`) and every change is undoable.
+- **Symbology** by a numeric field (or Z / depth): colour ramp (Turbo,
+  Viridis, Magma, Inferno, heat, Spectral, Blues, Greys), size range, or
+  both, with min/max, opacity and outline. Click a point to read its
+  attributes in the status bar.
+- **Project onto a section** (right-click a point, the ⟂ button of the
+  Points box, or **Project map points…** in the Imported data panel): the
+  points within a swath half-width of the chosen section's trace are moved
+  onto it — orthogonally or along a trend/plunge — and keep their Z. The
+  dialog counts them live. The result is a reference layer of the section
+  that keeps the points' numeric attributes and the distance to the trace;
+  **Re-project** repeats it after the trace changes.
+- On the profile, that layer can be **symbolized by a field** (colour and/or
+  size, with a legend in the corner) and its **density interpolated**: a
+  Gaussian kernel density estimate of the points' position in real metres
+  (not affected by the vertical exaggeration), with an automatic
+  (Silverman) or chosen bandwidth and cell, optionally **weighted** by a
+  field or by the energy of a magnitude (10^1.5·M), drawn with a colour
+  ramp and optional isolines. Points, density, isolines and legends go into
+  the PNG and SVG exports.
+
+**3D view** (**3D** in the header or the map bar), as in the DEM 3D Viewer
+plugin: the area of the project's data (or what the map shows) with the
+DEM — a DEM GeoTIFF loaded on the map where it covers, otherwise the free
+Terrarium tiles — and Esri World Imagery / Topo / Hillshade draped on it
+(or a colour relief computed offline); the point layers at their 3D
+position with their symbology (hover one for its attributes); the map's
+contacts and faults on the DEM; and every section with a trace standing
+along it, bends included: its frame, its lines and its images (a SEG-Y
+or a scanned section). Labelled longitude / latitude / elevation box,
+vertical exaggeration, surface transparency, point size, X / Y / Z
+clipping, light or dark background and PNG export. It uses three.js
+(r128), loaded from a CDN the first time the view opens — like the
+basemaps and the online DEM, it needs internet.
 
 **Draw trace** draws a new profile trace with clicks (bends allowed;
 double click or Enter finishes, Backspace removes the last point, Esc

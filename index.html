@@ -682,7 +682,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   .doc-name { max-width: 160px; }
 }
 </style>
-<!-- Built from the StructuralSketcher source folder on 2026-08-20. Single self-contained file: no external scripts, styles or fonts. The only network access is the optional Google Drive feature (Google account button), which loads Google's sign-in and picker scripts on demand. -->
+<!-- Built from the StructuralSketcher source folder on 2026-08-20. Single self-contained file: no external scripts, styles or fonts. The only network access is the optional Google Drive feature (Google account button), which loads Google's sign-in and picker scripts on demand. The optional 3D view loads three.js (r128) from a CDN on demand. -->
 </head>
 <body>
 
@@ -696,6 +696,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   <symbol id="i-lasso" viewBox="0 0 24 24"><ellipse cx="12" cy="9" rx="8" ry="5.5"/><path d="M7 13.4c-1 1.6-1 3.4.4 4.3 1.2.8 1.6 2 .8 3.1"/></symbol>
   <symbol id="i-pen" viewBox="0 0 24 24"><path d="M16.5 3.5l4 4L8 20l-5 1 1-5z"/><path d="M14.5 5.5l4 4"/></symbol>
   <symbol id="i-vertex" viewBox="0 0 24 24"><path d="M4 18l6-9 4 5 6-9"/><rect x="2" y="16" width="4" height="4"/><rect x="8" y="7" width="4" height="4"/><rect x="12" y="12" width="4" height="4"/><rect x="18" y="3" width="4" height="4"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/><path d="M3.5 7.3L12 12l8.5-4.7M12 12v9.5"/></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></symbol>
   <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v11m-4-4l4 4 4-4"/><path d="M3 15l4 5h10l4-5"/><circle cx="7" cy="17.2" r=".6"/><circle cx="12" cy="18" r=".6"/><circle cx="16.5" cy="17" r=".6"/></symbol>
   <symbol id="i-drag" viewBox="0 0 24 24"><path d="M2 18c5 0 6-10 10-10s5 10 10 10"/><circle cx="12" cy="8" r="2.2"/><path d="M12 5.8V2m-2 2l2-2 2 2"/></symbol>
@@ -790,8 +791,9 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   <span class="sep"></span>
   <div class="hgroup">
     <button id="import-image-btn" class="icon-only" title="Import image to trace over"><svg class="ic"><use href="#i-image"/></svg></button>
-    <button id="import-data-btn" class="icon-only" title="Import data: shapefile (2D/3D points, polylines, polygons + .lyr symbology) projected onto the section, or a SEG-Y line"><svg class="ic"><use href="#i-import"/></svg></button>
+    <button id="import-data-btn" class="icon-only" title="Import data: shapefile (2D/3D points, polylines, polygons + .lyr symbology) projected onto the section, a SEG-Y line, or a CSV / GeoJSON of points with 3D data (e.g. an earthquake catalogue) for the map"><svg class="ic"><use href="#i-import"/></svg></button>
     <button id="map-btn" title="Map view above the section (⧉ moves it to its own window, e.g. another screen): Esri basemaps, your GeoTIFF / MBTiles / PMTiles rasters and the section trace, which follows the cursor on the section; draw a new profile trace on it"><svg class="ic"><use href="#i-map"/></svg>Map</button>
+    <button id="view3d-btn" title="3D view (as in DEM 3D Viewer): the DEM with Esri imagery draped, the map's point layers (earthquakes…) at their depth, the map's contacts and faults, and every section standing along its trace with its lines and images. Needs internet (three.js, DEM and imagery tiles)."><svg class="ic"><use href="#i-cube"/></svg>3D</button>
   </div>
   <span class="sep"></span>
   <div class="hgroup">
@@ -1266,7 +1268,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 window.SW = window.SW || {};
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.33.0",
+  version: "0.34.0",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1278,6 +1280,24 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.34.0", date: "2026-12-03", highlights: [
+      "Point layers with 3D data on the map: import a CSV / TXT (X, Y and " +
+        "Z / depth columns — e.g. a USGS or CSN earthquake catalogue), a " +
+        "GeoJSON or a point shapefile, in lon/lat or UTM. They are saved in " +
+        "the project, drawn with a symbology by field (colour ramp and/or " +
+        "size, e.g. by magnitude) and show their attributes on a click.",
+      "Project map points onto any section within a swath (orthogonally or " +
+        "along a trend/plunge), as in Seismic Profile. On the profile they " +
+        "keep their attributes: symbolize them by a field with a legend, and " +
+        "interpolate their density (Gaussian kernel in real metres, optionally " +
+        "weighted by a field or by the energy of the magnitude) with " +
+        "isolines — also in the SVG and PNG exports.",
+      "3D view (header and map): the DEM with Esri imagery draped (or a " +
+        "colour relief offline), the point layers at their depth, the map's " +
+        "contacts and faults, and every section standing along its trace " +
+        "with its lines and images; vertical exaggeration, surface " +
+        "transparency, clipping, attributes on hover and PNG export.",
+    ] },
     { version: "0.33.0", date: "2026-12-02", highlights: [
       "Map rasters come back reliably when the app is reopened: their " +
         "original files are also kept in the browser's IndexedDB storage " +
@@ -5108,8 +5128,46 @@ SW.model = (function () {
     if (others.length) { out.other_sections = others; out.section_order = order; }
     const ml = normalizeMapLines(doc && doc.map_lines);
     if (ml.length) out.map_lines = ml;
+    const mp = normalizeMapPoints(doc && doc.map_points);
+    if (mp.length) out.map_points = mp;
     return out;
   }
+
+  /* Capas de PUNTOS del mapa con datos 3D (sismos, muestras…; ver
+   * SW.mapPoints): del proyecto, en lon/lat WGS 84 con Z en metros
+   * (positiva hacia arriba, null si no tiene). {id, name, visible, lon[],
+   * lat[], z[], fields [{name, num}], attrs {campo: valores[]}, style, src} */
+  function normalizeMapPoints(list) {
+    if (!Array.isArray(list)) return [];
+    const out = [];
+    for (const raw of list) {
+      if (!raw || !Array.isArray(raw.lon) || !Array.isArray(raw.lat)) continue;
+      const n = Math.min(raw.lon.length, raw.lat.length);
+      if (!n) continue;
+      const z = Array.isArray(raw.z) ? raw.z.slice(0, n) : [];
+      while (z.length < n) z.push(null);
+      const fields = Array.isArray(raw.fields) ? raw.fields.filter(f => f && f.name)
+        .map(f => ({ name: String(f.name), num: !!f.num })) : [];
+      const attrs = {};
+      for (const f of fields) {
+        const a = raw.attrs && Array.isArray(raw.attrs[f.name]) ? raw.attrs[f.name].slice(0, n) : [];
+        while (a.length < n) a.push(null);
+        attrs[f.name] = a;
+      }
+      out.push({
+        id: raw.id || genId(), name: String(raw.name || "Points"), visible: raw.visible !== false,
+        lon: raw.lon.length === n ? raw.lon : raw.lon.slice(0, n),
+        lat: raw.lat.length === n ? raw.lat : raw.lat.slice(0, n),
+        z: z, fields: fields, attrs: attrs,
+        style: Object.assign({ color: [220, 38, 38], size: 5, opacity: 0.85, field: "", mode: "both",
+                               ramp: "turbo", reverse: false, vmin: null, vmax: null, smin: 2, smax: 14,
+                               outline: true }, raw.style || {}),
+        src: raw.src || {},
+      });
+    }
+    return out;
+  }
+  function mapPoints() { return (M.doc && M.doc.map_points) || []; }
 
   /* Líneas dibujadas en la VISTA DE MAPA (contactos y fallas en planta):
    * son del proyecto, no de una sección — una misma línea corta a varias
@@ -5477,13 +5535,35 @@ SW.model = (function () {
         const o = (sec.overlays || []).find(x => x.id === op.id);
         if (o)
           for (const k of ["name", "visible", "opacity", "size", "color",
-                           "use_classes", "fill_opacity", "width", "classes"])
+                           "use_classes", "fill_opacity", "width", "classes",
+                           "symb", "density"])
             if (k in (op.props || {})) o[k] = clone(op.props[k]);
         break;
       }
       case "set_map_lines": {
         const ml = normalizeMapLines(op.lines);
         if (ml.length) M.doc.map_lines = ml; else delete M.doc.map_lines;
+        break;
+      }
+      /* -- capas de puntos del mapa (SW.mapPoints) -------------------- */
+      case "add_map_points": {
+        const mp = normalizeMapPoints([clone(op.set)]);
+        if (!mp.length) break;
+        const L = M.doc.map_points = (M.doc.map_points || []).filter(d => d.id !== mp[0].id);
+        const at = op.index === undefined || op.index === null || op.index > L.length ? L.length : op.index;
+        L.splice(at, 0, mp[0]);
+        break;
+      }
+      case "remove_map_points": {
+        const L = (M.doc.map_points || []).filter(d => d.id !== op.id);
+        if (L.length) M.doc.map_points = L; else delete M.doc.map_points;
+        break;
+      }
+      case "set_map_points_props": {
+        const d = (M.doc.map_points || []).find(x => x.id === op.id);
+        if (d)
+          for (const k of ["name", "visible", "style"])
+            if (k in (op.props || {})) d[k] = clone(op.props[k]);
         break;
       }
       case "set_geo_trace":
@@ -5621,7 +5701,7 @@ SW.model = (function () {
     getImage, imageIndex, getScalebar,
     getWell, wellIndex, nextWellName, newWell,
     applyOp, applyGlobalTransform, invertTransform, syncUnitIds, contentBBox,
-    mapLines, normalizeMapLines,
+    mapLines, normalizeMapLines, mapPoints, normalizeMapPoints,
   };
 })();
 
@@ -6285,6 +6365,8 @@ SW.render = (function () {
     // la guía del manteo va por encima de todo y fuera de las herramientas:
     // el gesto de pulsación larga funciona con cualquiera activa
     if (SW.dipEdit && SW.dipEdit.drawOverlay) SW.dipEdit.drawOverlay(ctx);
+    // leyendas de los puntos proyectados simbolizados / su densidad
+    if (SW.mapPoints) SW.mapPoints.drawLegends(ctx, sec, r);
     ctx.restore();
 
     drawRulers(ctx, sec, r, W, H, sL, sR, zB, zT, stepS, stepZ);
@@ -6375,6 +6457,8 @@ SW.render = (function () {
     const x0 = r.x - 10, x1 = r.x + r.w + 10, y0 = r.y - 10, y1 = r.y + r.h + 10;
     for (const o of sec.overlays || []) {
       if (o.kind !== "points" || o.visible === false) continue;
+      // proyectada del mapa: simbología por campo y densidad (SW.mapPoints)
+      if (SW.mapPoints && SW.mapPoints.isSmart(o)) { SW.mapPoints.drawOverlay(ctx, o, r); continue; }
       const xy = o.xy || [];
       const size = Math.max(0.5, +o.size || 3), h = size / 2;
       const runs = (o.runs && o.runs.length) ? o.runs : [[0, 0, xy.length / 2]];
@@ -7050,6 +7134,7 @@ SW.exporter = (function () {
     }
     function overlayPointsSVG() {
       for (const o of ovPoints) {
+        if (SW.mapPoints && SW.mapPoints.isSmart(o)) { out.push(SW.mapPoints.overlaySVG(o, sx, zy, r)); continue; }
         const xy = o.xy || [];
         const rad = Math.max(0.25, (+o.size || 3) / 2);
         const runs = (o.runs && o.runs.length) ? o.runs : [[0, 0, xy.length / 2]];
@@ -7212,6 +7297,8 @@ SW.exporter = (function () {
     }
     // cruces de los contactos / fallas del mapa con la traza (como en pantalla)
     if (SW.mapWindow && SW.mapWindow.mapCrossingsSVG) out.push(SW.mapWindow.mapCrossingsSVG(V));
+    // leyendas de los puntos proyectados (simbología / densidad)
+    if (SW.mapPoints) out.push(SW.mapPoints.legendsSVG(sec, r));
     out.push("</g>");
 
     // marcos y ejes
@@ -14520,6 +14607,11 @@ SW.shp = (function () {
    * elija; lo mismo al soltar archivos sobre el lienzo. */
   SW.actions.importDataFiles = function (files) {
     files = [...(files || [])];
+    // CSV / TXT / GeoJSON: puntos con datos 3D para el mapa (SW.mapPoints)
+    if (SW.mapPoints && files.some(f => SW.mapPoints.isPointFile(f)) && !files.some(f => SHP_EXT.test(f.name))) {
+      SW.mapPoints.importFiles(files);
+      return true;
+    }
     const segy = files.find(f => /\.(sgy|segy)$/i.test(f.name));
     if (segy && SW.actions.importSegyFile) { SW.actions.importSegyFile(segy); return true; }
     if (files.some(f => SHP_EXT.test(f.name))) { handleFiles(files); return true; }
@@ -14529,7 +14621,7 @@ SW.shp = (function () {
     const inp = document.createElement("input");
     inp.type = "file";
     inp.multiple = true;
-    inp.accept = ".shp,.shx,.dbf,.prj,.cpg,.lyr,.sgy,.segy";
+    inp.accept = ".shp,.shx,.dbf,.prj,.cpg,.lyr,.sgy,.segy,.csv,.txt,.tsv,.geojson,.json";
     inp.addEventListener("change", function () {
       if (!SW.actions.importDataFiles(inp.files))
         SW.view.status("Choose a shapefile (.shp + .dbf/.prj, optional .lyr) " +
@@ -17351,6 +17443,8 @@ SW.mapWindow = (function () {
   const toScreen = (w) => [(w[0] - st.cx) * scale() + W / 2, (w[1] - st.cy) * scale() + H / 2];
   const toWorld = (x, y) => [st.cx + (x - W / 2) / scale(), st.cy + (y - H / 2) / scale()];
   const ll2s = p => toScreen(toW(p[0], p[1]));
+  /* vista para las capas de puntos (SW.mapPoints) */
+  const ptView = () => ({ cx: st.cx, cy: st.cy, k: scale(), W: W, H: H });
 
   const win = () => (cv && cv.ownerDocument.defaultView) || window;
   function request() {
@@ -17618,6 +17712,7 @@ SW.mapWindow = (function () {
     }
     if (st.contours) drawContours();
     if (st.labels && bm.path) drawTiles(esriOf(LABELS, 19));
+    if (SW.mapPoints) SW.mapPoints.drawOnMap(ctx, ptView());
     if (st.showLines) drawMapLines();
 
     const sec = SW.model.state.sec;
@@ -17804,6 +17899,7 @@ SW.mapWindow = (function () {
       drag = null;
     } else drag = { x: e.offsetX, y: e.offsetY, cx: st.cx, cy: st.cy, moved: 0 };
     if (layersBox) layersBox.classList.add("hidden");
+    if (SW.mapPoints) SW.mapPoints.hideBox();
     closeMenu();
     // dedo o lápiz: no hay botón secundario, se mantiene pulsado
     clearTimeout(pressTimer);
@@ -17839,7 +17935,8 @@ SW.mapWindow = (function () {
     st.hover = st.drawing || (mapDigitizing() && st.lineDraft.length) ? st.cursor : null;
     if (!drag && !st.drawing)
       cv.style.cursor = mapDigitizing() ? "crosshair"
-        : hitLine(e.offsetX, e.offsetY) || hitTrace(e.offsetX, e.offsetY) ? "pointer" : "grab";
+        : hitLine(e.offsetX, e.offsetY) || hitTrace(e.offsetX, e.offsetY) ||
+          (SW.mapPoints && SW.mapPoints.hitMap(e.offsetX, e.offsetY, ptView())) ? "pointer" : "grab";
     projectCursor();
     request();
   }
@@ -17899,6 +17996,12 @@ SW.mapWindow = (function () {
           return;
         }
       }
+    }
+    // un clic sobre un punto de una capa de puntos: sus atributos
+    if (d && d.moved <= 4 && !st.drawing && e.button === 0 && SW.mapPoints) {
+      const ph = SW.mapPoints.hitMap(e.offsetX, e.offsetY, ptView());
+      SW.mapPoints.select(ph);
+      if (ph) { SW.view.status(SW.mapPoints.pointText(ph) + "  — right-click for its menu (project, symbology…)"); return; }
     }
     // un clic sobre la traza de otra sección la hace la activa
     if (d && d.moved <= 4 && !st.drawing && e.button === 0) {
@@ -17989,7 +18092,10 @@ SW.mapWindow = (function () {
     const lid = hitLine(x, y, cv.ownerDocument.defaultView.matchMedia &&
       cv.ownerDocument.defaultView.matchMedia("(pointer: coarse)").matches ? 16 : 9);
     const ml = lid ? SW.model.mapLines().find(q => q.id === lid) : null;
-    if (ml) {
+    const ph = !ml && SW.mapPoints ? SW.mapPoints.hitMap(x, y, ptView(), 8) : null;
+    if (ph) {
+      for (const it of SW.mapPoints.menuItems(ph)) items.push(it);
+    } else if (ml) {
       st.selLine = ml.id; request();
       const isF = ml.kind === "fault";
       const pw = cv.ownerDocument.defaultView;
@@ -18027,6 +18133,8 @@ SW.mapWindow = (function () {
                              "\" with everything in it? This cannot be undone.")) SW.sections.remove(id); } });
     } else {
       items.push({ text: "Draw a new trace", run: startDraw });
+      if (SW.actions.importMapPoints) items.push({ text: "Import points (CSV / GeoJSON / SHP)…", run: SW.actions.importMapPoints });
+      if (SW.actions.open3D) items.push({ text: "3D view", run: SW.actions.open3D });
     }
     menuEl = U.el("div", "map-menu");
     for (const it of items) {
@@ -19111,6 +19219,16 @@ SW.mapWindow = (function () {
     add.addEventListener("click", pickRasters);
     bar.appendChild(add);
     bar.appendChild(U.el("span", "map-sep"));
+    // capas de puntos con datos 3D (SW.mapPoints) y la vista 3D
+    const ptsBar = U.el("span");
+    ptsBar.style.cssText = "display:inline-flex;gap:5px;align-items:center;";
+    bar.appendChild(ptsBar);
+    const v3 = U.el("button", "mini", "3D");
+    v3.title = "3D view: the DEM with the basemap draped, the point layers at their depth, the map lines " +
+               "and the sections standing along their traces";
+    v3.addEventListener("click", () => SW.actions.open3D && SW.actions.open3D());
+    bar.appendChild(v3);
+    bar.appendChild(U.el("span", "map-sep"));
     drawBtn = U.el("button", "mini", "Draw trace");
     drawBtn.title = "Draw a new section trace: click on the map to place the vertices " +
                     "(bends allowed); double-click or Enter to finish, Backspace removes " +
@@ -19172,6 +19290,7 @@ SW.mapWindow = (function () {
     wrapEl.appendChild(attrEl);
     layersBox = U.el("div", "map-layers hidden");
     wrapEl.appendChild(layersBox);
+    if (SW.mapPoints) SW.mapPoints.buildMapUI(ptsBar, wrapEl);
     root.appendChild(wrapEl);
 
     info = U.el("div", "map-info", " ");
@@ -19244,6 +19363,13 @@ SW.mapWindow = (function () {
       const files = e.dataTransfer && e.dataTransfer.files;
       if (!files || !files.length) return;
       e.preventDefault();
+      // CSV / GeoJSON / shapefile de puntos: capa de puntos; lo demás, rasters
+      const arr = Array.from(files);
+      if (SW.mapPoints && arr.some(f => SW.mapPoints.isPointFile(f) || /\.shp$/i.test(f.name)) &&
+          !arr.some(f => /\.(tiff?|mbtiles|pmtiles)$/i.test(f.name))) {
+        SW.mapPoints.importFiles(arr);
+        return;
+      }
       addRasterFiles(files);
     });
   }
@@ -19476,8 +19602,2622 @@ SW.mapWindow = (function () {
            setSectionCursor: setSectionCursor, onSectionDraw: onSectionDraw,
            onSectionsChanged: onSectionsChanged, hitTrace: hitTrace,
            view: () => ({ cx: st.cx, cy: st.cy, zoom: st.zoom }),
+           // para las capas de puntos y la vista 3D
+           request: request, localDems: localDems, traceInfo: traceFor,
+           traceCrs: function () { const t = trace(); return t && t.crs && t.crs.text ? t.crs.text : ""; },
+           fitLonLat: function (pts) { fit(pts); request(); },
+           viewBounds: function () {
+             if (st.mode === "hidden" || !(W > 0)) return null;
+             const a = fromW.apply(null, toWorld(0, H)), b = fromW.apply(null, toWorld(W, 0));
+             return [a[0], a[1], b[0], b[1]];
+           },
            drawSectionOverlay: drawSectionOverlay, addRasterFiles: addRasterFiles,
            get mode() { return st.mode; } };
+})();
+
+/* ==== js/io/map_points.js ====
+ * Puntos del MAPA con datos 3D: catálogos de sismos, estaciones, muestras,
+ * pozos… importados de un CSV / TXT (columnas X, Y, Z y atributos), un
+ * GeoJSON o un shapefile de puntos. Son del PROYECTO, no de una sección
+ * (doc.map_points, lon/lat WGS 84 y Z en metros, positiva hacia arriba), se
+ * dibujan sobre el mapa con su simbología y se PROYECTAN sobre la traza de
+ * cualquier sección dentro de una franja (swath), en perpendicular o a lo
+ * largo de un trend/plunge, como en el plugin Seismic Profile.
+ *
+ * Lo proyectado es una capa de referencia de la sección (sec.overlays, kind
+ * "points") que además guarda los atributos numéricos de cada punto, así
+ * que en el perfil se puede:
+ *   - simbolizar por un campo (magnitud, profundidad, fecha, distancia a la
+ *     traza…): color con una rampa, tamaño, o ambos, con leyenda;
+ *   - interpolar la DENSIDAD de puntos en la sección (estimador de núcleo
+ *     gaussiano en metros reales, sin la exageración vertical), opcionalmente
+ *     ponderada por un campo o por la energía de la magnitud (10^1.5·M), con
+ *     isolíneas; sale en pantalla, en el PNG y en el SVG.
+ *
+ * Simbología: los puntos se agrupan en NB clases (bins) del campo; cada
+ * clase es UN path de canvas — un catálogo trae decenas de miles. */
+"use strict";
+window.SW = window.SW || {};
+SW.actions = SW.actions || {};
+
+SW.mapPoints = (function () {
+  /* -- rampas de color -------------------------------------------------------- */
+  const RAMPS = {
+    turbo: [[48, 18, 59], [70, 107, 227], [40, 187, 236], [50, 241, 152], [164, 252, 60],
+            [237, 208, 58], [251, 128, 34], [210, 49, 5], [122, 4, 3]],
+    viridis: [[68, 1, 84], [72, 40, 120], [62, 74, 137], [49, 104, 142], [38, 130, 142],
+              [31, 158, 137], [53, 183, 121], [109, 205, 89], [180, 222, 44], [253, 231, 37]],
+    magma: [[0, 0, 4], [28, 16, 68], [79, 18, 123], [129, 37, 129], [181, 54, 122],
+            [229, 80, 100], [251, 135, 97], [254, 194, 135], [252, 253, 191]],
+    inferno: [[0, 0, 4], [31, 12, 72], [85, 15, 109], [136, 34, 106], [186, 54, 85],
+              [227, 89, 51], [249, 140, 10], [249, 201, 50], [252, 255, 164]],
+    hot: [[255, 255, 204], [255, 237, 160], [254, 217, 118], [254, 178, 76], [253, 141, 60],
+          [252, 78, 42], [227, 26, 28], [189, 0, 38], [128, 0, 38]],
+    spectral: [[94, 79, 162], [50, 136, 189], [102, 194, 165], [171, 221, 164], [230, 245, 152],
+               [254, 224, 139], [253, 174, 97], [244, 109, 67], [213, 62, 79], [158, 1, 66]],
+    blues: [[247, 251, 255], [222, 235, 247], [198, 219, 239], [158, 202, 225], [107, 174, 214],
+            [66, 146, 198], [33, 113, 181], [8, 81, 156], [8, 48, 107]],
+    greys: [[245, 245, 245], [20, 20, 20]],
+  };
+  const RAMP_OPTS = [
+    { value: "turbo", label: "Turbo" }, { value: "viridis", label: "Viridis" },
+    { value: "magma", label: "Magma" }, { value: "inferno", label: "Inferno" },
+    { value: "hot", label: "Yellow–red (heat)" }, { value: "spectral", label: "Spectral" },
+    { value: "blues", label: "Blues" }, { value: "greys", label: "Greys" },
+  ];
+  function ramp(name, t, rev) {
+    const S = RAMPS[name] || RAMPS.turbo;
+    t = Math.max(0, Math.min(1, +t || 0));
+    if (rev) t = 1 - t;
+    const f = t * (S.length - 1), i = Math.min(S.length - 2, Math.floor(f)), u = f - i;
+    const a = S[i], b = S[i + 1];
+    return [Math.round(a[0] + (b[0] - a[0]) * u), Math.round(a[1] + (b[1] - a[1]) * u),
+            Math.round(a[2] + (b[2] - a[2]) * u)];
+  }
+  const rgb = c => "rgb(" + c[0] + "," + c[1] + "," + c[2] + ")";
+  const hex = c => "#" + (c || [0, 0, 0]).map(v => ("0" + Math.max(0, Math.min(255, v | 0)).toString(16)).slice(-2)).join("");
+  const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  function fmt(v) {
+    if (v === null || v === undefined || !isFinite(v)) return "—";
+    const a = Math.abs(v);
+    if (a >= 1e5 || (a > 0 && a < 1e-3)) return v.toExponential(2);
+    if (a >= 100) return String(Math.round(v * 10) / 10);
+    return String(Math.round(v * 1000) / 1000);
+  }
+
+  const DEF_STYLE = { color: [220, 38, 38], size: 5, opacity: 0.85, field: "", mode: "both",
+                      ramp: "turbo", reverse: false, vmin: null, vmax: null, smin: 2, smax: 14,
+                      outline: true };
+  const PSEUDO = { "@z": "Z (elevation, m)", "@depth": "Depth (km, +down)", "@dist": "Distance to trace (m)" };
+
+  /* -- el documento ----------------------------------------------------------- */
+  const list = () => (SW.model && SW.model.mapPoints ? SW.model.mapPoints() : []);
+  const byId = id => list().find(d => d.id === id);
+  const st = { show: true, sel: null, box: null, boxBody: null };
+  try { st.show = window.localStorage.getItem("structuralsketcher.mappoints.show") !== "0"; }
+  catch (e) { /* nada */ }
+
+  function numFields(ds) { return (ds.fields || []).filter(f => f.num).map(f => f.name); }
+  /* valores de un campo del conjunto (o de los pseudo-campos @z / @depth) */
+  function dsValues(ds, field) {
+    if (!field) return null;
+    if (field === "@z") return ds.z;
+    if (field === "@depth") return derived(ds.z, "d", () => ds.z.map(z => z === null || !isFinite(z) ? null : -z / 1000));
+    return (ds.attrs || {})[field] || null;
+  }
+  /* valores derivados, en caché por arreglo de origen (fuera del documento:
+   * no deben guardarse con el proyecto) */
+  const derivedCache = new WeakMap();
+  function derived(src, kind, make) {
+    let m = derivedCache.get(src);
+    if (!m) derivedCache.set(src, m = {});
+    if (!m[kind]) m[kind] = make();
+    return m[kind];
+  }
+  const rangeCache = new WeakMap();
+  function range(vals) {
+    if (!vals) return [0, 1];
+    let r = rangeCache.get(vals);
+    if (r) return r;
+    let a = Infinity, b = -Infinity;
+    for (let i = 0; i < vals.length; i++) {
+      const v = vals[i];
+      if (v === null || v === undefined || !(v === v)) continue;
+      if (v < a) a = v; if (v > b) b = v;
+    }
+    r = isFinite(a) ? [a, b] : [0, 1];
+    rangeCache.set(vals, r);
+    return r;
+  }
+
+  /* simbolizador: (style, valores) → clases de color / tamaño */
+  const NB = 48;
+  function symbolizer(style, vals) {
+    style = Object.assign({}, DEF_STYLE, style || {});
+    const on = !!(style.field && vals);
+    let vmin = style.vmin, vmax = style.vmax;
+    if (on && (!isFinite(vmin) || vmin === null || !isFinite(vmax) || vmax === null)) {
+      const r = range(vals);
+      if (vmin === null || !isFinite(vmin)) vmin = r[0];
+      if (vmax === null || !isFinite(vmax)) vmax = r[1];
+    }
+    if (!(vmax > vmin)) vmax = vmin + 1;
+    const useC = on && style.mode !== "size", useS = on && style.mode !== "color";
+    const smin = Math.max(0.5, +style.smin || 2), smax = Math.max(smin, +style.smax || 14);
+    const binColors = [], binSizes = [];
+    for (let b = 0; b < NB; b++) {
+      const t = (b + 0.5) / NB;
+      binColors.push(useC ? ramp(style.ramp, t, style.reverse) : style.color);
+      binSizes.push(useS ? smin + (smax - smin) * t : Math.max(0.5, +style.size || 5));
+    }
+    return {
+      on, useC, useS, vmin, vmax, style, smin, smax,
+      bin: function (i) {
+        if (!on) return 0;
+        const v = vals[i];
+        if (v === null || v === undefined || !(v === v)) return -1;
+        const t = (v - vmin) / (vmax - vmin);
+        return Math.max(0, Math.min(NB - 1, Math.floor(t * NB)));
+      },
+      color: b => b < 0 ? (useC ? [150, 150, 150] : style.color) : binColors[on ? b : 0],
+      size: b => b < 0 ? Math.max(0.5, (useS ? smin : +style.size || 5)) : binSizes[on ? b : 0],
+      colorOf: v => useC ? ramp(style.ramp, (v - vmin) / (vmax - vmin), style.reverse) : style.color,
+      sizeOf: v => useS ? smin + (smax - smin) * Math.max(0, Math.min(1, (v - vmin) / (vmax - vmin)))
+                        : Math.max(0.5, +style.size || 5),
+    };
+  }
+  /* orden de dibujo por clase (sin valor primero, la clase más alta encima):
+   * {order: Int32Array, start: [NB + 2]}; la clase b está en start[b+1]..start[b+2] */
+  function groupBy(n, bin) {
+    const cnt = new Int32Array(NB + 2), bs = new Int16Array(n);
+    for (let i = 0; i < n; i++) { const b = bin(i); bs[i] = b; cnt[b + 1]++; }
+    const start = new Int32Array(NB + 2);
+    for (let b = 1; b < NB + 2; b++) start[b] = start[b - 1] + cnt[b - 1];
+    const fill = start.slice(), order = new Int32Array(n);
+    for (let i = 0; i < n; i++) order[fill[bs[i] + 1]++] = i;
+    return { order: order, start: Array.from(start).concat([n]) };
+  }
+
+  /* -- lectura de archivos ---------------------------------------------------- */
+  const POINT_EXT = /\.(csv|txt|tsv|dat|xyz|geojson|json)$/i;
+  function splitLine(line, d) {
+    if (d === "ws") return line.trim().split(/\s+/);
+    const out = [];
+    let cur = "", q = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (q) {
+        if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+        else cur += c;
+      } else if (c === '"') q = true;
+      else if (c === d) { out.push(cur); cur = ""; }
+      else cur += c;
+    }
+    out.push(cur);
+    return out.map(s => s.trim());
+  }
+  function parseNum(s, commaDec) {
+    if (s === null || s === undefined) return null;
+    s = String(s).trim();
+    if (!s) return null;
+    if (commaDec) s = s.replace(",", ".");
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s)) return null;
+    const v = +s;
+    return isFinite(v) ? v : null;
+  }
+  /* columnas → [{name, num, vals}] (numéricas si ≥ 90 % de lo no vacío lo es;
+   * una columna de fechas suma otra numérica "… (year)" en años decimales) */
+  function typeColumns(names, rows, commaDec) {
+    const cols = [];
+    names.forEach(function (nm, j) {
+      let num = 0, filled = 0, dates = 0;
+      const raw = rows.map(r => r[j] === undefined ? "" : r[j]);
+      for (const s of raw) {
+        if (s === "" || s === null) continue;
+        filled++;
+        if (parseNum(s, commaDec) !== null) num++;
+        else if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}/.test(s) && isFinite(Date.parse(s.replace(/\//g, "-"))))
+          dates++;
+      }
+      const isNum = filled > 0 && num >= 0.9 * filled;
+      cols.push({ name: nm, num: isNum, vals: isNum ? raw.map(s => parseNum(s, commaDec)) : raw });
+      if (!isNum && filled > 0 && dates >= 0.9 * filled) {
+        cols.push({ name: nm + " (year)", num: true, vals: raw.map(function (s) {
+          const t = Date.parse(String(s).replace(/\//g, "-"));
+          if (!isFinite(t)) return null;
+          const d = new Date(t), y = d.getUTCFullYear();
+          const a = Date.UTC(y, 0, 1), b = Date.UTC(y + 1, 0, 1);
+          return Math.round((y + (t - a) / (b - a)) * 1e5) / 1e5;
+        }) });
+      }
+    });
+    return cols;
+  }
+  function parseDelimited(text, name) {
+    const lines = text.replace(/^﻿/, "").split(/\r\n|\n|\r/)
+      .filter(l => l.trim() && !/^\s*#/.test(l));
+    if (lines.length < 1) throw new Error("the file is empty");
+    const first = lines[0];
+    const count = ch => splitLine(first, ch).length;
+    let d = "ws";
+    let best = 1;
+    for (const ch of ["\t", ";", ",", "|"]) { const k = count(ch); if (k > best) { best = k; d = ch; } }
+    if (d === "ws" && first.trim().split(/\s+/).length < 2)
+      throw new Error("couldn't find the column separator (comma, semicolon, tab or spaces)");
+    const head = splitLine(first, d);
+    const hasHeader = head.some(h => h && parseNum(h, d === ";") === null);
+    const names = hasHeader ? head.map((h, j) => h || "col" + (j + 1)) : head.map((h, j) => "col" + (j + 1));
+    const rows = [];
+    for (let i = hasHeader ? 1 : 0; i < lines.length; i++) rows.push(splitLine(lines[i], d));
+    // nombres repetidos: se numeran
+    const seen = {};
+    names.forEach(function (n, j) {
+      if (seen[n]) names[j] = n + "_" + (++seen[n]); else seen[n] = 1;
+    });
+    return { name: name, n: rows.length, columns: typeColumns(names, rows, d === ";"), geom: null };
+  }
+  function parseGeoJSON(text, name) {
+    const g = JSON.parse(text);
+    const feats = g.type === "FeatureCollection" ? g.features || []
+      : g.type === "Feature" ? [g] : [{ type: "Feature", geometry: g, properties: {} }];
+    const xs = [], ys = [], zs = [], props = [];
+    let hasZ = false;
+    for (const f of feats) {
+      const geo = f && f.geometry;
+      if (!geo) continue;
+      const pts = geo.type === "Point" ? [geo.coordinates]
+        : geo.type === "MultiPoint" ? geo.coordinates : null;
+      if (!pts) continue;
+      for (const c of pts) {
+        if (!c || c.length < 2) continue;
+        xs.push(+c[0]); ys.push(+c[1]);
+        zs.push(c.length > 2 && isFinite(+c[2]) ? +c[2] : null);
+        if (c.length > 2) hasZ = true;
+        props.push(f.properties || {});
+      }
+    }
+    if (!xs.length) throw new Error("no Point / MultiPoint features in the GeoJSON");
+    const keys = [];
+    for (const p of props) for (const k of Object.keys(p)) if (keys.indexOf(k) < 0) keys.push(k);
+    const rows = props.map(p => keys.map(k => p[k] === null || p[k] === undefined ? ""
+      : typeof p[k] === "object" ? JSON.stringify(p[k]) : String(p[k])));
+    let crs = "EPSG:4326";
+    const cn = g.crs && g.crs.properties && g.crs.properties.name;
+    const m = cn && /EPSG:+(\d{4,6})/i.exec(cn);
+    if (m && m[1] !== "4326") crs = "EPSG:" + m[1];
+    return { name: name, n: xs.length, columns: typeColumns(keys, rows, false),
+             geom: { x: xs, y: ys, z: hasZ ? zs : null, crs: crs } };
+  }
+  async function parseShapefile(g) {
+    const S = SW.shp;
+    const r = await Promise.all([g.shp.arrayBuffer(), g.dbf ? g.dbf.arrayBuffer() : null,
+                                 g.prj ? g.prj.text() : "", g.cpg ? g.cpg.text() : ""]);
+    const shp = S.parseShp(r[0]);
+    if (shp.geom !== "point" && shp.geom !== "multipoint")
+      throw new Error("it is a " + shp.geom + " shapefile — only point layers go to the map as points " +
+                      "(lines and polygons are projected with Import data)");
+    let enc = String(r[3] || "").trim().toLowerCase();
+    enc = /^(utf-?8|65001)$/.test(enc) ? "utf-8" : /^(1252|ansi|latin)/.test(enc) ? "windows-1252" : "";
+    const dbf = r[1] ? S.parseDbf(r[1], enc || undefined) : null;
+    const n = shp.px.length;
+    const names = dbf ? dbf.fields.map(f => f.name) : [];
+    const rows = [];
+    for (let i = 0; i < n; i++) {
+      const rec = shp.pf ? shp.pf[i] : i;
+      rows.push(names.map(function (nm) {
+        const v = dbf.value(rec, nm);
+        return v === null || v === undefined ? "" : String(v);
+      }));
+    }
+    const zs = shp.hasZ && shp.pz ? Array.from(shp.pz, v => isFinite(v) && v > -1e38 ? v : null) : null;
+    return { name: g.name, n: n, columns: typeColumns(names, rows, false),
+             geom: { x: Array.from(shp.px), y: Array.from(shp.py), z: zs, crs: r[2] || "" } };
+  }
+
+  /* archivos → tablas; los .shp se agrupan con su .dbf/.prj/.cpg */
+  async function readTables(files) {
+    files = Array.from(files || []);
+    const out = [], errs = [];
+    const base = f => f.name.replace(/\.[^.]+$/, ""), ext = f => (/\.([^.]+)$/.exec(f.name) || [])[1].toLowerCase();
+    const groups = {};
+    for (const f of files) {
+      const e = ext(f);
+      if (/^(shp|dbf|prj|cpg|shx)$/.test(e)) {
+        const k = base(f).toLowerCase();
+        (groups[k] = groups[k] || { name: base(f) })[e] = f;
+      }
+    }
+    for (const k of Object.keys(groups)) {
+      const g = groups[k];
+      if (!g.shp) continue;
+      try { out.push(await parseShapefile(g)); }
+      catch (e) { errs.push(g.name + ": " + (e && e.message ? e.message : e)); }
+    }
+    for (const f of files) {
+      if (!POINT_EXT.test(f.name)) continue;
+      try {
+        const text = await f.text();
+        const nm = base(f);
+        out.push(/\.(geo)?json$/i.test(f.name) || /^\s*\{/.test(text) ? parseGeoJSON(text, nm)
+                                                                       : parseDelimited(text, nm));
+      } catch (e) { errs.push(f.name + ": " + (e && e.message ? e.message : e)); }
+    }
+    return { tables: out, errors: errs };
+  }
+
+  /* -- diálogo de importación -------------------------------------------------- */
+  function guessCol(cols, res, numOnly) {
+    for (const re of res) {
+      const c = cols.find(c => (!numOnly || c.num) && re.test(c.name.trim()));
+      if (c) return c.name;
+    }
+    return "";
+  }
+  function importDialog(tables, done) {
+    const U = SW.ui;
+    let ti = 0;
+    let nameInp, xSel, ySel, zSel, crsInp, zKind, zUnit, info, xRow, yRow, tSel;
+    const colOpts = (t, none) => (none ? [{ value: "", label: none }] : [])
+      .concat(t.columns.filter(c => c.num).map(c => ({ value: c.name, label: c.name })));
+    function table() { return tables[ti]; }
+    function guess() {
+      const t = table(), cols = t.columns;
+      nameInp.value = t.name;
+      const fill = (sel, opts, v) => {
+        sel.innerHTML = "";
+        for (const o of opts) { const e = document.createElement("option"); e.value = o.value; e.textContent = o.label; sel.appendChild(e); }
+        sel.value = v;
+      };
+      const gx = guessCol(cols, [/^(lon|long|longitude|longitud|lng|x_?lon)$/i, /^(x|este|east|easting|utm_?e|e)$/i, /lon/i], true);
+      const gy = guessCol(cols, [/^(lat|latitude|latitud|y_?lat)$/i, /^(y|norte|north|northing|utm_?n|n)$/i, /lat/i], true);
+      fill(xSel, colOpts(t), gx || (colOpts(t)[0] || {}).value || "");
+      fill(ySel, colOpts(t), gy || (colOpts(t)[1] || {}).value || "");
+      const zOpts = [{ value: "", label: "None (at sea level)" }, { value: "@dem", label: "On the topography (DEM)" }];
+      if (t.geom && t.geom.z) zOpts.push({ value: "@geom", label: "Geometry Z" });
+      const gz = guessCol(cols, [/^(depth|depth_?km|prof|profundidad|z_?km|h)$/i, /depth|prof/i, /^(z|elev|elevation|elevacion|cota|alt|altitude|height)$/i], true);
+      fill(zSel, zOpts.concat(colOpts(t)), t.geom && t.geom.z ? "@geom" : gz);
+      xRow.style.display = yRow.style.display = t.geom ? "none" : "";
+      // ¿profundidad o cota? ¿km o m?
+      const zc = cols.find(c => c.name === zSel.value);
+      const isDepth = zc ? /depth|prof|^h$/i.test(zc.name) : false;
+      zKind.value = isDepth ? "depth" : "elev";
+      let zr = [0, 0];
+      if (zc) zr = range(zc.vals);
+      zUnit.value = isDepth && Math.max(Math.abs(zr[0]), Math.abs(zr[1])) < 800 ? "km" : "m";
+      // CRS: el del archivo; si no, geográfico si las X/Y caben en grados
+      if (t.geom && t.geom.crs) crsInp.value = t.geom.crs;
+      else {
+        const xc = cols.find(c => c.name === xSel.value), yc = cols.find(c => c.name === ySel.value);
+        const rx = xc ? range(xc.vals) : [0, 0], ry = yc ? range(yc.vals) : [0, 0];
+        const geo = rx[0] >= -180 && rx[1] <= 360 && ry[0] >= -90 && ry[1] <= 90;
+        const tr = SW.mapWindow && SW.mapWindow.traceCrs ? SW.mapWindow.traceCrs() : "";
+        crsInp.value = geo ? "EPSG:4326" : (tr || "");
+      }
+      summary();
+    }
+    function build() {
+      const t = table();
+      const crs = SW.shp.parsePrj(crsInp.value.trim() || "");
+      const inv = crsInp.value.trim() ? SW.shp.toLonLat(crs) : null;
+      if (!inv) return { error: "Coordinate system not understood: type an EPSG code (4326 for lon/lat, " +
+                                 "32719 for UTM 19S…) or paste a .prj (WKT)." };
+      let xs, ys;
+      if (t.geom) { xs = t.geom.x; ys = t.geom.y; }
+      else {
+        const xc = t.columns.find(c => c.name === xSel.value), yc = t.columns.find(c => c.name === ySel.value);
+        if (!xc || !yc) return { error: "Choose the X (longitude / easting) and Y (latitude / northing) columns." };
+        xs = xc.vals; ys = yc.vals;
+      }
+      const zv = zSel.value;
+      let zs = null;
+      if (zv === "@geom") zs = t.geom.z;
+      else if (zv && zv !== "@dem") zs = (t.columns.find(c => c.name === zv) || {}).vals;
+      const k = zUnit.value === "km" ? 1000 : 1, sg = zKind.value === "depth" ? -1 : 1;
+      const lon = [], lat = [], z = [], keep = [];
+      for (let i = 0; i < t.n; i++) {
+        const x = xs[i], y = ys[i];
+        if (x === null || y === null || !isFinite(x) || !isFinite(y)) continue;
+        const ll = inv(x, y);
+        if (!isFinite(ll[0]) || !isFinite(ll[1]) || Math.abs(ll[1]) > 90) continue;
+        lon.push(Math.round(ll[0] * 1e7) / 1e7); lat.push(Math.round(ll[1] * 1e7) / 1e7);
+        const zz = zs ? zs[i] : (zv === "@dem" ? null : 0);
+        z.push(zz === null || zz === undefined || !isFinite(zz) ? null : Math.round(sg * k * zz * 100) / 100);
+        keep.push(i);
+      }
+      return { lon, lat, z, keep, dem: zv === "@dem" };
+    }
+    function summary() {
+      const r = build();
+      if (r.error) { info.textContent = r.error; info.style.color = "var(--danger)"; return; }
+      info.style.color = "";
+      const t = table();
+      if (!r.lon.length) { info.textContent = "No valid points with these columns / coordinate system."; return; }
+      const a = range(r.lon), b = range(r.lat), zz = range(r.z.filter(v => v !== null));
+      const nz = r.z.filter(v => v !== null).length;
+      info.textContent = r.lon.length.toLocaleString() + " of " + t.n.toLocaleString() + " points — lon " +
+        a[0].toFixed(3) + " … " + a[1].toFixed(3) + ", lat " + b[0].toFixed(3) + " … " + b[1].toFixed(3) +
+        (r.dem ? "; Z from the DEM at import" : nz ? "; Z (elevation) " + Math.round(zz[0]) + " … " +
+          Math.round(zz[1]) + " m" : "; no Z") + ". " +
+        t.columns.filter(c => c.num).length + " numeric field(s) for the symbology.";
+    }
+    U.modal({
+      title: "Import points to the map",
+      wide: true,
+      build: function (body) {
+        U.note(body, "Points with 3D data (earthquakes, stations, samples, wells…) from a CSV / TXT " +
+          "(a header row and X, Y, Z columns), a GeoJSON or a point shapefile. They stay in lon/lat on " +
+          "the map, saved with the project, and can then be projected onto any section within a swath " +
+          "(right-click a point, or the Points box on the map), symbolized by a field and " +
+          "interpolated by density on the profile.");
+        if (tables.length > 1) {
+          tSel = U.select(tables.map((t, i) => ({ value: String(i), label: t.name + " (" + t.n + ")" })), "0");
+          tSel.addEventListener("change", function () { ti = +tSel.value; guess(); });
+          U.row(body, "File", tSel);
+        }
+        nameInp = U.textInput("");
+        U.row(body, "Name", nameInp);
+        xSel = U.select([]); ySel = U.select([]);
+        xRow = U.row(body, "X / longitude", xSel, "Longitude (°) or easting (m) column");
+        yRow = U.row(body, "Y / latitude", ySel, "Latitude (°) or northing (m) column");
+        crsInp = U.textInput("");
+        crsInp.placeholder = "EPSG code (4326 = lon/lat WGS 84, 32719 = UTM 19S…) or WKT";
+        crsInp.style.width = "100%";
+        U.row(body, "Coordinate system", crsInp,
+              "EPSG code or .prj (WKT): geographic, Mercator and Transverse Mercator / UTM are understood (no datum shift)");
+        zSel = U.select([]);
+        U.row(body, "Z", zSel, "Column with the depth or elevation of each point — or none, or the DEM's elevation");
+        zKind = U.select([{ value: "depth", label: "Depth (+ downwards)" }, { value: "elev", label: "Elevation (+ upwards)" }], "depth");
+        U.row(body, "Z is", zKind);
+        zUnit = U.select([{ value: "km", label: "km" }, { value: "m", label: "m" }], "km");
+        U.row(body, "Z units", zUnit);
+        info = U.note(body, "");
+        for (const e of [xSel, ySel, zSel, zKind, zUnit]) e.addEventListener("change", summary);
+        zSel.addEventListener("change", function () {
+          const zc = table().columns.find(c => c.name === zSel.value);
+          if (zc) {
+            const isDepth = /depth|prof|^h$/i.test(zc.name);
+            zKind.value = isDepth ? "depth" : "elev";
+            const zr = range(zc.vals);
+            zUnit.value = isDepth && Math.max(Math.abs(zr[0]), Math.abs(zr[1])) < 800 ? "km" : "m";
+          }
+          summary();
+        });
+        crsInp.addEventListener("input", summary);
+        guess();
+      },
+      buttons: [
+        { label: "Cancel" },
+        { label: "Import", primary: true, action: function () {
+            const r = build();
+            if (r.error || !r.lon.length) { summary(); return false; }
+            const t = table();
+            const fields = [], attrs = {};
+            for (const c of t.columns) {
+              if (!t.geom && (c.name === xSel.value || c.name === ySel.value)) continue;
+              fields.push({ name: c.name, num: c.num });
+              attrs[c.name] = r.keep.map(i => c.vals[i] === undefined ? null : c.vals[i]);
+            }
+            const mag = guessCol(t.columns, [/^(mag|magnitude|magnitud|mw|ml|mb|ms|m)$/i, /mag/i], true);
+            const ds = { id: SW.model.genId(), name: nameInp.value.trim() || t.name, visible: true,
+                         lon: r.lon, lat: r.lat, z: r.z, fields: fields, attrs: attrs,
+                         style: Object.assign({}, DEF_STYLE, mag ? { field: mag, mode: "both" } : {}),
+                         src: { file: t.name, crs: crsInp.value.trim() } };
+            done(ds, r.dem);
+          } },
+      ],
+    });
+  }
+
+  /* cota del DEM para los puntos sin Z (DEM del mapa, si no el en línea) */
+  async function fillFromDem(ds) {
+    const need = [];
+    for (let i = 0; i < ds.lon.length; i++) if (ds.z[i] === null) need.push(i);
+    if (!need.length) return 0;
+    const dems = SW.mapWindow && SW.mapWindow.localDems ? SW.mapWindow.localDems() : [];
+    const rest = [];
+    for (const i of need) {
+      let z = null;
+      for (const d of dems) { z = d.at(ds.lon[i], ds.lat[i]); if (z !== null) break; }
+      if (z !== null) ds.z[i] = Math.round(z * 10) / 10; else rest.push(i);
+    }
+    if (rest.length) {
+      const smp = SW.shp.demSampler(rest.map(i => [ds.lon[i], ds.lat[i]]));
+      SW.view.status("Reading " + rest.length + " elevations from " + smp.label + "…");
+      try {
+        await smp.prepare();
+        const zs = await Promise.all(rest.map(i => smp.at(ds.lon[i], ds.lat[i]).catch(() => null)));
+        rest.forEach(function (i, k) { if (zs[k] !== null && isFinite(zs[k])) ds.z[i] = Math.round(zs[k] * 10) / 10; });
+      } catch (e) { /* quedan sin cota */ }
+    }
+    return ds.z.filter(v => v !== null).length;
+  }
+
+  async function importFiles(files) {
+    const res = await readTables(files);
+    if (!res.tables.length) {
+      SW.view.status("Import points: " + (res.errors.join("; ") ||
+        "choose a CSV / TXT with X, Y (and Z) columns, a GeoJSON or a point shapefile (.shp + .dbf + .prj)."));
+      return;
+    }
+    if (res.errors.length) SW.view.status("Import points: " + res.errors.join("; "));
+    try { window.focus(); } catch (e) { /* nada */ }
+    importDialog(res.tables, async function (ds, dem) {
+      if (dem) await fillFromDem(ds);
+      add(ds);
+    });
+  }
+  function pick() {
+    const doc = st.box ? st.box.ownerDocument : document;
+    const inp = doc.createElement("input");
+    inp.type = "file"; inp.multiple = true;
+    inp.accept = ".csv,.txt,.tsv,.dat,.xyz,.geojson,.json,.shp,.dbf,.prj,.cpg,.shx";
+    inp.addEventListener("change", () => importFiles(inp.files));
+    inp.click();
+  }
+
+  /* -- cambios (deshacibles) --------------------------------------------------- */
+  function add(ds) {
+    SW.undo.push({ label: "Import map points " + ds.name,
+                   redo: [{ op: "add_map_points", set: ds }],
+                   undo: [{ op: "remove_map_points", id: ds.id }] });
+    const mw = SW.mapWindow;
+    if (mw && mw.mode === "hidden") mw.show("dock");
+    if (mw && mw.fitLonLat) {
+      const pts = [];
+      const r1 = range(ds.lon), r2 = range(ds.lat);
+      pts.push([r1[0], r2[0]], [r1[1], r2[1]]);
+      mw.fitLonLat(pts);
+    }
+    st.show = true;
+    refresh();
+    const nz = ds.z.filter(v => v !== null).length;
+    SW.view.status("Map points \"" + ds.name + "\": " + ds.lon.length.toLocaleString() + " points" +
+      (nz < ds.lon.length ? " (" + (ds.lon.length - nz) + " without Z)" : "") +
+      ". Right-click a point (or use the Points box on the map) to project them onto a section.");
+  }
+  function remove(id) {
+    const ds = byId(id);
+    if (!ds) return;
+    const i = list().indexOf(ds);
+    SW.undo.push({ label: "Delete map points " + ds.name,
+                   redo: [{ op: "remove_map_points", id: id }],
+                   undo: [{ op: "add_map_points", set: SW.model.clone(ds), index: i }] });
+    if (st.sel && st.sel.id === id) st.sel = null;
+    refresh();
+    SW.view.status("Deleted the map points \"" + ds.name + "\" (Undo brings them back).");
+  }
+  function setProps(id, props, label) {
+    const ds = byId(id);
+    if (!ds) return;
+    const before = {};
+    for (const k of Object.keys(props)) before[k] = SW.model.clone(ds[k] === undefined ? null : ds[k]);
+    SW.undo.push({ label: label || "Map points properties",
+                   redo: [{ op: "set_map_points_props", id: id, props: SW.model.clone(props) }],
+                   undo: [{ op: "set_map_points_props", id: id, props: before }] });
+    refresh();
+  }
+  function refresh() {
+    if (SW.mapWindow && SW.mapWindow.request) SW.mapWindow.request();
+    renderBox();
+    if (SW.view3d && SW.view3d.onDataChanged) SW.view3d.onDataChanged();
+  }
+
+  /* -- en el mapa -------------------------------------------------------------- */
+  const worldCache = new Map();          // id → {lon (arreglo), wx, wy}
+  function worldOf(ds) {
+    let c = worldCache.get(ds.id);
+    if (c && c.lon === ds.lon) return c;
+    const n = ds.lon.length, wx = new Float64Array(n), wy = new Float64Array(n);
+    const toW = SW.mapWindow.toW;
+    for (let i = 0; i < n; i++) { const w = toW(ds.lon[i], ds.lat[i]); wx[i] = w[0]; wy[i] = w[1]; }
+    c = { lon: ds.lon, wx: wx, wy: wy };
+    worldCache.set(ds.id, c);
+    return c;
+  }
+  const groupCache = new WeakMap();      // ds → {key, sym, g}
+  function dsGroups(ds) {
+    const key = JSON.stringify(ds.style) + "|" + ds.lon.length;
+    let c = groupCache.get(ds);
+    if (c && c.key === key) return c;
+    const vals = dsValues(ds, ds.style && ds.style.field);
+    const sym = symbolizer(ds.style, vals);
+    c = { key: key, sym: sym, g: groupBy(ds.lon.length, sym.bin) };
+    groupCache.set(ds, c);
+    return c;
+  }
+  /* v = {cx, cy, k (px por unidad de mundo), W, H} */
+  function drawOnMap(ctx, v) {
+    if (!st.show) return;
+    const sx = wx => (wx - v.cx) * v.k + v.W / 2, sy = wy => (wy - v.cy) * v.k + v.H / 2;
+    for (const ds of list()) {
+      if (ds.visible === false || !ds.lon.length) continue;
+      const w = worldOf(ds), G = dsGroups(ds), sym = G.sym, g = G.g;
+      const sty = Object.assign({}, DEF_STYLE, ds.style || {});
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.05, Math.min(1, sty.opacity));
+      for (let b = -1; b < NB; b++) {
+        const a = g.start[b + 1], e = g.start[b + 2];
+        if (e <= a) continue;
+        const r = sym.size(b) / 2, col = sym.color(b);
+        ctx.beginPath();
+        for (let k = a; k < e; k++) {
+          const i = g.order[k];
+          const X = sx(w.wx[i]), Y = sy(w.wy[i]);
+          if (X < -r || Y < -r || X > v.W + r || Y > v.H + r) continue;
+          if (r <= 1.5) ctx.rect(X - r, Y - r, 2 * r, 2 * r);
+          else { ctx.moveTo(X + r, Y); ctx.arc(X, Y, r, 0, 2 * Math.PI); }
+        }
+        ctx.fillStyle = rgb(col); ctx.fill();
+        if (sty.outline && r > 2) { ctx.lineWidth = 0.7; ctx.strokeStyle = "rgba(0,0,0,.65)"; ctx.stroke(); }
+      }
+      ctx.restore();
+    }
+    if (st.sel) {
+      const ds = byId(st.sel.id);
+      if (ds && ds.visible !== false && st.sel.i < ds.lon.length) {
+        const w = worldOf(ds), X = sx(w.wx[st.sel.i]), Y = sy(w.wy[st.sel.i]);
+        ctx.save();
+        ctx.beginPath(); ctx.arc(X, Y, 9, 0, 2 * Math.PI);
+        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.stroke();
+        ctx.lineWidth = 2; ctx.strokeStyle = "#ffd60a"; ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+  /* punto más cercano a (x, y) px: {id, i} o null */
+  function hitMap(x, y, v, tol) {
+    if (!st.show) return null;
+    tol = tol || 6;
+    let best = null, bd = Infinity;
+    for (const ds of list()) {
+      if (ds.visible === false) continue;
+      const w = worldOf(ds), G = dsGroups(ds);
+      const wx = v.cx + (x - v.W / 2) / v.k, wy = v.cy + (y - v.H / 2) / v.k;
+      for (let i = 0; i < w.wx.length; i++) {
+        const dx = (w.wx[i] - wx) * v.k, dy = (w.wy[i] - wy) * v.k;
+        const d = dx * dx + dy * dy;
+        const r = Math.max(tol, G.sym.size(G.sym.bin(i)) / 2 + 2);
+        if (d <= r * r && d < bd) { bd = d; best = { id: ds.id, i: i }; }
+      }
+    }
+    return best;
+  }
+  function pointText(hit) {
+    const ds = byId(hit.id);
+    if (!ds) return "";
+    const i = hit.i, parts = [];
+    parts.push(ds.name + " #" + (i + 1) + ": " + ds.lat[i].toFixed(5) + ", " + ds.lon[i].toFixed(5));
+    if (ds.z[i] !== null) parts.push("Z " + fmt(ds.z[i]) + " m");
+    for (const f of (ds.fields || []).slice(0, 12)) {
+      const v = (ds.attrs[f.name] || [])[i];
+      if (v === null || v === undefined || v === "") continue;
+      parts.push(f.name + " " + (f.num ? fmt(v) : String(v).slice(0, 40)));
+    }
+    return parts.join(" · ");
+  }
+  function select(hit) { st.sel = hit; if (SW.mapWindow && SW.mapWindow.request) SW.mapWindow.request(); }
+  /* entradas del menú secundario del mapa sobre un punto */
+  function menuItems(hit) {
+    const ds = byId(hit.id);
+    if (!ds) return [];
+    select(hit);
+    return [
+      { head: "Map points: " + ds.name + " (" + ds.lon.length.toLocaleString() + ")" },
+      { text: "Project onto a section…", title: "Project these points onto a section's trace within a swath",
+        run: () => projectDialog({ id: ds.id }) },
+      { text: "Symbology…", run: () => styleDialog(ds.id) },
+      { text: "Rename…", run: function () {
+          try { window.focus(); } catch (e) { /* nada */ }
+          const n = window.prompt("Name of the point layer:", ds.name);
+          if (n && n.trim()) setProps(ds.id, { name: n.trim() }, "Rename map points");
+        } },
+      { text: ds.visible === false ? "Show" : "Hide", run: () => setProps(ds.id, { visible: ds.visible === false }) },
+      { text: "Delete point layer", danger: true, run: () => remove(ds.id) },
+    ];
+  }
+
+  /* caja "Points" del mapa (como Layers) */
+  function buildMapUI(bar, wrap) {
+    const U = SW.ui;
+    const chkL = U.el("label", "map-check");
+    const chk = document.createElement("input");
+    chk.type = "checkbox"; chk.checked = st.show;
+    chk.addEventListener("change", function () {
+      st.show = chk.checked;
+      try { window.localStorage.setItem("structuralsketcher.mappoints.show", st.show ? "1" : "0"); } catch (e) { /* nada */ }
+      SW.mapWindow.request();
+    });
+    st.chk = chk;
+    chkL.appendChild(chk); chkL.appendChild(document.createTextNode("Points"));
+    chkL.title = "Point layers with 3D data (earthquakes, samples…) imported to the map";
+    bar.appendChild(chkL);
+    const b = U.el("button", "mini", "Points…");
+    b.title = "Point layers: import a CSV / GeoJSON / point shapefile, symbology, project onto a section";
+    b.addEventListener("click", function () {
+      st.box.classList.toggle("hidden");
+      renderBox();
+    });
+    bar.appendChild(b);
+    st.box = U.el("div", "map-layers hidden");
+    st.box.style.left = "auto"; st.box.style.right = "6px";
+    wrap.appendChild(st.box);
+  }
+  function hideBox() { if (st.box) st.box.classList.add("hidden"); }
+  function renderBox() {
+    if (st.chk) st.chk.checked = st.show;
+    const box = st.box;
+    if (!box || box.classList.contains("hidden")) return;
+    const U = SW.ui;
+    box.innerHTML = "";
+    box.appendChild(U.el("div", "map-layers-head", "Point layers (3D data)"));
+    const L = list();
+    if (!L.length)
+      box.appendChild(U.el("div", "map-layers-empty",
+        "No point layers. Import a CSV / TXT (header row; X/longitude, Y/latitude and Z/depth " +
+        "columns — e.g. a USGS or CSN earthquake catalogue), a GeoJSON or a point shapefile, or " +
+        "drop them on the map. They are saved in the project."));
+    for (const ds of L) {
+      const row = U.el("div", "map-layer");
+      const top = U.el("div", "map-layer-top");
+      const vis = document.createElement("input");
+      vis.type = "checkbox"; vis.checked = ds.visible !== false;
+      vis.addEventListener("change", () => setProps(ds.id, { visible: vis.checked }, "Show / hide map points"));
+      top.appendChild(vis);
+      const sw = U.el("span");
+      sw.style.cssText = "width:10px;height:10px;border-radius:50%;border:1px solid #333;flex:none;background:" +
+        (ds.style && ds.style.field && ds.style.mode !== "size" ? "linear-gradient(90deg," +
+          rgb(ramp(ds.style.ramp, 0, ds.style.reverse)) + "," + rgb(ramp(ds.style.ramp, 1, ds.style.reverse)) + ")"
+          : rgb((ds.style && ds.style.color) || DEF_STYLE.color));
+      top.appendChild(sw);
+      const nm = U.el("span", "map-layer-name", ds.name);
+      nm.title = ds.name + " — " + ds.lon.length.toLocaleString() + " points";
+      top.appendChild(nm);
+      const btn = (t, title, fn) => { const x = U.el("button", "mini", t); x.title = title; x.addEventListener("click", fn); top.appendChild(x); };
+      btn("⤢", "Zoom to the points", function () {
+        const a = range(ds.lon), c = range(ds.lat);
+        SW.mapWindow.fitLonLat([[a[0], c[0]], [a[1], c[1]]]);
+      });
+      btn("✎", "Symbology", () => styleDialog(ds.id));
+      btn("⟂", "Project onto a section…", () => projectDialog({ id: ds.id }));
+      btn("✕", "Delete", () => remove(ds.id));
+      row.appendChild(top);
+      const bot = U.el("div", "map-layer-bot");
+      const sty = ds.style || {};
+      bot.appendChild(U.el("span", "map-layer-fmt", ds.lon.length.toLocaleString() + " pts" +
+        (sty.field ? " · " + (PSEUDO[sty.field] || sty.field) : "")));
+      const op = document.createElement("input");
+      op.type = "range"; op.min = 5; op.max = 100; op.value = Math.round((sty.opacity === undefined ? 0.85 : sty.opacity) * 100);
+      op.title = "Opacity";
+      const orig = SW.model.clone(ds.style || {});
+      op.addEventListener("input", function () { ds.style = Object.assign({}, orig, { opacity: op.value / 100 }); SW.mapWindow.request(); });
+      op.addEventListener("change", function () {
+        ds.style = orig;
+        setProps(ds.id, { style: Object.assign({}, orig, { opacity: op.value / 100 }) }, "Map points opacity");
+      });
+      bot.appendChild(op);
+      row.appendChild(bot);
+      box.appendChild(row);
+    }
+    const r = U.el("div", "map-layer-top");
+    const add = U.el("button", "primary mini", "Import points…");
+    add.title = "CSV / TXT (X, Y, Z columns), GeoJSON or point shapefile";
+    add.addEventListener("click", pick);
+    r.appendChild(add);
+    if (L.length) {
+      const pr = U.el("button", "mini", "Project…");
+      pr.addEventListener("click", () => projectDialog({}));
+      r.appendChild(pr);
+      const v3 = U.el("button", "mini", "3D view");
+      v3.addEventListener("click", () => SW.actions.open3D && SW.actions.open3D());
+      r.appendChild(v3);
+    }
+    box.appendChild(r);
+  }
+
+  /* -- diálogo de simbología ---------------------------------------------------
+   * Sirve para un conjunto del mapa (style) y para una capa proyectada en la
+   * sección (symb): mismas claves. */
+  function symbControls(body, cur, fieldOpts, onChange) {
+    const U = SW.ui, s = Object.assign({}, DEF_STYLE, cur || {});
+    const out = {};
+    const emit = () => onChange(read());
+    const fSel = U.select([{ value: "", label: "— single symbol —" }].concat(fieldOpts), s.field || "");
+    U.row(body, "Symbol by field", fSel, "Numeric field that sets the colour and/or size of each point");
+    const mSel = U.select([{ value: "both", label: "Colour and size" }, { value: "color", label: "Colour" },
+                           { value: "size", label: "Size" }], s.mode);
+    const mRow = U.row(body, "Field drives", mSel);
+    const rSel = U.select(RAMP_OPTS, s.ramp);
+    const rv = document.createElement("input"); rv.type = "checkbox"; rv.checked = !!s.reverse;
+    const rWrap = U.el("span"); rWrap.style.cssText = "display:inline-flex;gap:6px;align-items:center;";
+    rWrap.appendChild(rSel); const rl = U.el("label", null, "reverse"); rl.prepend(rv); rWrap.appendChild(rl);
+    const rRow = U.row(body, "Colour ramp", rWrap);
+    const vmin = U.numberInput(s.vmin === null ? "" : s.vmin, "any"), vmax = U.numberInput(s.vmax === null ? "" : s.vmax, "any");
+    vmin.placeholder = "auto"; vmax.placeholder = "auto"; vmin.style.width = vmax.style.width = "80px";
+    const vw = U.el("span"); vw.style.cssText = "display:inline-flex;gap:4px;align-items:center;";
+    vw.appendChild(vmin); vw.appendChild(document.createTextNode("–")); vw.appendChild(vmax);
+    const vRow = U.row(body, "Value range", vw, "Empty = the data's minimum / maximum");
+    const smin = U.numberInput(s.smin, 0.5, 0.5, 60), smax = U.numberInput(s.smax, 0.5, 0.5, 80);
+    smin.style.width = smax.style.width = "60px";
+    const sw = U.el("span"); sw.style.cssText = "display:inline-flex;gap:4px;align-items:center;";
+    sw.appendChild(smin); sw.appendChild(document.createTextNode("–")); sw.appendChild(smax);
+    const sRow = U.row(body, "Size range (px)", sw);
+    const col = document.createElement("input"); col.type = "color"; col.value = hex(s.color);
+    const cRow = U.row(body, "Colour", col);
+    const size = U.numberInput(s.size, 0.5, 0.5, 60); size.style.width = "60px";
+    const zRow = U.row(body, "Size (px)", size);
+    const op = U.numberInput(s.opacity, 0.05, 0.05, 1); op.style.width = "60px";
+    U.row(body, "Opacity", op);
+    const ol = document.createElement("input"); ol.type = "checkbox"; ol.checked = s.outline !== false;
+    U.row(body, "Outline", ol, "Thin dark outline around the larger symbols");
+    function sync() {
+      const f = !!fSel.value, m = mSel.value;
+      mRow.style.display = vRow.style.display = f ? "" : "none";
+      rRow.style.display = f && m !== "size" ? "" : "none";
+      sRow.style.display = f && m !== "color" ? "" : "none";
+      cRow.style.display = !f || m === "size" ? "" : "none";
+      zRow.style.display = !f || m === "color" ? "" : "none";
+    }
+    function read() {
+      const num = (e, d) => e.value.trim() === "" || !isFinite(+e.value) ? d : +e.value;
+      return { field: fSel.value, mode: mSel.value, ramp: rSel.value, reverse: rv.checked,
+               vmin: num(vmin, null), vmax: num(vmax, null), smin: Math.max(0.5, num(smin, 2)),
+               smax: Math.max(0.5, num(smax, 14)), color: SW.model.hexToRgb(col.value),
+               size: Math.max(0.5, num(size, 5)), opacity: Math.max(0.05, Math.min(1, num(op, 0.85))),
+               outline: ol.checked };
+    }
+    fSel.addEventListener("change", function () { vmin.value = ""; vmax.value = ""; });
+    for (const e of [fSel, mSel, rSel, rv, vmin, vmax, smin, smax, col, size, op, ol])
+      e.addEventListener("change", function () { sync(); emit(); });
+    sync();
+    out.read = read;
+    return out;
+  }
+  function fieldOptions(names, pseudo) {
+    return names.map(n => ({ value: n, label: n })).concat((pseudo || []).map(p => ({ value: p, label: PSEUDO[p] })));
+  }
+  function styleDialog(id) {
+    const ds = byId(id);
+    if (!ds) return;
+    try { window.focus(); } catch (e) { /* nada */ }
+    const U = SW.ui, before = SW.model.clone(ds.style || {});
+    let ctl, live = null;
+    U.modal({
+      title: "Symbology — " + ds.name,
+      build: function (body) {
+        ctl = symbControls(body, ds.style, fieldOptions(numFields(ds), ["@z", "@depth"]), function (s) {
+          live = s;
+          ds.style = Object.assign({}, ds.style, s);       // vista previa
+          SW.mapWindow.request();
+        });
+      },
+      onClose: function () {
+        const after = live ? Object.assign({}, before, live) : null;
+        ds.style = before;
+        if (after && JSON.stringify(after) !== JSON.stringify(before)) setProps(ds.id, { style: after }, "Map points symbology");
+        else SW.mapWindow.request();
+      },
+      buttons: [{ label: "Done", primary: true }],
+    });
+  }
+
+  /* -- proyección sobre la traza de una sección --------------------------------- */
+  function projector(dst, opts) {
+    const S = SW.shp, gt = dst.geo_trace;
+    const crs = S.parsePrj(gt.crs || "");
+    if (gt.crs_kind && crs.kind === "unknown") crs.kind = gt.crs_kind;
+    const fwd = S.fromLonLat(crs);
+    if (!fwd) throw new Error("the trace's coordinate system (" + S.crsLabel(crs) + ") can't be reprojected");
+    const oblique = opts.mode === "trend";
+    const P = S.makeProjector(Object.assign({}, gt, { proj_az: oblique ? opts.trend : null }), crs,
+                              { correct: gt.mercator_correction !== false });
+    return { fwd: fwd, P: P, oblique: oblique, tanP: oblique ? Math.tan(opts.plunge * Math.PI / 180) : 0 };
+  }
+  /* → {xy, idx, dist, n, noZ} de los puntos del conjunto dentro de la franja */
+  function projectSet(ds, dst, opts, J) {
+    J = J || projector(dst, opts);
+    const L = J.P.length, band = opts.band > 0 ? opts.band : Infinity;
+    const xy = [], idx = [], dist = [];
+    let noZ = 0;
+    for (let i = 0; i < ds.lon.length; i++) {
+      const q = J.fwd(ds.lon[i], ds.lat[i]), r = J.P.project(q[0], q[1]);
+      if (!isFinite(r[0]) || !isFinite(r[1]) || Math.abs(r[1]) > band || r[0] < 0 || r[0] > L) continue;
+      const z = ds.z[i];
+      if (z === null || !isFinite(z)) { noZ++; continue; }
+      xy.push(Math.round(r[0] * 10) / 10, Math.round((J.oblique ? z + r[1] * J.tanP : z) * 10) / 10);
+      idx.push(i); dist.push(Math.round(r[1] * 10) / 10);
+    }
+    return { xy: xy, idx: idx, dist: dist, n: idx.length, noZ: noZ };
+  }
+  function makeOverlay(ds, res, opts, prev) {
+    const fields = numFields(ds), attrs = {};
+    for (const f of fields) {
+      const src = ds.attrs[f] || [];
+      attrs[f] = res.idx.map(i => src[i] === undefined ? null : src[i]);
+    }
+    const sty = Object.assign({}, DEF_STYLE, ds.style || {});
+    const bandTxt = isFinite(opts.band) ? " ±" + (opts.band >= 1000 ? (opts.band / 1000).toFixed(opts.band % 1000 ? 1 : 0) + " km"
+                                                                    : Math.round(opts.band) + " m") : "";
+    return Object.assign({
+      id: SW.model.genId(), kind: "points", name: ds.name + bandTxt,
+      visible: true, opacity: sty.opacity, size: sty.size, color: sty.color.slice(),
+      use_classes: false, classes: [], runs: [[0, 0, res.n]],
+      symb: { field: sty.field, mode: sty.mode, ramp: sty.ramp, reverse: sty.reverse, vmin: sty.vmin,
+              vmax: sty.vmax, smin: sty.smin, smax: sty.smax, outline: sty.outline, legend: true },
+      density: { on: false, bw: null, cell: null, weight: "", wmode: "count", ramp: "hot", reverse: false,
+                 opacity: 0.8, contours: 0, points: true, legend: true },
+    }, prev ? { id: prev.id, name: prev.name, visible: prev.visible, opacity: prev.opacity, size: prev.size,
+                color: prev.color, symb: prev.symb, density: prev.density } : {}, {
+      xy: res.xy, n: res.n, fields: fields, attrs: attrs, dist: res.dist,
+      map_src: { id: ds.id, band: opts.band, mode: opts.mode, trend: opts.trend, plunge: opts.plunge },
+    });
+  }
+
+  function projectDialog(pre) {
+    pre = pre || {};
+    const U = SW.ui, M = SW.model;
+    const L = list();
+    const traced = M.sections().filter(x => x.geo_trace)
+      .sort((a, b) => (b.id === M.state.sec.id) - (a.id === M.state.sec.id));
+    if (!L.length) { SW.view.status("Project points: import a point layer to the map first (Points… → Import points)."); return; }
+    if (!traced.length) { SW.view.status("Project points: no section has a georeferenced trace — draw one on the Map (Draw trace)."); return; }
+    try { window.focus(); } catch (e) { /* nada */ }
+    let dsSel, dstSel, bandInp, modeSel, trendInp, plungeInp, info, trRow, plRow;
+    const read = function () {
+      return { band: Math.max(1, (+bandInp.value || 10) * 1000), mode: modeSel.value,
+               trend: ((+trendInp.value || 0) % 360 + 360) % 360,
+               plunge: Math.max(-89.9, Math.min(89.9, +plungeInp.value || 0)) };
+    };
+    const chosen = () => dsSel.value === "*" ? L.filter(d => d.visible !== false) : L.filter(d => d.id === dsSel.value);
+    const count = function () {
+      const dst = traced.find(x => x.id === dstSel.value);
+      if (!dst) return;
+      try {
+        const o = read(), J = projector(dst, o);
+        let n = 0, nz = 0;
+        for (const ds of chosen()) { const r = projectSet(ds, dst, o, J); n += r.n; nz += r.noZ; }
+        info.textContent = n.toLocaleString() + " point(s) fall within " + (o.band / 1000) + " km of \"" +
+          (dst.name || "section") + "\"'s trace (" + (J.P.length / 1000).toFixed(1) + " km long)" +
+          (nz ? "; " + nz + " more without Z are left out" : "") + ".";
+        info.style.color = "";
+      } catch (e) { info.textContent = String(e && e.message ? e.message : e); info.style.color = "var(--danger)"; }
+    };
+    U.modal({
+      title: "Project map points onto a section",
+      build: function (body) {
+        U.note(body, "Each point within the swath is moved onto the section's trace — square to it, or along " +
+          "a trend/plunge (plunge positive downwards; its elevation changes with the distance travelled) — and " +
+          "keeps its Z (depth). The result is a reference layer of the section (Imported data panel), with " +
+          "the points' attributes: there it can be symbolized by a field and interpolated by density.");
+        dsSel = U.select((L.length > 1 ? [{ value: "*", label: "All visible point layers" }] : [])
+          .concat(L.map(d => ({ value: d.id, label: d.name + " (" + d.lon.length.toLocaleString() + ")" }))),
+          pre.id || (L.length > 1 ? "*" : L[0].id));
+        U.row(body, "Points", dsSel);
+        dstSel = U.select(traced.map(x => ({ value: x.id, label: (x.name || "Untitled section") +
+          (x.id === M.state.sec.id ? " (active)" : "") })), traced[0].id);
+        U.row(body, "Target section", dstSel);
+        const dst0 = traced[0], L0 = dst0.geo_trace.length || 100000;
+        let defBand = Math.max(1, Math.min(50, Math.round(L0 / 1000 / 8)));
+        try { const v = +window.localStorage.getItem("structuralsketcher.mappoints.band"); if (v > 0) defBand = v; } catch (e) { /* nada */ }
+        bandInp = U.numberInput(defBand, "any", 0.01);
+        U.row(body, "Swath half-width (km)", bandInp,
+              "Maximum distance from the trace (measured along the trend in trend/plunge mode)");
+        modeSel = U.select([{ value: "ortho", label: "Orthogonal" }, { value: "trend", label: "Along trend / plunge" }], "ortho");
+        U.row(body, "Projection", modeSel);
+        trendInp = U.numberInput(0, "any", 0, 360);
+        trRow = U.row(body, "Trend (°)", trendInp, "Azimuth of the projection line, 0–360° from north");
+        plungeInp = U.numberInput(0, "any", -90, 90);
+        plRow = U.row(body, "Plunge (°)", plungeInp, "Inclination of the projection line below the horizontal");
+        info = U.note(body, "");
+        const sync = function () {
+          trRow.style.display = plRow.style.display = modeSel.value === "trend" ? "" : "none";
+          count();
+        };
+        for (const e of [dsSel, dstSel, modeSel]) e.addEventListener("change", sync);
+        for (const e of [bandInp, trendInp, plungeInp]) e.addEventListener("input", count);
+        sync();
+      },
+      buttons: [
+        { label: "Cancel" },
+        { label: "Project", primary: true, action: function () {
+            const o = read();
+            try { window.localStorage.setItem("structuralsketcher.mappoints.band", String(o.band / 1000)); } catch (e) { /* nada */ }
+            runProject(chosen(), dstSel.value, o);
+          } },
+      ],
+    });
+  }
+  function runProject(sets, dstId, o) {
+    const M = SW.model;
+    const dst = M.sections().find(x => x.id === dstId);
+    if (!dst) return;
+    let J;
+    try { J = projector(dst, o); }
+    catch (e) { SW.view.status("Project points: " + e.message); return; }
+    const ovs = [];
+    let nz = 0;
+    for (const ds of sets) {
+      const r = projectSet(ds, dst, o, J);
+      nz += r.noZ;
+      if (r.n) ovs.push(makeOverlay(ds, r, o));
+    }
+    if (!ovs.length) {
+      SW.view.status("Project points: none within " + (o.band / 1000) + " km of \"" + (dst.name || "section") +
+                     "\"'s trace" + (nz ? " with a Z" : "") + ". Try a wider swath.");
+      return;
+    }
+    if (M.state.sec.id !== dst.id) SW.sections.switchTo(dst.id);
+    SW.undo.push({ label: "Project " + ovs.length + " point layer(s)",
+                   redo: ovs.map(ov => ({ op: "add_overlay", overlay: ov })),
+                   undo: ovs.map(ov => ({ op: "remove_overlay", id: ov.id })).reverse() });
+    if (SW.panels.imports) SW.panels.imports.render();
+    if (SW.view.zoomToExtent) SW.view.zoomToExtent();
+    SW.view.requestDraw();
+    const tot = ovs.reduce((t, v) => t + v.n, 0);
+    SW.view.status("Projected " + tot.toLocaleString() + " point(s) onto \"" + (dst.name || "section") + "\" " +
+      (o.mode === "trend" ? "along " + o.trend + "/" + o.plunge : "orthogonally") + " within " + (o.band / 1000) +
+      " km" + (nz ? " (" + nz + " without Z left out)" : "") + ". Symbology and density: Imported data panel.");
+  }
+  /* vuelve a proyectar una capa de la sección (el conjunto pudo cambiar) */
+  function reproject(o) {
+    const src = o.map_src, ds = src && byId(src.id), sec = SW.model.state.sec;
+    if (!ds) { SW.view.status("Re-project: the map point layer of \"" + o.name + "\" no longer exists."); return; }
+    if (!sec.geo_trace) { SW.view.status("Re-project: this section has no trace."); return; }
+    let r;
+    try { r = projectSet(ds, sec, src); }
+    catch (e) { SW.view.status("Re-project: " + e.message); return; }
+    const nv = makeOverlay(ds, r, src, o);
+    const i = (sec.overlays || []).indexOf(o);
+    SW.undo.push({ label: "Re-project " + o.name,
+                   redo: [{ op: "remove_overlay", id: o.id }, { op: "restore_overlay", overlay: nv, index: i }],
+                   undo: [{ op: "remove_overlay", id: o.id }, { op: "restore_overlay", overlay: SW.model.clone(o), index: i }] });
+    if (SW.panels.imports) SW.panels.imports.render();
+    SW.view.requestDraw();
+    SW.view.status("Re-projected \"" + o.name + "\": " + r.n.toLocaleString() + " point(s).");
+  }
+
+  /* -- en la sección: puntos simbolizados y densidad ----------------------------- */
+  /* valores de un campo de una capa proyectada */
+  function ovValues(o, field) {
+    if (!field) return null;
+    if (field === "@z") return derived(o.xy, "z", function () { const v = []; for (let i = 1; i < o.xy.length; i += 2) v.push(o.xy[i]); return v; });
+    if (field === "@depth") return derived(o.xy, "d", function () { const v = []; for (let i = 1; i < o.xy.length; i += 2) v.push(-o.xy[i] / 1000); return v; });
+    if (field === "@dist") return o.dist || null;
+    return (o.attrs || {})[field] || null;
+  }
+  const isSmart = o => o && o.kind === "points" && (o.symb || o.density || o.attrs);
+  const ovGroups = new WeakMap();
+  function ovSym(o) {
+    const key = JSON.stringify(o.symb || {}) + "|" + JSON.stringify(o.color) + "|" + o.size + "|" + (o.xy || []).length;
+    let c = ovGroups.get(o);
+    if (c && c.key === key) return c;
+    const s = Object.assign({}, DEF_STYLE, o.symb || {}, { color: o.color || [40, 40, 50], size: o.size || 4 });
+    const sym = symbolizer(s, ovValues(o, s.field));
+    c = { key: key, sym: sym, g: groupBy((o.xy || []).length / 2, sym.bin), style: s };
+    ovGroups.set(o, c);
+    return c;
+  }
+
+  /* densidad: KDE gaussiano en (s, z) reales sobre una grilla; caché por capa */
+  const densCache = new WeakMap();
+  function autoBw(o) {
+    const xy = o.xy, n = xy.length / 2;
+    if (n < 2) return 1000;
+    const sd = function (off) {
+      let m = 0;
+      for (let i = off; i < xy.length; i += 2) m += xy[i];
+      m /= n;
+      let v = 0;
+      for (let i = off; i < xy.length; i += 2) v += (xy[i] - m) * (xy[i] - m);
+      return Math.sqrt(v / (n - 1));
+    };
+    const s = Math.min(sd(0), sd(1) || sd(0)) || sd(0) || 1000;
+    return Math.max(10, 1.06 * s * Math.pow(n, -0.2));
+  }
+  function gaussian(H, rows, cols, sigma) {
+    if (!(sigma > 0)) return H;
+    const rad = Math.max(1, Math.round(sigma * 3)), k = [];
+    let ks = 0;
+    for (let d = -rad; d <= rad; d++) { const w = Math.exp(-d * d / (2 * sigma * sigma)); k.push(w); ks += w; }
+    for (let i = 0; i < k.length; i++) k[i] /= ks;
+    const tmp = new Float64Array(rows * cols), out = new Float64Array(rows * cols);
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < cols; i++) {
+        let a = 0;
+        for (let d = -rad; d <= rad; d++) { const ii = i + d; if (ii >= 0 && ii < cols) a += H[j * cols + ii] * k[d + rad]; }
+        tmp[j * cols + i] = a;
+      }
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < cols; i++) {
+        let a = 0;
+        for (let d = -rad; d <= rad; d++) { const jj = j + d; if (jj >= 0 && jj < rows) a += tmp[jj * cols + i] * k[d + rad]; }
+        out[j * cols + i] = a;
+      }
+    return out;
+  }
+  function density(o) {
+    const D = o.density || {};
+    const key = JSON.stringify(D) + "|" + (o.xy || []).length + "|" + JSON.stringify((o.attrs || {})[D.weight] ? D.weight : "");
+    let c = densCache.get(o);
+    if (c && c.key === key) return c.res;
+    const xy = o.xy || [], n = xy.length / 2;
+    let res = null;
+    if (n >= 1) {
+      const bw = D.bw > 0 ? D.bw : autoBw(o);
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (let i = 0; i < xy.length; i += 2) {
+        if (xy[i] < x0) x0 = xy[i]; if (xy[i] > x1) x1 = xy[i];
+        if (xy[i + 1] < y0) y0 = xy[i + 1]; if (xy[i + 1] > y1) y1 = xy[i + 1];
+      }
+      x0 -= 3 * bw; x1 += 3 * bw; y0 -= 3 * bw; y1 += 3 * bw;
+      let cell = D.cell > 0 ? D.cell : bw / 3;
+      cell = Math.max(cell, (x1 - x0) / 700, (y1 - y0) / 700);
+      const cols = Math.max(2, Math.ceil((x1 - x0) / cell)), rows = Math.max(2, Math.ceil((y1 - y0) / cell));
+      x1 = x0 + cols * cell; y1 = y0 + rows * cell;
+      // pesos
+      const wv = D.weight ? ovValues(o, D.weight) : null;
+      let wmin = 0;
+      if (wv && D.wmode === "energy") wmin = range(wv)[0];
+      const H = new Float64Array(rows * cols);
+      let tot = 0;
+      for (let p = 0; p < n; p++) {
+        let w = 1;
+        if (wv) {
+          const v = wv[p];
+          if (v === null || !isFinite(v)) continue;
+          w = D.wmode === "energy" ? Math.pow(10, 1.5 * (v - wmin)) : Math.max(0, v);
+        }
+        const i = Math.min(cols - 1, Math.floor((xy[2 * p] - x0) / cell));
+        const j = Math.min(rows - 1, Math.floor((xy[2 * p + 1] - y0) / cell));   // fila 0 = abajo
+        H[j * cols + i] += w; tot += w;
+      }
+      const G = gaussian(H, rows, cols, bw / cell);
+      // a densidad por km² (cuentas) o relativa (pesos)
+      const k = wv ? 1 : 1e6 / (cell * cell);
+      let vmax = 0;
+      for (let i = 0; i < G.length; i++) { G[i] *= k; if (G[i] > vmax) vmax = G[i]; }
+      res = { cols, rows, ext: [x0, x1, y0, y1], G, vmax, bw, cell, weighted: !!wv, tot };
+    }
+    densCache.set(o, { key: key, res: res });
+    return res;
+  }
+  /* imagen de la densidad (fila 0 del canvas arriba = z máxima) */
+  function densityCanvas(o, res) {
+    const D = o.density || {};
+    const key = (D.ramp || "hot") + (D.reverse ? "r" : "") + "|" + (D.opacity === undefined ? 0.8 : D.opacity);
+    if (res.cv && res.cvKey === key) return res.cv;
+    const cv = document.createElement("canvas");
+    cv.width = res.cols; cv.height = res.rows;
+    const g = cv.getContext("2d"), img = g.createImageData(res.cols, res.rows);
+    const op = D.opacity === undefined ? 0.8 : D.opacity;
+    for (let j = 0; j < res.rows; j++)
+      for (let i = 0; i < res.cols; i++) {
+        const v = res.G[(res.rows - 1 - j) * res.cols + i] / (res.vmax || 1);
+        const q = 4 * (j * res.cols + i);
+        if (v <= 0.004) { img.data[q + 3] = 0; continue; }
+        const c = ramp(D.ramp || "hot", v, D.reverse);
+        img.data[q] = c[0]; img.data[q + 1] = c[1]; img.data[q + 2] = c[2];
+        img.data[q + 3] = Math.round(255 * op * Math.min(1, v * 4));
+      }
+    g.putImageData(img, 0, 0);
+    res.cv = cv; res.cvKey = key;
+    return cv;
+  }
+  /* isolíneas (marching squares, segmentos) a fracciones del máximo */
+  function isolines(res, nLev) {
+    if (res.iso && res.isoN === nLev) return res.iso;
+    const out = [];
+    const { cols, rows, G, ext } = res;
+    const cx = (ext[1] - ext[0]) / cols, cy = (ext[3] - ext[2]) / rows;
+    const X = i => ext[0] + (i + 0.5) * cx, Y = j => ext[2] + (j + 0.5) * cy;
+    for (let L = 1; L <= nLev; L++) {
+      const lev = res.vmax * L / (nLev + 1), segs = [];
+      for (let j = 0; j < rows - 1; j++)
+        for (let i = 0; i < cols - 1; i++) {
+          const a = G[j * cols + i], b = G[j * cols + i + 1], c = G[(j + 1) * cols + i + 1], d = G[(j + 1) * cols + i];
+          const code = (a > lev) | ((b > lev) << 1) | ((c > lev) << 2) | ((d > lev) << 3);
+          if (code === 0 || code === 15) continue;
+          const e = [];
+          const it = (p, q) => (lev - p) / ((q - p) || 1e-12);
+          // aristas: 0 abajo (a-b), 1 derecha (b-c), 2 arriba (d-c), 3 izquierda (a-d)
+          const pt = function (k) {
+            if (k === 0) return [X(i) + it(a, b) * cx, Y(j)];
+            if (k === 1) return [X(i + 1), Y(j) + it(b, c) * cy];
+            if (k === 2) return [X(i) + it(d, c) * cx, Y(j + 1)];
+            return [X(i), Y(j) + it(a, d) * cy];
+          };
+          const T = { 1: [0, 3], 2: [0, 1], 3: [1, 3], 4: [1, 2], 6: [0, 2], 7: [2, 3], 8: [2, 3], 9: [0, 2],
+                      11: [1, 2], 12: [1, 3], 13: [0, 1], 14: [0, 3], 5: [0, 1, 2, 3], 10: [0, 3, 1, 2] };
+          const t = T[code];
+          for (let k = 0; k < t.length; k += 2) e.push(pt(t[k]), pt(t[k + 1]));
+          for (let k = 0; k < e.length; k += 2) segs.push(e[k][0], e[k][1], e[k + 1][0], e[k + 1][1]);
+        }
+      out.push({ level: lev, segs: segs });
+    }
+    res.iso = out; res.isoN = nLev;
+    return out;
+  }
+
+  /* dibuja una capa "inteligente" en la sección (en lugar del dibujo plano) */
+  function drawOverlay(ctx, o, r) {
+    const V = SW.view, D = o.density || {};
+    if (D.on) {
+      const res = density(o);
+      if (res && res.vmax > 0) {
+        const cv = densityCanvas(o, res), e = res.ext;
+        const x = V.sx(e[0]), y = V.zy(e[3]), w = V.sx(e[1]) - x, h = V.zy(e[2]) - y;
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(cv, x, y, w, h);
+        if (D.contours > 0) {
+          const iso = isolines(res, Math.min(12, D.contours | 0));
+          ctx.lineWidth = 0.9; ctx.strokeStyle = "rgba(60,20,10,.75)";
+          ctx.beginPath();
+          for (const L of iso)
+            for (let k = 0; k < L.segs.length; k += 4) {
+              ctx.moveTo(V.sx(L.segs[k]), V.zy(L.segs[k + 1]));
+              ctx.lineTo(V.sx(L.segs[k + 2]), V.zy(L.segs[k + 3]));
+            }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if (D.points === false) return;
+    }
+    const xy = o.xy || [];
+    const C = ovSym(o), sym = C.sym, g = C.g;
+    const x0 = r.x - 20, x1 = r.x + r.w + 20, y0 = r.y - 20, y1 = r.y + r.h + 20;
+    ctx.save();
+    ctx.globalAlpha = o.opacity === undefined ? 1 : o.opacity;
+    for (let b = -1; b < NB; b++) {
+      const a = g.start[b + 1], e = g.start[b + 2];
+      if (e <= a) continue;
+      const rad = sym.size(b) / 2;
+      ctx.beginPath();
+      for (let k = a; k < e; k++) {
+        const i = g.order[k];
+        const X = V.sx(xy[2 * i]), Y = V.zy(xy[2 * i + 1]);
+        if (X < x0 || X > x1 || Y < y0 || Y > y1) continue;
+        if (rad <= 1.5) ctx.rect(X - rad, Y - rad, 2 * rad, 2 * rad);
+        else { ctx.moveTo(X + rad, Y); ctx.arc(X, Y, rad, 0, Math.PI * 2); }
+      }
+      ctx.fillStyle = rgb(sym.color(b)); ctx.fill();
+      if (C.style.outline !== false && rad > 2) { ctx.lineWidth = 0.6; ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+
+  /* -- leyendas (pantalla / PNG y SVG con la misma geometría) -------------------- */
+  function fieldLabel(f) { return PSEUDO[f] || f; }
+  function legendItems(sec) {
+    const out = [];
+    for (const o of sec.overlays || []) {
+      if (o.kind !== "points" || o.visible === false || !isSmart(o)) continue;
+      const D = o.density || {};
+      const sOn = (D.on ? D.points !== false : true) && o.symb && o.symb.field && o.symb.legend !== false;
+      if (sOn) {
+        const C = ovSym(o);
+        if (C.sym.on) out.push({ kind: "symb", o: o, sym: C.sym, title: o.name, field: fieldLabel(o.symb.field) });
+      }
+      if (D.on && D.legend !== false) {
+        const res = density(o);
+        if (res && res.vmax > 0)
+          out.push({ kind: "dens", o: o, res: res, title: o.name + " — density",
+                     field: res.weighted ? (D.wmode === "energy" ? "relative energy (10^1.5·" + fieldLabel(D.weight) + ")"
+                                                                  : "weighted by " + fieldLabel(D.weight))
+                                         : "points / km²  (bw " + fmtLen(res.bw) + ")" });
+      }
+    }
+    return out;
+  }
+  function fmtLen(m) { return m >= 1000 ? (m / 1000).toFixed(m >= 10000 ? 0 : 1) + " km" : Math.round(m) + " m"; }
+  /* primitivas: {t:"rect"|"grad"|"text"|"circle", …} en px de pantalla */
+  function legendPrims(sec, r, measure) {
+    const items = legendItems(sec);
+    if (!items.length) return [];
+    const P = [], W = 170, pad = 8;
+    let y = r.y + 8;
+    const x = r.x + r.w - W - 8;
+    for (const it of items) {
+      const prims = [];
+      let h = pad;
+      prims.push({ t: "text", x: x + pad, y: y + h + 9, s: it.title, b: true, fs: 10.5, maxW: W - 2 * pad });
+      h += 14;
+      prims.push({ t: "text", x: x + pad, y: y + h + 9, s: it.field, fs: 9.5, c: "#52606d", maxW: W - 2 * pad });
+      h += 18;
+      if (it.kind === "dens") {
+        const D = it.o.density;
+        const stops = [];
+        for (let k = 0; k <= 8; k++) stops.push(rgb(ramp(D.ramp || "hot", k / 8, D.reverse)));
+        prims.push({ t: "grad", x: x + pad, y: y + h, w: W - 2 * pad, h: 10, stops: stops });
+        h += 13;
+        prims.push({ t: "text", x: x + pad, y: y + h + 8, s: it.res.weighted ? "0" : "0", fs: 9 });
+        prims.push({ t: "text", x: x + W - pad, y: y + h + 8, s: it.res.weighted ? "max" : fmt(it.res.vmax), fs: 9, a: "end" });
+        h += 14;
+      } else {
+        const s = it.sym;
+        if (s.useC) {
+          const stops = [];
+          for (let k = 0; k <= 8; k++) stops.push(rgb(s.colorOf(s.vmin + (s.vmax - s.vmin) * k / 8)));
+          prims.push({ t: "grad", x: x + pad, y: y + h, w: W - 2 * pad, h: 10, stops: stops });
+          h += 13;
+          prims.push({ t: "text", x: x + pad, y: y + h + 8, s: fmt(s.vmin), fs: 9 });
+          prims.push({ t: "text", x: x + W - pad, y: y + h + 8, s: fmt(s.vmax), fs: 9, a: "end" });
+          h += 14;
+        }
+        if (s.useS) {
+          const vals = [s.vmin, (s.vmin + s.vmax) / 2, s.vmax];
+          const maxR = s.sizeOf(s.vmax) / 2;
+          let cx = x + pad;
+          const cy = y + h + Math.max(6, maxR) + 1;
+          for (const v of vals) {
+            const rr = s.sizeOf(v) / 2;
+            prims.push({ t: "circle", x: cx + rr, y: cy, r: rr, c: rgb(s.colorOf(v)) });
+            prims.push({ t: "text", x: cx + 2 * rr + 3, y: cy + 3, s: fmt(v), fs: 9 });
+            cx += 2 * rr + 6 + measure(fmt(v), 9) + 8;
+          }
+          h += 2 * Math.max(6, maxR) + 6;
+        }
+      }
+      h += pad - 4;
+      P.push({ t: "rect", x: x, y: y, w: W, h: h });
+      for (const q of prims) P.push(q);
+      y += h + 6;
+    }
+    return P.filter(Boolean);
+  }
+  function drawLegends(ctx, sec, r) {
+    const P = legendPrims(sec, r, (s, fs) => { ctx.font = fs + "px system-ui, sans-serif"; return ctx.measureText(s).width; });
+    if (!P.length) return;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+    for (const q of P) {
+      if (q.t === "rect") {
+        ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillRect(q.x, q.y, q.w, q.h);
+        ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 1; ctx.strokeRect(q.x + 0.5, q.y + 0.5, q.w - 1, q.h - 1);
+      } else if (q.t === "grad") {
+        const gr = ctx.createLinearGradient(q.x, 0, q.x + q.w, 0);
+        q.stops.forEach((c, k) => gr.addColorStop(k / (q.stops.length - 1), c));
+        ctx.fillStyle = gr; ctx.fillRect(q.x, q.y, q.w, q.h);
+        ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.strokeRect(q.x + 0.5, q.y + 0.5, q.w - 1, q.h - 1);
+      } else if (q.t === "circle") {
+        ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(0.5, q.r), 0, 2 * Math.PI);
+        ctx.fillStyle = q.c; ctx.fill(); ctx.lineWidth = 0.6; ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.stroke();
+      } else {
+        ctx.font = (q.b ? "bold " : "") + q.fs + "px system-ui, sans-serif";
+        ctx.fillStyle = q.c || "#1f2933"; ctx.textAlign = q.a === "end" ? "right" : "left";
+        let s = q.s;
+        if (q.maxW) while (s.length > 3 && ctx.measureText(s).width > q.maxW) s = s.slice(0, -2);
+        if (s !== q.s) s = s.slice(0, -1) + "…";
+        ctx.fillText(s, q.x, q.y);
+      }
+    }
+    ctx.restore();
+  }
+  let mcv = null;
+  function legendsSVG(sec, r) {
+    if (!mcv) mcv = document.createElement("canvas").getContext("2d");
+    const P = legendPrims(sec, r, (s, fs) => { mcv.font = fs + "px system-ui, sans-serif"; return mcv.measureText(s).width; });
+    if (!P.length) return "";
+    const f = v => (+v).toFixed(1);
+    const out = ['<g id="point-legends">'];
+    let gid = 0;
+    for (const q of P) {
+      if (q.t === "rect") out.push('<rect x="' + f(q.x) + '" y="' + f(q.y) + '" width="' + f(q.w) + '" height="' + f(q.h) +
+                                   '" fill="#fff" fill-opacity=".9" stroke="#000" stroke-opacity=".25"/>');
+      else if (q.t === "grad") {
+        const id = "ptlg" + (++gid) + "_" + Math.random().toString(36).slice(2, 7);
+        out.push('<defs><linearGradient id="' + id + '" x1="0" x2="1" y1="0" y2="0">' +
+          q.stops.map((c, k) => '<stop offset="' + (k / (q.stops.length - 1)).toFixed(3) + '" stop-color="' + c + '"/>').join("") +
+          "</linearGradient></defs>");
+        out.push('<rect x="' + f(q.x) + '" y="' + f(q.y) + '" width="' + f(q.w) + '" height="' + f(q.h) +
+                 '" fill="url(#' + id + ')" stroke="#000" stroke-opacity=".4"/>');
+      } else if (q.t === "circle") out.push('<circle cx="' + f(q.x) + '" cy="' + f(q.y) + '" r="' + f(Math.max(0.5, q.r)) +
+                                            '" fill="' + q.c + '" stroke="#000" stroke-opacity=".6" stroke-width=".6"/>');
+      else out.push('<text x="' + f(q.x) + '" y="' + f(q.y) + '" font-size="' + q.fs + '"' + (q.b ? ' font-weight="bold"' : "") +
+                    (q.a === "end" ? ' text-anchor="end"' : "") + ' fill="' + (q.c || "#1f2933") + '">' + esc(q.s) + "</text>");
+    }
+    out.push("</g>");
+    return out.join("\n");
+  }
+  /* una capa inteligente en SVG: densidad (imagen + isolíneas) y círculos por clase */
+  function overlaySVG(o, sx, zy, r) {
+    const out = [], D = o.density || {};
+    if (D.on) {
+      const res = density(o);
+      if (res && res.vmax > 0) {
+        const cv = densityCanvas(o, res), e = res.ext;
+        const x = sx(e[0]), y = zy(e[3]), w = sx(e[1]) - x, h = zy(e[2]) - y;
+        out.push('<image x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' +
+                 h.toFixed(1) + '" preserveAspectRatio="none" xlink:href="' + cv.toDataURL("image/png") + '"/>');
+        if (D.contours > 0) {
+          const d = [];
+          for (const L of isolines(res, Math.min(12, D.contours | 0)))
+            for (let k = 0; k < L.segs.length; k += 4)
+              d.push("M" + sx(L.segs[k]).toFixed(1) + " " + zy(L.segs[k + 1]).toFixed(1) + "L" +
+                     sx(L.segs[k + 2]).toFixed(1) + " " + zy(L.segs[k + 3]).toFixed(1));
+          if (d.length) out.push('<path d="' + d.join("") + '" fill="none" stroke="rgb(60,20,10)" stroke-opacity=".75" stroke-width=".9"/>');
+        }
+      }
+      if (D.points === false) return out.join("\n");
+    }
+    const xy = o.xy || [], C = ovSym(o), sym = C.sym, g = C.g;
+    out.push('<g opacity="' + (o.opacity === undefined ? 1 : o.opacity) + '"' +
+             (C.style.outline !== false ? ' stroke="#000" stroke-opacity=".6" stroke-width=".6"' : "") + ">");
+    for (let b = -1; b < NB; b++) {
+      const a = g.start[b + 1], e = g.start[b + 2];
+      if (e <= a) continue;
+      const rad = Math.max(0.25, sym.size(b) / 2), pts = [];
+      for (let k = a; k < e; k++) {
+        const i = g.order[k], X = sx(xy[2 * i]), Y = zy(xy[2 * i + 1]);
+        if (X < r.x || X > r.x + r.w || Y < r.y || Y > r.y + r.h) continue;
+        pts.push('<circle cx="' + X.toFixed(1) + '" cy="' + Y.toFixed(1) + '" r="' + rad.toFixed(2) + '"/>');
+      }
+      if (pts.length) out.push('<g fill="' + rgb(sym.color(b)) + '"' + (rad <= 2 ? ' stroke="none"' : "") + ">" + pts.join("") + "</g>");
+    }
+    out.push("</g>");
+    return out.join("\n");
+  }
+
+  /* -- controles en el panel Imported data -------------------------------------- */
+  function overlayControls(box, o, pushProps, rerender) {
+    const U = SW.ui;
+    const fields = (o.fields || []).filter(f => (o.attrs || {})[f]);
+    const fo = fieldOptions(fields, ["@z", "@depth", "@dist"]);
+    const sec1 = U.el("div");
+    sec1.style.cssText = "border-top:1px solid var(--grid);margin-top:4px;padding-top:4px;";
+    sec1.appendChild(U.el("div", "map-layers-head", "Symbology"));
+    const cur = Object.assign({}, o.symb || {}, { color: o.color, size: o.size, opacity: o.opacity });
+    let tmr = 0;
+    symbControls(sec1, cur, fo, function (s) {
+      clearTimeout(tmr);
+      tmr = setTimeout(function () {
+        const symb = Object.assign({}, o.symb || {}, { field: s.field, mode: s.mode, ramp: s.ramp, reverse: s.reverse,
+          vmin: s.vmin, vmax: s.vmax, smin: s.smin, smax: s.smax, outline: s.outline });
+        pushProps(o, { symb: symb, color: s.color, size: s.size, opacity: s.opacity }, "Projected points symbology");
+      }, 60);
+    });
+    const lg = document.createElement("input"); lg.type = "checkbox"; lg.checked = !o.symb || o.symb.legend !== false;
+    lg.addEventListener("change", () => pushProps(o, { symb: Object.assign({}, o.symb || {}, { legend: lg.checked }) }, "Legend"));
+    U.row(sec1, "Legend", lg, "Colour bar / size legend in the corner of the section (and in the exports)");
+    box.appendChild(sec1);
+
+    // densidad
+    const D = Object.assign({ on: false, bw: null, cell: null, weight: "", wmode: "count", ramp: "hot",
+                              reverse: false, opacity: 0.8, contours: 0, points: true, legend: true }, o.density || {});
+    const sec2 = U.el("div");
+    sec2.style.cssText = "border-top:1px solid var(--grid);margin-top:4px;padding-top:4px;";
+    sec2.appendChild(U.el("div", "map-layers-head", "Density (interpolated)"));
+    const on = document.createElement("input"); on.type = "checkbox"; on.checked = !!D.on;
+    U.row(sec2, "Point density", on, "Gaussian kernel density of the points' position on the section " +
+          "(in real metres, unaffected by the vertical exaggeration)");
+    const rows = U.el("div");
+    const bw = U.numberInput(D.bw > 0 ? D.bw : "", "any", 1); bw.placeholder = "auto (" + fmtLen(autoBw(o)) + ")";
+    bw.style.width = "110px";
+    U.row(rows, "Bandwidth (m)", bw, "Standard deviation of the Gaussian kernel; empty = Silverman's rule");
+    const cell = U.numberInput(D.cell > 0 ? D.cell : "", "any", 1); cell.placeholder = "auto (bw / 3)";
+    cell.style.width = "110px";
+    U.row(rows, "Cell (m)", cell, "Grid spacing of the interpolation; empty = a third of the bandwidth");
+    const wSel = U.select([{ value: "", label: "— none (count) —" }].concat(fo.filter(x => x.value !== "@dist")), D.weight || "");
+    U.row(rows, "Weight by", wSel, "Each point counts with the value of this field (e.g. magnitude, or its energy)");
+    const wm = U.select([{ value: "linear", label: "Value" }, { value: "energy", label: "Energy (10^1.5·M)" }],
+                        D.wmode === "energy" ? "energy" : "linear");
+    const wmRow = U.row(rows, "Weight as", wm, "Energy: 10^(1.5·value) — for a magnitude field, the released energy");
+    const rS = U.select(RAMP_OPTS, D.ramp || "hot");
+    U.row(rows, "Ramp", rS);
+    const op = U.numberInput(D.opacity, 0.05, 0.05, 1); op.style.width = "60px";
+    U.row(rows, "Opacity", op);
+    const ct = U.numberInput(D.contours || 0, 1, 0, 12); ct.style.width = "60px";
+    U.row(rows, "Isolines", ct, "Number of density contour lines (0 = none), evenly spaced up to the maximum");
+    const pts = document.createElement("input"); pts.type = "checkbox"; pts.checked = D.points !== false;
+    U.row(rows, "Show points", pts);
+    const dl = document.createElement("input"); dl.type = "checkbox"; dl.checked = D.legend !== false;
+    U.row(rows, "Legend", dl);
+    sec2.appendChild(rows);
+    const syncD = () => { rows.style.display = on.checked ? "" : "none"; wmRow.style.display = wSel.value ? "" : "none"; };
+    syncD();
+    const emitD = function () {
+      syncD();
+      const num = e => e.value.trim() === "" || !(+e.value > 0) ? null : +e.value;
+      pushProps(o, { density: { on: on.checked, bw: num(bw), cell: num(cell), weight: wSel.value, wmode: wm.value,
+                                ramp: rS.value, reverse: false, opacity: Math.max(0.05, Math.min(1, +op.value || 0.8)),
+                                contours: Math.max(0, Math.min(12, (+ct.value || 0) | 0)), points: pts.checked,
+                                legend: dl.checked } }, "Point density");
+    };
+    for (const e of [on, bw, cell, wSel, wm, rS, op, ct, pts, dl]) e.addEventListener("change", emitD);
+    box.appendChild(sec2);
+
+    if (o.map_src) {
+      const rp = U.el("button", "mini", "Re-project");
+      rp.title = "Project the map points again onto this section's trace (same swath and mode) — e.g. after moving the trace";
+      rp.addEventListener("click", function () { reproject(o); if (rerender) rerender(); });
+      const srcTxt = U.el("span", null, " swath ±" + fmtLen(o.map_src.band) +
+        (o.map_src.mode === "trend" ? ", along " + o.map_src.trend + "/" + o.map_src.plunge : ", orthogonal"));
+      srcTxt.style.cssText = "font-size:10px;color:var(--ink-3);";
+      const rr = U.el("div"); rr.style.cssText = "margin-top:4px;";
+      rr.appendChild(rp); rr.appendChild(srcTxt);
+      box.appendChild(rr);
+    }
+  }
+
+  if (SW.undo && SW.undo.onChange) SW.undo.onChange(function () {
+    if (st.sel && !byId(st.sel.id)) st.sel = null;
+    renderBox();
+    if (SW.view3d && SW.view3d.onDataChanged) SW.view3d.onDataChanged();
+  });
+
+  SW.actions.importMapPoints = pick;
+  SW.actions.projectMapPoints = projectDialog;
+  return { RAMPS, RAMP_OPTS, ramp, rgb, symbolizer, dsValues, range, numFields, PSEUDO, DEF_STYLE,
+           list, byId, importFiles, pick, isPointFile: f => POINT_EXT.test(f.name),
+           drawOnMap, hitMap, pointText, select, menuItems, buildMapUI, renderBox, hideBox,
+           projectDialog, reproject, isSmart, drawOverlay, drawLegends, legendsSVG, overlaySVG,
+           overlayControls, styleDialog, get shown() { return st.show; } };
+})();
+
+/* ==== js/panels/view3d.js ====
+ * Vista 3D del proyecto, como el plugin DEM 3D Viewer: el DEM del área (un
+ * DEM GeoTIFF cargado en el mapa donde lo cubre, si no las teselas
+ * Terrarium en línea) con una imagen encima (Esri World Imagery / Topo /
+ * Hillshade, o un relieve coloreado propio sin red), y dentro de esa caja:
+ *   - las capas de puntos del mapa en su posición 3D real (sismos bajo la
+ *     superficie), con la misma simbología que en el mapa;
+ *   - los contactos y fallas del mapa, apoyados en el DEM;
+ *   - cada sección con traza como una «cortina» vertical: su marco, sus
+ *     líneas (horizontes, fallas, topografía…) y sus imágenes (p. ej. una
+ *     sísmica) colocadas a lo largo de la traza, con sus inflexiones.
+ * Ejes con longitud, latitud y cota rotulados, exageración vertical,
+ * transparencia de la superficie, recortes en X / Y / Z, y PNG.
+ *
+ * El dibujo es three.js (r128), que se carga del CDN la primera vez que se
+ * abre la vista — como los mapas base, necesita red; el resto de la app no. */
+"use strict";
+window.SW = window.SW || {};
+SW.actions = SW.actions || {};
+
+SW.view3d = (function () {
+  // three.js r128 (la misma del DEM 3D Viewer); si un CDN no responde, el siguiente
+  const THREE_URLS = ["https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js",
+                      "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+                      "https://unpkg.com/three@0.128.0/build/three.min.js"];
+  const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+  const IMAGERY = [
+    { value: "imagery", label: "Esri World Imagery", path: "World_Imagery", max: 18 },
+    { value: "topo", label: "Esri World Topo", path: "World_Topo_Map", max: 18 },
+    { value: "hillshade", label: "Esri Hillshade", path: "Elevation/World_Hillshade", max: 16 },
+    { value: "relief", label: "Colour relief (offline)", path: null },
+    { value: "plain", label: "Plain grey", path: null },
+  ];
+  const KEY = "structuralsketcher.view3d.v1";
+  const D2R = Math.PI / 180;
+  let threeP = null;
+  function loadThree() {
+    if (window.THREE) return Promise.resolve(window.THREE);
+    if (!threeP) threeP = new Promise(function (ok, bad) {
+      const next = function (k) {
+        if (k >= THREE_URLS.length) {
+          threeP = null;
+          bad(new Error("couldn't load three.js from the CDN (the 3D view needs internet)"));
+          return;
+        }
+        const s = document.createElement("script");
+        s.src = THREE_URLS[k];
+        s.crossOrigin = "anonymous";
+        s.onload = () => window.THREE ? ok(window.THREE) : next(k + 1);
+        s.onerror = function () { if (s.parentNode) s.parentNode.removeChild(s); next(k + 1); };
+        document.head.appendChild(s);
+      };
+      next(0);
+    });
+    return threeP;
+  }
+
+  /* -- opciones (persisten en el navegador) ------------------------------------ */
+  const opt = Object.assign({ area: "data", res: 256, image: "imagery", exag: 2, opacity: 1, pscale: 1,
+                              terrain: true, grid: true, labels: true, points: true, lines: true,
+                              sections: true, images: true, curtains: true, traces: true, bg: "light",
+                              clip: [0, 100, 0, 100, 0, 100] }, (function () {
+    try { return JSON.parse(window.localStorage.getItem(KEY) || "{}") || {}; } catch (e) { return {}; }
+  })());
+  function saveOpt() { try { window.localStorage.setItem(KEY, JSON.stringify(opt)); } catch (e) { /* nada */ } }
+
+  let T = null;            // THREE
+  let root = null, host = null, card = null, statusEl = null, infoEl = null, tipEl = null;
+  let renderer = null, scene = null, camera = null, world = null, labelsG = null;
+  let terrainMat = null, raf = 0, building = false;
+  let A = null;            // área: {lonMin, lonMax, latMin, latMax, lon0, lat0, kx, ky, nx, ny, H, zMin, zMax, src}
+  const groups = {};       // terrain, points, lines, sections, images, curtains, traces, grid
+  const clipPlanes = [];
+  let pointObjs = [];      // [{obj, ds}]
+  const cam = { theta: -0.6, phi: 1.0, radius: 100, target: null };
+
+  /* -- coordenadas -------------------------------------------------------------- */
+  const X = lon => (lon - A.lon0) * A.kx;
+  const Zc = lat => -(lat - A.lat0) * A.ky;
+  const Y = m => m / 1000;                       // km; la exageración es world.scale.y
+  function demAt(lon, lat) {
+    const fx = (lon - A.lonMin) / (A.lonMax - A.lonMin) * (A.nx - 1);
+    const fy = (A.latMax - lat) / (A.latMax - A.latMin) * (A.ny - 1);
+    if (!(fx >= 0 && fy >= 0 && fx <= A.nx - 1 && fy <= A.ny - 1)) return null;
+    const i = Math.min(A.nx - 2, Math.floor(fx)), j = Math.min(A.ny - 2, Math.floor(fy)), tx = fx - i, ty = fy - j;
+    const H = A.H, n = A.nx;
+    return H[j * n + i] * (1 - tx) * (1 - ty) + H[j * n + i + 1] * tx * (1 - ty) +
+           H[(j + 1) * n + i] * (1 - tx) * ty + H[(j + 1) * n + i + 1] * tx * ty;
+  }
+  const toW = (lon, lat) => SW.mapWindow.toW(lon, lat);
+
+  /* -- área: lo que hay en el proyecto, o lo que se ve en el mapa --------------- */
+  function dataBounds() {
+    let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+    const addP = (lon, lat) => { if (!isFinite(lon) || !isFinite(lat)) return; a = Math.min(a, lon); c = Math.max(c, lon); b = Math.min(b, lat); d = Math.max(d, lat); };
+    for (const x of SW.model.sections()) {
+      const t = x.geo_trace && SW.mapWindow.traceInfo(x.geo_trace);
+      if (t && t.pts) for (const p of t.pts) addP(p[0], p[1]);
+    }
+    for (const ds of SW.mapPoints ? SW.mapPoints.list() : []) {
+      if (ds.visible === false || !ds.lon.length) continue;
+      const r1 = SW.mapPoints.range(ds.lon), r2 = SW.mapPoints.range(ds.lat);
+      addP(r1[0], r2[0]); addP(r1[1], r2[1]);
+    }
+    for (const l of SW.model.mapLines()) for (const p of l.coords) addP(p[0], p[1]);
+    return isFinite(a) ? [a, b, c, d] : null;
+  }
+  function chooseArea() {
+    let bb = opt.area === "view" ? SW.mapWindow.viewBounds() : dataBounds();
+    if (!bb) bb = SW.mapWindow.viewBounds();
+    if (!bb) return null;
+    let [w, s, e, n] = bb;
+    const lat0 = (s + n) / 2;
+    const kx = 111.32 * Math.cos(lat0 * D2R), ky = 110.574;
+    // margen del 8 % y un mínimo de 2 km por lado
+    let dx = (e - w) * kx, dy = (n - s) * ky;
+    const m = Math.max(dx, dy) * 0.08 + 0.5;
+    const ex = Math.max(m, (2 - dx) / 2) / kx, ey = Math.max(m, (2 - dy) / 2) / ky;
+    w -= ex; e += ex; s -= ey; n += ey;
+    dx = (e - w) * kx; dy = (n - s) * ky;
+    const res = Math.max(64, Math.min(512, +opt.res || 256));
+    const nx = Math.max(16, Math.round(dx >= dy ? res : res * dx / dy)) + 1;
+    const ny = Math.max(16, Math.round(dy >= dx ? res : res * dy / dx)) + 1;
+    return { lonMin: w, lonMax: e, latMin: s, latMax: n, lon0: (w + e) / 2, lat0: lat0, kx: kx, ky: ky,
+             nx: nx, ny: ny, Wkm: dx, Dkm: dy };
+  }
+
+  /* -- DEM: GeoTIFF del mapa, si no teselas Terrarium ---------------------------- */
+  function loadImg(url, ms) {
+    return new Promise(function (ok) {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      const to = setTimeout(function () { img.src = ""; ok(null); }, ms || 15000);
+      img.onload = function () { clearTimeout(to); ok(img); };
+      img.onerror = function () { clearTimeout(to); ok(null); };
+      img.src = url;
+    });
+  }
+  async function buildHeights(a) {
+    const n = a.nx * a.ny, H = new Float32Array(n), have = new Uint8Array(n);
+    const lonAt = i => a.lonMin + (a.lonMax - a.lonMin) * i / (a.nx - 1);
+    const latAt = j => a.latMax - (a.latMax - a.latMin) * j / (a.ny - 1);
+    const dems = SW.mapWindow.localDems ? SW.mapWindow.localDems() : [];
+    let nLocal = 0;
+    if (dems.length)
+      for (let j = 0; j < a.ny; j++)
+        for (let i = 0; i < a.nx; i++) {
+          for (const d of dems) {
+            const z = d.at(lonAt(i), latAt(j));
+            if (z !== null) { H[j * a.nx + i] = z; have[j * a.nx + i] = 1; nLocal++; break; }
+          }
+        }
+    const src = [];
+    if (nLocal) src.push("DEM raster on the map");
+    if (nLocal < n) {
+      // zoom: un píxel de tesela ≈ una celda de la grilla
+      const cellM = a.Wkm * 1000 / (a.nx - 1);
+      let z = Math.round(Math.log2(156543 * Math.cos(a.lat0 * D2R) / Math.max(5, cellM)));
+      z = Math.max(1, Math.min(14, z));
+      let w0, w1, nt;
+      for (;;) {
+        const N = Math.pow(2, z);
+        w0 = toW(a.lonMin, a.latMax); w1 = toW(a.lonMax, a.latMin);
+        nt = (Math.floor(w1[0] * N) - Math.floor(w0[0] * N) + 1) * (Math.floor(w1[1] * N) - Math.floor(w0[1] * N) + 1);
+        if (nt <= 64 || z <= 1) break;
+        z--;
+      }
+      const N = Math.pow(2, z);
+      const tiles = new Map(), jobs = [];
+      for (let ty = Math.floor(w0[1] * N); ty <= Math.floor(w1[1] * N); ty++)
+        for (let tx = Math.floor(w0[0] * N); tx <= Math.floor(w1[0] * N); tx++) {
+          const k = tx + "/" + ty;
+          jobs.push(loadImg(SW.contours.TERRARIUM.replace("{z}", z).replace("{x}", ((tx % N) + N) % N).replace("{y}", ty))
+            .then(function (img) {
+              if (!img) return;
+              try {
+                const c = document.createElement("canvas");
+                c.width = c.height = 256;
+                const g = c.getContext("2d", { willReadFrequently: true });
+                g.drawImage(img, 0, 0);
+                tiles.set(k, SW.contours.decodeTerrarium(g.getImageData(0, 0, 256, 256).data));
+              } catch (e) { /* sin CORS: no se puede leer */ }
+            }));
+        }
+      status("Reading the DEM (" + jobs.length + " Terrarium tiles, zoom " + z + ")…");
+      await Promise.all(jobs);
+      let got = 0;
+      const px = (tx, ty, x, y) => {
+        const t = tiles.get(tx + "/" + ty);
+        return t ? t[Math.max(0, Math.min(255, y)) * 256 + Math.max(0, Math.min(255, x))] : null;
+      };
+      for (let j = 0; j < a.ny; j++)
+        for (let i = 0; i < a.nx; i++) {
+          const k = j * a.nx + i;
+          if (have[k]) continue;
+          const w = toW(lonAt(i), latAt(j));
+          const fx = w[0] * N * 256 - 0.5, fy = w[1] * N * 256 - 0.5;
+          const x0 = Math.floor(fx), y0 = Math.floor(fy), u = fx - x0, v = fy - y0;
+          const s = (x, y) => px(Math.floor(x / 256), Math.floor(y / 256), ((x % 256) + 256) % 256, ((y % 256) + 256) % 256);
+          const q = [s(x0, y0), s(x0 + 1, y0), s(x0, y0 + 1), s(x0 + 1, y0 + 1)];
+          if (q.some(c => c === null || !(c > -12000))) {
+            const c = q.find(c => c !== null && c > -12000);
+            if (c === undefined) continue;
+            H[k] = c;
+          } else H[k] = q[0] * (1 - u) * (1 - v) + q[1] * u * (1 - v) + q[2] * (1 - u) * v + q[3] * u * v;
+          have[k] = 1; got++;
+        }
+      if (got) src.push("Terrarium DEM (AWS Open Data), zoom " + z);
+    }
+    let zMin = Infinity, zMax = -Infinity, nh = 0;
+    for (let k = 0; k < n; k++) if (have[k]) { nh++; zMin = Math.min(zMin, H[k]); zMax = Math.max(zMax, H[k]); }
+    if (!nh) { zMin = 0; zMax = 0; }
+    for (let k = 0; k < n; k++) if (!have[k]) H[k] = nh ? zMin : 0;
+    a.H = H; a.demMin = zMin; a.demMax = zMax;
+    a.demSrc = src.length ? src.join(" + ") : "no DEM (flat at sea level — offline, or no coverage)";
+  }
+
+  /* -- textura: teselas Esri en Mercator, o relieve coloreado ------------------ */
+  async function buildTexture(a) {
+    const im = IMAGERY.find(x => x.value === opt.image) || IMAGERY[0];
+    if (im.path) {
+      const w0 = toW(a.lonMin, a.latMax), w1 = toW(a.lonMax, a.latMin);
+      let z = Math.floor(Math.log2(2048 / (256 * Math.max(1e-9, w1[0] - w0[0]))));
+      z = Math.max(1, Math.min(im.max, z));
+      let N, tx0, tx1, ty0, ty1;
+      for (;;) {
+        N = Math.pow(2, z);
+        tx0 = Math.floor(w0[0] * N); tx1 = Math.floor(w1[0] * N); ty0 = Math.floor(w0[1] * N); ty1 = Math.floor(w1[1] * N);
+        if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) <= 120 || z <= 1) break;
+        z--;
+      }
+      const cw = Math.round((w1[0] - w0[0]) * N * 256), ch = Math.round((w1[1] - w0[1]) * N * 256);
+      const c = document.createElement("canvas");
+      c.width = Math.max(2, Math.min(4096, cw)); c.height = Math.max(2, Math.min(4096, ch));
+      const g = c.getContext("2d");
+      g.fillStyle = "#cfd6dc"; g.fillRect(0, 0, c.width, c.height);
+      const sx = c.width / ((w1[0] - w0[0]) * N), sy = c.height / ((w1[1] - w0[1]) * N);
+      const jobs = [];
+      let ok = 0;
+      status("Reading the image (" + ((tx1 - tx0 + 1) * (ty1 - ty0 + 1)) + " " + im.label + " tiles, zoom " + z + ")…");
+      for (let ty = ty0; ty <= ty1; ty++)
+        for (let tx = tx0; tx <= tx1; tx++)
+          jobs.push(loadImg(ESRI + im.path + "/MapServer/tile/" + z + "/" + ty + "/" + (((tx % N) + N) % N)).then(function (img) {
+            if (!img) return;
+            ok++;
+            g.drawImage(img, (tx - w0[0] * N) * sx, (ty - w0[1] * N) * sy, sx + 0.5, sy + 0.5);
+          }));
+      await Promise.all(jobs);
+      if (ok) {
+        try { g.getImageData(0, 0, 1, 1); a.tex = { canvas: c, merc: true, w0: w0, w1: w1, label: "Tiles © Esri — " + im.label }; return; }
+        catch (e) { /* lienzo contaminado: sin CORS */ }
+      }
+    }
+    // relieve coloreado + sombreado, en la grilla del DEM (lon/lat lineal)
+    const c = document.createElement("canvas");
+    const nx = a.nx, ny = a.ny;
+    c.width = nx; c.height = ny;
+    const g = c.getContext("2d"), img = g.createImageData(nx, ny), H = a.H;
+    const span = Math.max(1, a.demMax - a.demMin);
+    const cx = a.Wkm * 1000 / (nx - 1), cy = a.Dkm * 1000 / (ny - 1);
+    const HYPSO = [[0, [74, 128, 82]], [0.15, [134, 168, 98]], [0.35, [214, 200, 140]], [0.6, [176, 132, 92]],
+                   [0.85, [150, 140, 130]], [1, [250, 250, 250]]];
+    const hyp = function (t) {
+      for (let k = 1; k < HYPSO.length; k++)
+        if (t <= HYPSO[k][0]) {
+          const a0 = HYPSO[k - 1], b0 = HYPSO[k], u = (t - a0[0]) / (b0[0] - a0[0]);
+          return [0, 1, 2].map(m => a0[1][m] + (b0[1][m] - a0[1][m]) * u);
+        }
+      return HYPSO[HYPSO.length - 1][1];
+    };
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++) {
+        const k = j * nx + i, h = H[k];
+        const dzx = (H[j * nx + Math.min(nx - 1, i + 1)] - H[j * nx + Math.max(0, i - 1)]) / (2 * cx);
+        const dzy = (H[Math.max(0, j - 1) * nx + i] - H[Math.min(ny - 1, j + 1) * nx + i]) / (2 * cy);
+        // sol del NW a 45°
+        const nrm = Math.sqrt(dzx * dzx + dzy * dzy + 1);
+        const sh = Math.max(0, (-dzx * -0.5 + -dzy * 0.5 + 0.7071) / nrm);
+        const base = opt.image === "plain" ? [205, 205, 205] : (h < 0 ? [120, 160, 200] : hyp((h - Math.max(0, a.demMin)) / span));
+        const f = 0.45 + 0.75 * sh;
+        img.data[4 * k] = Math.min(255, base[0] * f); img.data[4 * k + 1] = Math.min(255, base[1] * f);
+        img.data[4 * k + 2] = Math.min(255, base[2] * f); img.data[4 * k + 3] = 255;
+      }
+    g.putImageData(img, 0, 0);
+    a.tex = { canvas: c, merc: false, label: opt.image === "plain" ? "" : "Colour relief from the DEM" +
+              (IMAGERY.find(x => x.value === opt.image).path ? " (the basemap tiles couldn't be read)" : "") };
+  }
+
+  /* -- escena ----------------------------------------------------------------- */
+  function clearGroup(name) {
+    const g = groups[name];
+    if (!g) return;
+    world.remove(g); if (labelsG) labelsG.remove(g);
+    g.traverse(function (o) {
+      if (o.geometry) o.geometry.dispose();
+      const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      for (const m of ms) { if (m.map && !o.userData.keepTex) m.map.dispose(); m.dispose(); }
+    });
+    delete groups[name];
+  }
+  function newGroup(name, parent) {
+    clearGroup(name);
+    const g = new T.Group();
+    g.name = name;
+    (parent || world).add(g);
+    groups[name] = g;
+    return g;
+  }
+  function lineMat(color, opacity) {
+    const m = new T.LineBasicMaterial({ color: new T.Color(color), transparent: opacity < 1, opacity: opacity === undefined ? 1 : opacity });
+    m.clippingPlanes = clipPlanes;
+    return m;
+  }
+
+  function buildTerrain() {
+    const g = newGroup("terrain");
+    const nx = A.nx, ny = A.ny;
+    const pos = new Float32Array(nx * ny * 3), uv = new Float32Array(nx * ny * 2);
+    const tex = A.tex;
+    const mercY = lat => toW(0, lat)[1];
+    for (let j = 0; j < ny; j++) {
+      const lat = A.latMax - (A.latMax - A.latMin) * j / (ny - 1);
+      const vM = tex.merc ? 1 - (mercY(lat) - tex.w0[1]) / (tex.w1[1] - tex.w0[1]) : 1 - j / (ny - 1);
+      for (let i = 0; i < nx; i++) {
+        const lon = A.lonMin + (A.lonMax - A.lonMin) * i / (nx - 1);
+        const k = j * nx + i;
+        pos[3 * k] = X(lon); pos[3 * k + 1] = Y(A.H[k]); pos[3 * k + 2] = Zc(lat);
+        uv[2 * k] = tex.merc ? (toW(lon, 0)[0] - tex.w0[0]) / (tex.w1[0] - tex.w0[0]) : i / (nx - 1);
+        uv[2 * k + 1] = vM;
+      }
+    }
+    const idx = new (nx * ny > 65535 ? Uint32Array : Uint16Array)((nx - 1) * (ny - 1) * 6);
+    let q = 0;
+    for (let j = 0; j < ny - 1; j++)
+      for (let i = 0; i < nx - 1; i++) {
+        const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+        idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d;
+      }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+    geo.setAttribute("uv", new T.BufferAttribute(uv, 2));
+    geo.setIndex(new T.BufferAttribute(idx, 1));
+    geo.computeVertexNormals();
+    const texture = new T.CanvasTexture(tex.canvas);
+    texture.anisotropy = 8;
+    texture.wrapS = texture.wrapT = T.ClampToEdgeWrapping;
+    terrainMat = new T.MeshLambertMaterial({ map: texture, side: T.DoubleSide });
+    terrainMat.clippingPlanes = clipPlanes;
+    terrainMat.clipShadows = true;
+    g.add(new T.Mesh(geo, terrainMat));
+    applyOpacity();
+  }
+
+  /* puntos: shader con tamaño y color por punto (en px de pantalla) */
+  const VS = "attribute float psize; attribute vec3 pcolor; varying vec3 vColor; uniform float scale;\n" +
+    "#include <clipping_planes_pars_vertex>\n" +
+    "void main() { vColor = pcolor; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);\n" +
+    "  gl_PointSize = psize * scale; gl_Position = projectionMatrix * mvPosition;\n" +
+    "#include <clipping_planes_vertex>\n}";
+  const FS = "varying vec3 vColor; uniform float opacity; uniform float outline;\n" +
+    "#include <clipping_planes_pars_fragment>\n" +
+    "void main() {\n#include <clipping_planes_fragment>\n" +
+    "  vec2 c = gl_PointCoord - 0.5; float d = length(c); if (d > 0.5) discard;\n" +
+    "  float e = outline * smoothstep(0.36, 0.48, d);\n" +
+    "  gl_FragColor = vec4(mix(vColor, vec3(0.0), e * 0.75), opacity); }";
+  function buildPoints() {
+    const g = newGroup("points");
+    pointObjs = [];
+    if (!SW.mapPoints) return;
+    const dpr = window.devicePixelRatio || 1;
+    for (const ds of SW.mapPoints.list()) {
+      if (ds.visible === false) continue;
+      const sty = Object.assign({}, SW.mapPoints.DEF_STYLE, ds.style || {});
+      const sym = SW.mapPoints.symbolizer(sty, SW.mapPoints.dsValues(ds, sty.field));
+      const pos = [], col = [], siz = [], ids = [];
+      for (let i = 0; i < ds.lon.length; i++) {
+        let z = ds.z[i];
+        if (z === null || !isFinite(z)) { z = demAt(ds.lon[i], ds.lat[i]); if (z === null) continue; }
+        if (ds.lon[i] < A.lonMin || ds.lon[i] > A.lonMax || ds.lat[i] < A.latMin || ds.lat[i] > A.latMax) continue;
+        pos.push(X(ds.lon[i]), Y(z), Zc(ds.lat[i]));
+        const b = sym.bin(i), c = sym.color(b);
+        col.push(c[0] / 255, c[1] / 255, c[2] / 255);
+        siz.push(sym.size(b) * dpr);
+        ids.push(i);
+      }
+      if (!ids.length) continue;
+      const geo = new T.BufferGeometry();
+      geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+      geo.setAttribute("pcolor", new T.Float32BufferAttribute(col, 3));
+      geo.setAttribute("psize", new T.Float32BufferAttribute(siz, 1));
+      const mat = new T.ShaderMaterial({
+        uniforms: { scale: { value: opt.pscale }, opacity: { value: Math.max(0.05, Math.min(1, sty.opacity)) },
+                    outline: { value: sty.outline === false ? 0 : 1 } },
+        vertexShader: VS, fragmentShader: FS, transparent: sty.opacity < 1, clipping: true,
+      });
+      mat.clippingPlanes = clipPlanes;
+      const obj = new T.Points(geo, mat);
+      obj.userData = { ds: ds.id, ids: ids };
+      g.add(obj);
+      pointObjs.push(obj);
+    }
+  }
+
+  /* contactos / fallas del mapa, sobre el DEM */
+  function buildMapLines() {
+    const g = newGroup("lines");
+    const lift = Math.max(5, (A.demMax - A.demMin) * 0.004);
+    const step = Math.max(A.Wkm, A.Dkm) / Math.max(A.nx, A.ny) / 2;
+    for (const l of SW.model.mapLines()) {
+      if (l.visible === false) continue;
+      const pts = [];
+      for (let i = 0; i < l.coords.length; i++) {
+        const a = l.coords[i], b = l.coords[i + 1];
+        const add = (lon, lat) => { const h = demAt(lon, lat); if (h !== null) pts.push(new T.Vector3(X(lon), Y(h + lift), Zc(lat))); };
+        add(a[0], a[1]);
+        if (!b) break;
+        const dk = Math.hypot((b[0] - a[0]) * A.kx, (b[1] - a[1]) * A.ky), k = Math.min(400, Math.ceil(dk / step));
+        for (let s = 1; s < k; s++) add(a[0] + (b[0] - a[0]) * s / k, a[1] + (b[1] - a[1]) * s / k);
+      }
+      if (pts.length < 2) continue;
+      const col = l.color ? "rgb(" + l.color.join(",") + ")" : (l.kind === "fault" ? SW.settings.sym("faultColor") : SW.settings.sym("horizonColor"));
+      g.add(new T.Line(new T.BufferGeometry().setFromPoints(pts), lineMat(col || "#10b981")));
+    }
+  }
+
+  /* secciones: cortina, líneas, imágenes y traza */
+  const SECTION_COLORS = ["#ff3b30", "#2563eb", "#16a34a", "#a855f7", "#f59e0b", "#0891b2", "#db2777", "#65a30d"];
+  function sectionGeo(sec) {
+    const info = sec.geo_trace && SW.mapWindow.traceInfo(sec.geo_trace);
+    if (!info || !info.loc || !info.inv) return null;
+    const L = info.loc.length;
+    const ll = s => { const q = info.loc.at(Math.max(0, Math.min(L, s))); return info.inv(q[0], q[1]); };
+    const bends = (info.loc.bends || []).slice().sort((a, b) => a - b);
+    /* s en [a, b] con las inflexiones intermedias */
+    const span = (a, b) => { const out = [a]; for (const k of bends) if (k > Math.min(a, b) && k < Math.max(a, b)) out.push(k); out.push(b); if (a > b) out.sort((x, y) => y - x); return out; };
+    return { info, L, ll, span };
+  }
+  function stripMesh(G, s0, s1, zBot, zTop, mat) {
+    const ss = G.span(Math.min(s0, s1), Math.max(s0, s1));
+    const pos = [], uv = [], idx = [];
+    ss.forEach(function (s, k) {
+      const p = G.ll(s), x = X(p[0]), z = Zc(p[1]), u = (s - s0) / ((s1 - s0) || 1);
+      pos.push(x, Y(zBot), z, x, Y(zTop), z);
+      uv.push(u, 0, u, 1);
+      if (k) { const a = 2 * (k - 1); idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    });
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    return new T.Mesh(geo, mat);
+  }
+  const texCache = new Map();   // data_url → THREE.Texture
+  function buildSections() {
+    const gS = newGroup("sections"), gI = newGroup("images"), gC = newGroup("curtains"), gT = newGroup("traces");
+    const lift = Math.max(5, (A.demMax - A.demMin) * 0.004);
+    SW.model.sections().forEach(function (sec, si) {
+      const G = sectionGeo(sec);
+      if (!G) return;
+      const color = SECTION_COLORS[si % SECTION_COLORS.length];
+      // cortina: el marco nominal de la sección
+      const zTop = isFinite(sec.z_max) ? sec.z_max : 0, zBot = isFinite(sec.z_min) ? sec.z_min : -10000;
+      const cm = new T.MeshBasicMaterial({ color: new T.Color(color), transparent: true, opacity: 0.1,
+                                           side: T.DoubleSide, depthWrite: false });
+      cm.clippingPlanes = clipPlanes;
+      gC.add(stripMesh(G, 0, G.L, zBot, zTop, cm));
+      const fr = [];
+      for (const s of G.span(0, G.L)) { const p = G.ll(s); fr.push(new T.Vector3(X(p[0]), Y(zBot), Zc(p[1]))); }
+      const p0 = G.ll(0), p1 = G.ll(G.L);
+      fr.push(new T.Vector3(X(p1[0]), Y(zTop), Zc(p1[1])));
+      for (const s of G.span(G.L, 0)) { const p = G.ll(s); fr.push(new T.Vector3(X(p[0]), Y(zTop), Zc(p[1]))); }
+      fr.push(new T.Vector3(X(p0[0]), Y(zBot), Zc(p0[1])));
+      gC.add(new T.Line(new T.BufferGeometry().setFromPoints(fr), lineMat(color, 0.6)));
+      // traza sobre el DEM
+      const tr = [];
+      const step = Math.max(A.Wkm, A.Dkm) * 1000 / Math.max(A.nx, A.ny) / 2;
+      const ss = G.span(0, G.L), dense = [];
+      for (let k = 0; k < ss.length; k++) {
+        dense.push(ss[k]);
+        if (k < ss.length - 1) { const m = Math.min(500, Math.ceil((ss[k + 1] - ss[k]) / step)); for (let q = 1; q < m; q++) dense.push(ss[k] + (ss[k + 1] - ss[k]) * q / m); }
+      }
+      for (const s of dense) { const p = G.ll(s), h = demAt(p[0], p[1]); if (h !== null) tr.push(new T.Vector3(X(p[0]), Y(h + lift), Zc(p[1]))); }
+      if (tr.length >= 2) gT.add(new T.Line(new T.BufferGeometry().setFromPoints(tr), lineMat(color)));
+      // líneas de la sección
+      for (const line of sec.lines || []) {
+        if (line.visible === false || (line.vertices || []).length < 2) continue;
+        const pts = [];
+        const v = line.vertices;
+        for (let i = 0; i < v.length; i++) {
+          const push = (s, z) => { const p = G.ll(s); pts.push(new T.Vector3(X(p[0]), Y(z), Zc(p[1]))); };
+          push(v[i][0], v[i][1]);
+          if (i < v.length - 1) {
+            const a = v[i], b = v[i + 1];
+            for (const k of G.span(a[0], b[0]).slice(1, -1)) push(k, a[1] + (b[1] - a[1]) * (k - a[0]) / ((b[0] - a[0]) || 1));
+          }
+        }
+        let col = "#333";
+        try { col = SW.render.lineColor(line); } catch (e) { /* color por defecto */ }
+        gS.add(new T.Line(new T.BufferGeometry().setFromPoints(pts), lineMat(col)));
+      }
+      // imágenes de la sección (sísmica, figura escaneada…)
+      for (const im of sec.images || []) {
+        if (im.visible === false || !im.data_url || !(im.s_right > im.s_left)) continue;
+        let tex = texCache.get(im.data_url);
+        if (!tex) {
+          tex = new T.TextureLoader().load(im.data_url, () => request());
+          tex.anisotropy = 4;
+          texCache.set(im.data_url, tex);
+        }
+        const m = new T.MeshBasicMaterial({ map: tex, side: T.DoubleSide, transparent: true,
+                                            opacity: im.opacity === undefined ? 1 : im.opacity });
+        m.clippingPlanes = clipPlanes;
+        // la textura se comparte entre aperturas: que clearGroup no la libere
+        const mesh = stripMesh(G, im.s_left, im.s_right, im.z_bottom, im.z_top, m);
+        mesh.userData.keepTex = true;
+        gI.add(mesh);
+      }
+      // rótulos de los extremos y nombre
+      const top = (p) => { const h = demAt(p[0], p[1]); return Math.max(h === null ? 0 : h, zTop); };
+      addLabel(sec.label_left || "A", [X(p0[0]), Y(top(p0)), Zc(p0[1])], color, 1.1, "sec");
+      addLabel(sec.label_right || "B", [X(p1[0]), Y(top(p1)), Zc(p1[1])], color, 1.1, "sec");
+      const pm = G.ll(G.L / 2);
+      addLabel(sec.name || "Section", [X(pm[0]), Y(top(pm)), Zc(pm[1])], color, 0.85, "sec");
+    });
+  }
+
+  /* -- rótulos (sprites, fuera del grupo escalado: se reubican con la exageración) */
+  let labelSpecs = [];
+  function makeSprite(text, color, size) {
+    const c = document.createElement("canvas"), g = c.getContext("2d");
+    const font = "bold 44px system-ui, 'Segoe UI', sans-serif";
+    g.font = font;
+    const w = Math.ceil(g.measureText(text).width) + 16;
+    c.width = w; c.height = 60;
+    const x = c.getContext("2d");
+    x.font = font; x.textAlign = "center"; x.textBaseline = "middle";
+    x.lineWidth = 8; x.strokeStyle = opt.bg === "dark" ? "rgba(0,0,0,.85)" : "rgba(255,255,255,.9)";
+    x.strokeText(text, w / 2, 32);
+    x.fillStyle = color || "#1a1a1a"; x.fillText(text, w / 2, 32);
+    const tex = new T.CanvasTexture(c);
+    tex.minFilter = T.LinearFilter;
+    const spr = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    spr.scale.set(size * c.width / c.height, size, 1);
+    spr.renderOrder = 10;
+    return spr;
+  }
+  function addLabel(text, pos, color, rel, kind) { labelSpecs.push({ text, pos, color, rel: rel || 1, kind: kind || "axis" }); }
+  function buildLabels() {
+    if (labelsG) { scene.remove(labelsG); labelsG.traverse(o => { if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
+    labelsG = new T.Group();
+    scene.add(labelsG);
+    const base = Math.max(A.Wkm, A.Dkm) * 0.022;
+    for (const L of labelSpecs) {
+      if (L.kind === "axis" && !(opt.grid && opt.labels)) continue;
+      if (L.kind === "sec" && !(opt.sections && opt.labels)) continue;
+      const s = makeSprite(L.text, L.color, base * L.rel);
+      s.position.set(L.pos[0], L.pos[1] * opt.exag, L.pos[2]);
+      labelsG.add(s);
+    }
+  }
+
+  /* -- caja con ejes ---------------------------------------------------------------- */
+  function nice(range, target) {
+    const raw = range / target, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    for (const m of [1, 2, 2.5, 5, 10]) if (raw / mag <= m) return m * mag;
+    return 10 * mag;
+  }
+  function ticks(a, b, n) {
+    const st = nice(b - a, n), out = [];
+    for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) out.push(+v.toFixed(10));
+    return { v: out, step: st };
+  }
+  const dec = st => Math.max(0, Math.min(6, -Math.floor(Math.log10(st) + 1e-9)));
+  const fLon = (v, d) => Math.abs(v).toFixed(d) + "°" + (v < 0 ? "W" : v > 0 ? "E" : "");
+  const fLat = (v, d) => Math.abs(v).toFixed(d) + "°" + (v < 0 ? "S" : v > 0 ? "N" : "");
+  const fEl = v => Math.abs(v) >= 10000 ? (v / 1000).toFixed(0) + " km" : Math.round(v) + " m";
+  function buildBox() {
+    const g = newGroup("grid");
+    const x0 = X(A.lonMin), x1 = X(A.lonMax), z0 = Zc(A.latMax), z1 = Zc(A.latMin);
+    const yb = Y(A.zMin), yt = Y(A.zMax);
+    const seg = [], grid = [];
+    const S = (a, b) => { seg.push(new T.Vector3(...a), new T.Vector3(...b)); };
+    const Gs = (a, b) => { grid.push(new T.Vector3(...a), new T.Vector3(...b)); };
+    const C = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+    for (let i = 0; i < 4; i++) {
+      const a = C[i], b = C[(i + 1) % 4];
+      S([a[0], yb, a[1]], [b[0], yb, b[1]]); S([a[0], yt, a[1]], [b[0], yt, b[1]]); S([a[0], yb, a[1]], [a[0], yt, a[1]]);
+    }
+    const lonT = ticks(A.lonMin, A.lonMax, 5), latT = ticks(A.latMin, A.latMax, 5), elT = ticks(A.zMin, A.zMax, 5);
+    const ax = "#1f2933", tc = opt.bg === "dark" ? "#e5e7eb" : ax, hc = opt.bg === "dark" ? "#93c5fd" : "#00509e";
+    const off = Math.max(A.Wkm, A.Dkm) * 0.05;
+    for (const v of lonT.v) {
+      const x = X(v);
+      Gs([x, yb, z0], [x, yb, z1]); Gs([x, yb, z0], [x, yt, z0]);
+      addLabel(fLon(v, dec(lonT.step)), [x, yb, z1 + off], tc, 0.8);
+    }
+    for (const v of latT.v) {
+      const z = Zc(v);
+      Gs([x0, yb, z], [x1, yb, z]); Gs([x0, yb, z], [x0, yt, z]);
+      addLabel(fLat(v, dec(latT.step)), [x0 - off * 1.4, yb, z], tc, 0.8);
+    }
+    for (const v of elT.v) {
+      const y = Y(v);
+      Gs([x0, y, z0], [x1, y, z0]); Gs([x0, y, z0], [x0, y, z1]);
+      addLabel(fEl(v), [x0 - off, y, z1 + off * 0.6], tc, 0.72);
+    }
+    addLabel("Longitude", [(x0 + x1) / 2, yb, z1 + off * 2.2], hc, 0.9);
+    addLabel("Latitude", [x0 - off * 3, yb, (z0 + z1) / 2], hc, 0.9);
+    addLabel("N", [(x0 + x1) / 2, yb, z0 - off], "#c0392b", 1.3);
+    const dark = opt.bg === "dark";
+    g.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(grid),
+      new T.LineBasicMaterial({ color: dark ? 0x4b5563 : 0xb8c0c8, transparent: true, opacity: 0.8 })));
+    g.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(seg),
+      new T.LineBasicMaterial({ color: dark ? 0xd1d5db : 0x30343a })));
+  }
+
+  /* rango vertical: DEM, puntos y marcos de las secciones */
+  function verticalRange() {
+    let lo = A.demMin, hi = A.demMax;
+    for (const ds of SW.mapPoints ? SW.mapPoints.list() : []) {
+      if (ds.visible === false) continue;
+      for (let i = 0; i < ds.lon.length; i++) {
+        const z = ds.z[i];
+        if (z === null || !isFinite(z)) continue;
+        if (ds.lon[i] < A.lonMin || ds.lon[i] > A.lonMax || ds.lat[i] < A.latMin || ds.lat[i] > A.latMax) continue;
+        if (z < lo) lo = z; if (z > hi) hi = z;
+      }
+    }
+    for (const sec of SW.model.sections()) {
+      if (!sec.geo_trace) continue;
+      if (isFinite(sec.z_min)) lo = Math.min(lo, sec.z_min);
+      if (isFinite(sec.z_max)) hi = Math.max(hi, sec.z_max);
+    }
+    if (!(hi > lo)) hi = lo + 1000;
+    A.zMin = lo; A.zMax = hi;
+  }
+
+  function rebuildData() {
+    if (!A || !T) return;
+    labelSpecs = [];
+    verticalRange();
+    buildBox();
+    buildPoints();
+    buildMapLines();
+    buildSections();
+    buildLabels();
+    applyVisibility();
+    updateClip();
+    fillInfo();
+    request();
+  }
+
+  /* -- cámara: órbita propia (arrastrar gira, botón derecho / Mayús desplaza) ---- */
+  function updateCamera() {
+    cam.phi = Math.max(0.03, Math.min(Math.PI / 2 - 0.01 + 0.6, cam.phi));
+    const t = cam.target;
+    camera.position.set(t.x + cam.radius * Math.sin(cam.phi) * Math.sin(cam.theta),
+                        t.y + cam.radius * Math.cos(cam.phi),
+                        t.z + cam.radius * Math.sin(cam.phi) * Math.cos(cam.theta));
+    camera.up.set(0, 1, 0);
+    camera.lookAt(t);
+    camera.near = Math.max(0.01, cam.radius / 500); camera.far = cam.radius * 50 + Math.max(A ? A.Wkm : 100, 100) * 10;
+    camera.updateProjectionMatrix();
+  }
+  function resetCamera() {
+    const span = Math.max(A.Wkm, A.Dkm, Math.abs(Y(A.zMax - A.zMin)) * opt.exag);
+    cam.target = new T.Vector3(0, Y((A.zMin + A.zMax) / 2) * opt.exag, 0);
+    cam.radius = span * 1.6; cam.theta = -0.6; cam.phi = 1.0;
+    updateCamera();
+  }
+  function wireControls(el) {
+    let drag = null;
+    const ptrs = new Map();
+    let pinch = null;
+    el.addEventListener("contextmenu", e => e.preventDefault());
+    el.addEventListener("pointerdown", function (e) {
+      el.setPointerCapture(e.pointerId);
+      ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      if (ptrs.size === 2) {
+        const [a, b] = [...ptrs.values()];
+        pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), r: cam.radius, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+        drag = null;
+      } else drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey || e.button === 1 };
+    });
+    el.addEventListener("pointermove", function (e) {
+      if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pinch && ptrs.size === 2) {
+        const [a, b] = [...ptrs.values()];
+        const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        cam.radius = Math.max(0.05, pinch.r * pinch.d / Math.max(1, d));
+        const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        pan(m[0] - pinch.m[0], m[1] - pinch.m[1]);
+        pinch.m = m;
+        updateCamera(); request();
+        return;
+      }
+      if (!drag) { hover(e); return; }
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      drag.x = e.clientX; drag.y = e.clientY;
+      if (drag.pan) pan(dx, dy);
+      else { cam.theta -= dx * 0.006; cam.phi -= dy * 0.006; }
+      updateCamera(); request();
+    });
+    const up = function (e) { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; drag = null; };
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      cam.radius *= Math.pow(1.0015, e.deltaY * (e.deltaMode === 1 ? 30 : 1));
+      cam.radius = Math.max(0.05, cam.radius);
+      updateCamera(); request();
+    }, { passive: false });
+  }
+  function pan(dx, dy) {
+    const h = host.clientHeight || 600;
+    const k = 2 * cam.radius * Math.tan(camera.fov * D2R / 2) / h;
+    const right = new T.Vector3(), upv = new T.Vector3();
+    camera.matrix.extractBasis(right, upv, new T.Vector3());
+    cam.target.addScaledVector(right, -dx * k).addScaledVector(upv, dy * k);
+  }
+  /* punto bajo el cursor: atributos en una etiqueta */
+  let ray = null, hoverT = 0;
+  function hover(e) {
+    if (!pointObjs.length || !opt.points) { tipEl.style.display = "none"; return; }
+    const now = performance.now();
+    if (now - hoverT < 40) return;
+    hoverT = now;
+    const r = host.getBoundingClientRect();
+    const m = new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    if (!ray) ray = new T.Raycaster();
+    ray.params.Points.threshold = cam.radius * 0.006;
+    ray.setFromCamera(m, camera);
+    const hits = ray.intersectObjects(pointObjs.filter(o => o.visible), false)
+      .filter(h => !isClipped(h.point));
+    if (!hits.length) { tipEl.style.display = "none"; return; }
+    const h = hits[0], u = h.object.userData;
+    tipEl.textContent = SW.mapPoints.pointText({ id: u.ds, i: u.ids[h.index] });
+    tipEl.style.display = "block";
+    tipEl.style.left = Math.min(r.width - 300, e.clientX - r.left + 14) + "px";
+    tipEl.style.top = (e.clientY - r.top + 14) + "px";
+  }
+  function isClipped(p) { for (const pl of clipPlanes) if (pl.distanceToPoint(p) < 0) return true; return false; }
+
+  /* -- visibilidad, opacidad, recortes -------------------------------------------- */
+  function applyOpacity() {
+    if (!terrainMat) return;
+    terrainMat.opacity = opt.opacity;
+    terrainMat.transparent = opt.opacity < 0.999;
+    terrainMat.depthWrite = opt.opacity >= 0.999;
+    terrainMat.needsUpdate = true;
+  }
+  function applyVisibility() {
+    const vis = { terrain: opt.terrain, grid: opt.grid, points: opt.points, lines: opt.lines,
+                  sections: opt.sections, images: opt.sections && opt.images, curtains: opt.sections && opt.curtains,
+                  traces: opt.traces };
+    for (const k of Object.keys(vis)) if (groups[k]) groups[k].visible = vis[k];
+    for (const o of pointObjs) o.material.uniforms.scale.value = opt.pscale;
+  }
+  function updateClip() {
+    if (!A) return;
+    if (!clipPlanes.length) for (let i = 0; i < 6; i++) clipPlanes.push(new T.Plane(new T.Vector3(1, 0, 0), 1e9));
+    const c = opt.clip;
+    const x0 = X(A.lonMin), x1 = X(A.lonMax), z0 = Zc(A.latMax), z1 = Zc(A.latMin);
+    const y0 = Y(A.zMin) * opt.exag, y1 = Y(A.zMax) * opt.exag;
+    const lx = x0 + (x1 - x0) * c[0] / 100, hx = x0 + (x1 - x0) * c[1] / 100;
+    // Y del panel = sur → norte (z del mundo hacia el sur)
+    const ln = z1 - (z1 - z0) * c[2] / 100, hn = z1 - (z1 - z0) * c[3] / 100;
+    const lz = y0 + (y1 - y0) * c[4] / 100, hz = y0 + (y1 - y0) * c[5] / 100;
+    const e = 1e-6 * Math.max(1, A.Wkm);
+    clipPlanes[0].set(new T.Vector3(1, 0, 0), -lx + e);
+    clipPlanes[1].set(new T.Vector3(-1, 0, 0), hx + e);
+    clipPlanes[2].set(new T.Vector3(0, 0, -1), ln + e);
+    clipPlanes[3].set(new T.Vector3(0, 0, 1), -hn + e);
+    clipPlanes[4].set(new T.Vector3(0, 1, 0), -lz + e);
+    clipPlanes[5].set(new T.Vector3(0, -1, 0), hz + e);
+    // sin recorte: planos lejos (evita perder los bordes)
+    if (c[0] <= 0) clipPlanes[0].constant = 1e9; if (c[1] >= 100) clipPlanes[1].constant = 1e9;
+    if (c[2] <= 0) clipPlanes[2].constant = 1e9; if (c[3] >= 100) clipPlanes[3].constant = 1e9;
+    if (c[4] <= 0) clipPlanes[4].constant = 1e9; if (c[5] >= 100) clipPlanes[5].constant = 1e9;
+    request();
+  }
+  function setExag(v) {
+    opt.exag = Math.max(0.2, Math.min(20, v));
+    if (world) world.scale.y = opt.exag;
+    if (labelsG) buildLabels();
+    updateClip();
+    request();
+  }
+
+  /* -- render ----------------------------------------------------------------------- */
+  function request() {
+    if (raf || !renderer) return;
+    raf = requestAnimationFrame(function () { raf = 0; resize(); renderer.render(scene, camera); });
+  }
+  function resize() {
+    const w = host.clientWidth || 800, h = host.clientHeight || 600;
+    const s = renderer.getSize(new T.Vector2());
+    if (s.x !== w || s.y !== h) {
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+    }
+  }
+  function status(msg) {
+    if (!statusEl) return;
+    statusEl.textContent = msg || "";
+    statusEl.style.display = msg ? "block" : "none";
+  }
+  function fillInfo() {
+    if (!infoEl || !A) return;
+    const f = v => v.toFixed(3);
+    infoEl.innerHTML = "";
+    const add = (t, c) => { const d = document.createElement("div"); d.textContent = t; if (c) d.style.cssText = c; infoEl.appendChild(d); };
+    add("Lon " + fLon(A.lonMin, 3) + " – " + fLon(A.lonMax, 3) + "  (" + A.Wkm.toFixed(1) + " km)");
+    add("Lat " + fLat(A.latMin, 3) + " – " + fLat(A.latMax, 3) + "  (" + A.Dkm.toFixed(1) + " km)");
+    add("Z " + fEl(A.zMin) + " – " + fEl(A.zMax) + " · DEM " + fEl(A.demMin) + " – " + fEl(A.demMax));
+    add("DEM: " + A.demSrc, "color:#6b7280;font-size:10.5px;white-space:normal;");
+    if (A.tex && A.tex.label) add(A.tex.label, "color:#6b7280;font-size:10.5px;white-space:normal;");
+    // leyendas de las capas de puntos simbolizadas
+    for (const ds of SW.mapPoints ? SW.mapPoints.list() : []) {
+      if (ds.visible === false) continue;
+      const sty = Object.assign({}, SW.mapPoints.DEF_STYLE, ds.style || {});
+      const d = document.createElement("div");
+      d.style.cssText = "margin-top:6px;";
+      const t = document.createElement("div");
+      t.style.cssText = "font-weight:600;font-size:11px;";
+      t.textContent = ds.name + (sty.field ? " — " + (SW.mapPoints.PSEUDO[sty.field] || sty.field) : "");
+      d.appendChild(t);
+      if (sty.field && sty.mode !== "size") {
+        const sym = SW.mapPoints.symbolizer(sty, SW.mapPoints.dsValues(ds, sty.field));
+        const bar = document.createElement("div");
+        const st = [];
+        for (let k = 0; k <= 8; k++) st.push(SW.mapPoints.rgb(sym.colorOf(sym.vmin + (sym.vmax - sym.vmin) * k / 8)));
+        bar.style.cssText = "height:9px;border-radius:4px;margin:2px 0;background:linear-gradient(90deg," + st.join(",") + ");";
+        d.appendChild(bar);
+        const lb = document.createElement("div");
+        lb.style.cssText = "display:flex;justify-content:space-between;font-size:10px;color:#555;";
+        lb.innerHTML = "<span></span><span></span>";
+        lb.children[0].textContent = String(+sym.vmin.toPrecision(4)); lb.children[1].textContent = String(+sym.vmax.toPrecision(4));
+        d.appendChild(lb);
+      }
+      infoEl.appendChild(d);
+    }
+  }
+
+  /* -- interfaz ------------------------------------------------------------------------ */
+  function buildUI() {
+    const U = SW.ui;
+    root = U.el("div", "v3d-root");
+    root.style.cssText = "position:fixed;inset:0;z-index:950;display:flex;flex-direction:column;background:#fff;";
+    const bar = U.el("div", "map-bar");
+    bar.style.cssText += "background:var(--surface);";
+    bar.appendChild(U.el("strong", null, "3D view"));
+    bar.appendChild(U.el("span", "map-sep"));
+    const area = U.select([{ value: "data", label: "Area: project data" }, { value: "view", label: "Area: map view" }], opt.area);
+    area.title = "Data: the extent of the sections' traces, map points and map lines. Map view: what the map shows.";
+    bar.appendChild(area);
+    const res = U.select([{ value: "128", label: "DEM 128²" }, { value: "256", label: "DEM 256²" },
+                          { value: "384", label: "DEM 384²" }, { value: "512", label: "DEM 512²" }], String(opt.res));
+    res.title = "Resolution of the DEM grid";
+    bar.appendChild(res);
+    const img = U.select(IMAGERY.map(x => ({ value: x.value, label: x.label })), opt.image);
+    img.title = "Image draped over the DEM";
+    bar.appendChild(img);
+    const reb = U.el("button", "mini primary", "Rebuild");
+    reb.title = "Read the DEM and the image again for the chosen area";
+    bar.appendChild(reb);
+    bar.appendChild(U.el("span", "map-grow"));
+    const rs = U.el("button", "mini", "Reset view");
+    bar.appendChild(rs);
+    const png = U.el("button", "mini", "PNG");
+    png.title = "Save the 3D view as a PNG image";
+    bar.appendChild(png);
+    const x = U.el("button", "mini", "✕ Close");
+    bar.appendChild(x);
+    root.appendChild(bar);
+    host = U.el("div");
+    host.style.cssText = "position:relative;flex:1;min-height:0;overflow:hidden;";
+    root.appendChild(host);
+    card = U.el("div");
+    card.style.cssText = "position:absolute;left:10px;top:10px;z-index:2;background:rgba(255,255,255,.94);" +
+      "border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.22);padding:8px 12px;font-size:12px;max-height:calc(100% - 20px);" +
+      "overflow:auto;width:250px;line-height:1.6;color:#222;";
+    host.appendChild(card);
+    infoEl = U.el("div");
+    infoEl.style.cssText = "font-variant-numeric:tabular-nums;font-size:11.5px;border-bottom:1px solid #e2e5e9;padding-bottom:6px;margin-bottom:6px;";
+    card.appendChild(infoEl);
+    const ctl = U.el("div");
+    card.appendChild(ctl);
+    const slider = function (label, min, max, step, val, fmtv, fn) {
+      const r = U.el("div");
+      r.style.cssText = "display:flex;align-items:center;gap:6px;";
+      const l = U.el("span", null, label); l.style.cssText = "flex:none;width:86px;";
+      const s = document.createElement("input");
+      s.type = "range"; s.min = min; s.max = max; s.step = step; s.value = val; s.style.cssText = "flex:1;min-width:0;";
+      const v = U.el("span", null, fmtv(val)); v.style.cssText = "width:38px;text-align:right;font-variant-numeric:tabular-nums;";
+      s.addEventListener("input", function () { v.textContent = fmtv(+s.value); fn(+s.value); });
+      s.addEventListener("change", saveOpt);
+      r.appendChild(l); r.appendChild(s); r.appendChild(v);
+      ctl.appendChild(r);
+      return s;
+    };
+    slider("Vert. exag.", 0.5, 10, 0.1, opt.exag, v => "×" + v.toFixed(1), setExag);
+    slider("Surface", 0, 1, 0.01, opt.opacity, v => Math.round(v * 100) + "%", function (v) { opt.opacity = v; applyOpacity(); request(); });
+    slider("Point size", 0.2, 4, 0.05, opt.pscale, v => "×" + v.toFixed(1), function (v) { opt.pscale = v; applyVisibility(); request(); });
+    const chks = U.el("div");
+    chks.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:0 8px;margin-top:4px;";
+    const chk = function (key, label, title, fn) {
+      const l = U.el("label");
+      l.style.cssText = "display:flex;gap:4px;align-items:center;";
+      if (title) l.title = title;
+      const c = document.createElement("input"); c.type = "checkbox"; c.checked = !!opt[key];
+      c.addEventListener("change", function () { opt[key] = c.checked; saveOpt(); (fn || applyVisibility)(); request(); });
+      l.appendChild(c); l.appendChild(document.createTextNode(label));
+      chks.appendChild(l);
+    };
+    chk("terrain", "Surface");
+    chk("points", "Points", "Map point layers at their 3D position");
+    chk("lines", "Map lines", "Contacts and faults drawn on the map, on the DEM");
+    chk("traces", "Traces");
+    chk("sections", "Sections", "Each section's lines along its trace", buildLabels);
+    chk("curtains", "Frames", "The vertical plane of each section (its nominal frame)");
+    chk("images", "Sec. images", "Pictures / SEG-Y images of the sections, standing along their traces");
+    chk("grid", "Grid box", null, buildLabels);
+    chk("labels", "Labels", null, buildLabels);
+    ctl.appendChild(chks);
+    const ch = U.el("div", null, "Clipping (%)");
+    ch.style.cssText = "margin-top:6px;font-weight:600;font-size:11px;";
+    ctl.appendChild(ch);
+    const pair = function (label, i) {
+      const r = U.el("div");
+      r.style.cssText = "display:flex;align-items:center;gap:4px;";
+      const l = U.el("span", null, label); l.style.cssText = "width:62px;flex:none;font-size:11px;";
+      const a = document.createElement("input"), b = document.createElement("input");
+      for (const [s, k] of [[a, i], [b, i + 1]]) {
+        s.type = "range"; s.min = 0; s.max = 100; s.step = 1; s.value = opt.clip[k]; s.style.cssText = "flex:1;min-width:0;";
+        s.addEventListener("input", function () {
+          opt.clip[i] = Math.min(+a.value, +b.value - 1); opt.clip[i + 1] = Math.max(+b.value, +a.value + 1);
+          updateClip();
+        });
+        s.addEventListener("change", saveOpt);
+      }
+      r.appendChild(l); r.appendChild(a); r.appendChild(b);
+      ctl.appendChild(r);
+    };
+    pair("W → E", 0); pair("S → N", 2); pair("Bottom → top", 4);
+    const bg = U.select([{ value: "light", label: "Light background" }, { value: "dark", label: "Dark background" }], opt.bg);
+    bg.style.cssText = "margin-top:6px;width:100%;";
+    bg.addEventListener("change", function () { opt.bg = bg.value; saveOpt(); applyBg(); rebuildData(); });
+    ctl.appendChild(bg);
+    const help = U.el("div", null, "Drag: rotate · right-drag or Shift+drag: pan · wheel / pinch: zoom · hover a point for its attributes");
+    help.style.cssText = "margin-top:6px;color:#6b7280;font-size:10.5px;white-space:normal;line-height:1.35;";
+    ctl.appendChild(help);
+    statusEl = U.el("div");
+    statusEl.style.cssText = "position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3;background:rgba(0,0,0,.75);" +
+      "color:#fff;padding:12px 20px;border-radius:8px;font-size:13px;display:none;max-width:70%;text-align:center;";
+    host.appendChild(statusEl);
+    tipEl = U.el("div");
+    tipEl.style.cssText = "position:absolute;z-index:3;background:rgba(255,255,255,.95);border:1px solid #c7ccd2;border-radius:6px;" +
+      "padding:4px 8px;font-size:11px;max-width:300px;white-space:normal;pointer-events:none;display:none;color:#222;";
+    host.appendChild(tipEl);
+
+    area.addEventListener("change", () => { opt.area = area.value; saveOpt(); });
+    res.addEventListener("change", () => { opt.res = +res.value; saveOpt(); });
+    img.addEventListener("change", () => { opt.image = img.value; saveOpt(); });
+    reb.addEventListener("click", () => build(true));
+    rs.addEventListener("click", () => { if (A) { resetCamera(); request(); } });
+    png.addEventListener("click", exportPNG);
+    x.addEventListener("click", close);
+    window.addEventListener("resize", () => request());
+  }
+  function applyBg() {
+    if (!scene) return;
+    const dark = opt.bg === "dark";
+    scene.background = new T.Color(dark ? 0x111827 : 0xffffff);
+    root.style.background = dark ? "#111827" : "#fff";
+  }
+  function onKey(e) {
+    if (!root || !root.parentNode) return;
+    if (e.key === "Escape" && !SW.ui.isOpen()) { close(); e.preventDefault(); e.stopPropagation(); }
+  }
+
+  function initThree() {
+    renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(window.devicePixelRatio || 1);
+    renderer.localClippingEnabled = true;
+    host.insertBefore(renderer.domElement, host.firstChild);
+    renderer.domElement.style.cursor = "grab";
+    scene = new T.Scene();
+    camera = new T.PerspectiveCamera(40, 1, 0.1, 1e6);
+    scene.add(new T.AmbientLight(0xffffff, 0.62));
+    const sun = new T.DirectionalLight(0xffffff, 0.62);
+    sun.position.set(-0.55, 0.75, -0.45);
+    scene.add(sun);
+    world = new T.Group();
+    world.scale.y = opt.exag;
+    scene.add(world);
+    applyBg();
+    wireControls(renderer.domElement);
+  }
+
+  async function build(again) {
+    if (building) return;
+    building = true;
+    try {
+      const a = chooseArea();
+      if (!a) { status("Nothing to show yet: draw a section trace or import points on the Map, or open the map on an area."); return; }
+      status("Reading the DEM…");
+      await buildHeights(a);
+      await buildTexture(a);
+      status("Building the scene…");
+      for (const k of Object.keys(groups)) clearGroup(k);
+      A = a;
+      if (clipPlanes.length === 0) for (let i = 0; i < 6; i++) clipPlanes.push(new T.Plane(new T.Vector3(1, 0, 0), 1e9));
+      buildTerrain();
+      rebuildData();
+      if (!again || !cam.target) resetCamera(); else updateCamera();
+      status("");
+    } catch (e) {
+      console.error(e);
+      status("3D view: " + (e && e.message ? e.message : e));
+    } finally {
+      building = false;
+      request();
+    }
+  }
+
+  async function open() {
+    if (!SW.mapWindow || !SW.mapWindow.traceInfo) return;
+    if (!root) buildUI();
+    if (!root.parentNode) document.body.appendChild(root);
+    document.addEventListener("keydown", onKey, true);
+    status("Loading the 3D engine (three.js)…");
+    try { T = await loadThree(); }
+    catch (e) { status(e.message); return; }
+    if (!renderer) initThree();
+    if (!A) await build(false);
+    else { rebuildData(); status(""); }
+    request();
+  }
+  function close() {
+    document.removeEventListener("keydown", onKey, true);
+    if (root && root.parentNode) root.parentNode.removeChild(root);
+    if (tipEl) tipEl.style.display = "none";
+  }
+  const isOpen = () => !!(root && root.parentNode);
+  let dataT = 0;
+  function onDataChanged() {
+    if (!isOpen() || !A || building) return;
+    clearTimeout(dataT);
+    dataT = setTimeout(rebuildData, 150);
+  }
+  function exportPNG() {
+    if (!renderer) return;
+    renderer.render(scene, camera);
+    const data = renderer.domElement.toDataURL("image/png");
+    SW.bridge.call("saveExport", { format: "png", data: data,
+                                   suggested_name: (SW.model.state.sec.name || "section") + " 3D" }, function (res) {
+      if (res && res.ok === false) SW.view.status("Export failed: " + res.error);
+      else SW.view.status("Exported the 3D view as PNG.");
+    });
+  }
+
+  SW.actions.open3D = open;
+  return { open, close, onDataChanged, isOpen };
 })();
 
 /* ==== js/panels/select_by.js ====
@@ -26141,7 +28881,10 @@ SW.panels.imports = (function () {
 
     const opts = U.el("div");
     opts.style.cssText = "padding:0 4px 6px 22px;";
-    if (o.kind === "points") {
+    if (o.kind === "points" && SW.mapPoints && SW.mapPoints.isSmart(o)) {
+      // puntos proyectados del mapa: simbología por campo y densidad
+      SW.mapPoints.overlayControls(opts, o, pushProps, render);
+    } else if (o.kind === "points") {
       const size = U.numberInput(o.size || 3, 0.5, 0.5, 30);
       size.style.width = "56px";
       size.addEventListener("change", function () {
@@ -26255,6 +28998,14 @@ SW.panels.imports = (function () {
     sgy.title = "Seismic line (.sgy/.segy) as an image of the section";
     sgy.addEventListener("click", () => SW.actions.importSegy());
     btns.appendChild(sgy);
+    const mp = SW.ui.el("button", "mini", "Project map points…");
+    mp.title = "Project point layers of the map (earthquakes, samples… with 3D data) onto a section's " +
+               "trace within a swath; then symbolize them by a field and interpolate their density";
+    mp.addEventListener("click", function () {
+      if (SW.mapPoints && SW.mapPoints.list().length) SW.actions.projectMapPoints({});
+      else if (SW.actions.importMapPoints) SW.actions.importMapPoints();
+    });
+    btns.appendChild(mp);
     body.appendChild(btns);
   }
 
@@ -28829,6 +31580,7 @@ SW.view = (function () {
     $("add-topo-btn").addEventListener("click", () => SW.actions.addTopography());
     $("export-shp3d-btn").addEventListener("click", () => SW.actions.exportShapefile3D());
     $("map-btn").addEventListener("click", () => SW.actions.openMap());
+    $("view3d-btn").addEventListener("click", () => SW.actions.open3D && SW.actions.open3D());
     $("selectby-btn").addEventListener("click", () => SW.actions.selectBy());
     SW.actions.refreshGeoButtons();
 
@@ -30412,7 +33164,7 @@ SW.project = (function () {
          (saved.section.dips || []).length ||
          (saved.section.images || []).length ||
          saved.section.geo_trace || (saved.other_sections || []).length ||
-         (saved.map_lines || []).length)) {
+         (saved.map_lines || []).length || (saved.map_points || []).length)) {
       doc = saved;
       restored = true;
     } else {
