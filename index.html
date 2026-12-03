@@ -1268,7 +1268,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 window.SW = window.SW || {};
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.37.0",
+  version: "0.37.1",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1280,6 +1280,12 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.37.1", date: "2026-12-03", highlights: [
+      "Filter polygon on the map: the map now frames the file's points and " +
+        "shows them while you draw (blue inside, grey outside), with Use " +
+        "polygon (and the count inside) / Remove last vertex / Cancel buttons " +
+        "on the map.",
+    ] },
     { version: "0.37.0", date: "2026-12-03", highlights: [
       "Import points: a spatial filter keeps only the points inside a " +
         "longitude / latitude range (typed, the data extent or the map view) " +
@@ -17442,7 +17448,7 @@ SW.mapWindow = (function () {
   let fitPending = !isFinite(saved.cx);
 
   let root = null, cv = null, ctx = null, W = 0, H = 0, raf = 0, info = null,
-      drawBtn = null, applyBox = null, popBtn = null, layersBox = null, lineBox = null,
+      drawBtn = null, applyBox = null, popBtn = null, layersBox = null, lineBox = null, polyBox = null, polyFin = null,
       attrEl = null, wrapEl = null, ro = null, popup = null, popupPoll = 0;
 
   function setView(lon, lat, z) {
@@ -17815,6 +17821,34 @@ SW.mapWindow = (function () {
     }
     if (st.polyPick) {
       const P = st.polyPick.pts.concat(st.hover ? [st.hover] : []);
+      // los puntos del archivo que se importa: grises fuera, azules dentro
+      const pv = st.polyPick.preview;
+      if (pv && pv.wx.length) {
+        const closed = st.polyPick.pts.length >= 3;
+        const ring = closed ? st.polyPick.pts.map(p => toW(p[0], p[1])) : null;
+        const inR = (x, y) => {
+          let c = false;
+          for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+            if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+          }
+          return c;
+        };
+        const k = scale(), inn = new Path2D(), out = new Path2D();
+        let nIn = 0;
+        for (let i = 0; i < pv.wx.length; i++) {
+          const X = (pv.wx[i] - st.cx) * k + W / 2, Y = (pv.wy[i] - st.cy) * k + H / 2;
+          const yes = closed && inR(pv.wx[i], pv.wy[i]);
+          if (yes) nIn++;
+          if (X < -3 || Y < -3 || X > W + 3 || Y > H + 3) continue;
+          (yes ? inn : out).rect(X - 1.5, Y - 1.5, 3, 3);
+        }
+        st.polyPick.inside = closed ? nIn : undefined;
+        ctx.save();
+        ctx.fillStyle = "rgba(60,60,60,.55)"; ctx.fill(out);
+        ctx.fillStyle = "#0284c7"; ctx.fill(inn);
+        ctx.restore();
+      }
       if (P.length) {
         const q = P.map(ll2s);
         ctx.save();
@@ -17929,6 +17963,14 @@ SW.mapWindow = (function () {
     info.textContent = (c + d) || " ";
     if (applyBox) applyBox.style.display = !st.drawing && st.draft.length >= 2 ? "" : "none";
     if (lineBox) lineBox.style.display = st.lineDraft.length ? "" : "none";
+    if (polyBox) {
+      polyBox.style.display = st.polyPick ? "" : "none";
+      if (st.polyPick) {
+        polyFin.disabled = st.polyPick.pts.length < 3;
+        polyFin.textContent = "Use polygon" + (st.polyPick.pts.length >= 3 && st.polyPick.inside !== undefined
+          ? " (" + st.polyPick.inside.toLocaleString() + " points inside)" : "");
+      }
+    }
   }
 
   /* -- interacción --------------------------------------------------------- */
@@ -18240,11 +18282,36 @@ SW.mapWindow = (function () {
   /* -- polígono a mano sobre el mapa (filtro de una capa de puntos) ----------
    * pickPolygon(cb): los clics ponen vértices; doble clic, Enter o clic
    * derecho terminan (cb con [[lon, lat]…], 3 o más) y Esc cancela (cb null). */
-  function pickPolygon(cb) {
+  function pickPolygon(cb, opts) {
+    opts = opts || {};
     if (st.polyPick) endPolyPick(false);
     if (st.drawing) clearDraft();
     if (st.mode === "hidden") show("dock");
-    st.polyPick = { pts: [], cb: cb, last: 0 };
+    else if (st.mode === "popup" && popup) { try { popup.focus(); } catch (e) { /* nada */ } }
+    let preview = null;
+    const pv = opts.preview || [];
+    if (pv.length) {
+      const n = pv.length, wx = new Float64Array(n), wy = new Float64Array(n);
+      for (let i = 0; i < n; i++) { const w = toW(pv[i][0], pv[i][1]); wx[i] = w[0]; wy[i] = w[1]; }
+      preview = { wx: wx, wy: wy };
+      // que se vean los datos (el mapa puede estar en cualquier otra parte)
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (let i = 0; i < n; i++) {
+        if (wx[i] < x0) x0 = wx[i]; if (wx[i] > x1) x1 = wx[i];
+        if (wy[i] < y0) y0 = wy[i]; if (wy[i] > y1) y1 = wy[i];
+      }
+      const vb = W > 0 ? [toWorld(0, 0), toWorld(W, H)] : null;
+      const inView = vb && x0 >= vb[0][0] && x1 <= vb[1][0] && y0 >= vb[0][1] && y1 <= vb[1][1];
+      if (!inView) {
+        const fitNow = function () {
+          const mx = (x1 - x0) * 0.08 || 1e-6, my = (y1 - y0) * 0.08 || 1e-6;
+          fitWorld(x0 - mx, y0 - my, x1 + mx, y1 + my); request();
+        };
+        // recién mostrado el mapa, su tamaño llega en el siguiente cuadro
+        if (W > 0) fitNow(); else requestAnimationFrame(() => requestAnimationFrame(fitNow));
+      }
+    }
+    st.polyPick = { pts: [], cb: cb, last: 0, preview: preview };
     st.hover = null;
     if (cv) { cv.style.cursor = "crosshair"; try { cv.focus(); } catch (e) { /* nada */ } }
     window.addEventListener("keydown", polyWinKey, true);
@@ -19435,6 +19502,22 @@ SW.mapWindow = (function () {
     lineBox.appendChild(can);
     root.appendChild(lineBox);
 
+    // polígono de filtro de una capa de puntos (diálogo de importación)
+    polyBox = U.el("div", "map-apply");
+    polyBox.style.display = "none";
+    polyFin = U.el("button", "primary mini", "Use polygon");
+    polyFin.title = "Close the polygon and go back to the import dialog (double-click, Enter or right-click also close it)";
+    polyFin.addEventListener("click", () => endPolyPick(true));
+    polyBox.appendChild(polyFin);
+    const polyUndo = U.el("button", "mini", "Remove last vertex");
+    polyUndo.addEventListener("click", function () { if (st.polyPick) { st.polyPick.pts.pop(); request(); } });
+    polyBox.appendChild(polyUndo);
+    const polyCan = U.el("button", "mini", "Cancel");
+    polyCan.addEventListener("click", () => endPolyPick(false));
+    polyBox.appendChild(polyCan);
+    for (const b of [polyFin, polyUndo, polyCan]) b.addEventListener("pointerdown", e => e.stopPropagation());
+    root.appendChild(polyBox);
+
     cv.addEventListener("pointerdown", onDown);
     cv.addEventListener("pointermove", onMove);
     cv.addEventListener("pointerup", onUp);
@@ -20264,11 +20347,13 @@ SW.mapPoints = (function () {
           modalApi.overlay.style.display = "none";
           SW.view.status("Draw the filter polygon on the map: click the vertices; double-click, Enter or " +
                          "right-click closes it; Esc cancels.");
+          const all = build(true), pv = [];
+          if (!all.error) for (let i = 0; i < all.lon.length; i++) pv.push([all.lon[i], all.lat[i]]);
           SW.mapWindow.pickPolygon(function (pts) {
             modalApi.overlay.style.display = "";
             if (pts) fPoly = pts;
             summary();
-          });
+          }, { preview: pv });
         });
         const pClr = U.el("button", "mini", "Clear");
         pClr.addEventListener("click", () => { fPoly = null; summary(); });

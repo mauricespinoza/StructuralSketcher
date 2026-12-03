@@ -267,8 +267,9 @@ section): earthquake catalogues, stations, samples, wells…
   `surface elev (m)` field; at sea the reference is the sea surface).
   A **filter** keeps only the points inside a longitude / latitude range
   (typed, the data extent or the map view) or inside a polygon drawn on
-  the map (click the vertices; double-click, Enter or right-click
-  closes it); its outline stays on the map with the layer. A date column also gives a numeric
+  the map (the map frames the file's points and shows them while you
+  draw; click the vertices, then Use polygon, double-click, Enter or
+  right-click closes it); its outline stays on the map with the layer. A date column also gives a numeric
   "… (year)" field. Points are stored in lon/lat with Z in metres
   (`map_points` in the `.sketch.json`) and every change is undoable.
 - **Symbology** by a numeric field (or Z / depth): colour ramp (Turbo,
