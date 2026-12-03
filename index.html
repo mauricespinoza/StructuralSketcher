@@ -1268,7 +1268,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 window.SW = window.SW || {};
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.36.0",
+  version: "0.37.0",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1280,6 +1280,14 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.37.0", date: "2026-12-03", highlights: [
+      "Import points: a spatial filter keeps only the points inside a " +
+        "longitude / latitude range (typed, the data extent or the map view) " +
+        "or inside a polygon drawn on the map; the filter's outline is drawn " +
+        "on the map with the layer.",
+      "Depth from the surface: at sea the reference is the sea surface " +
+        "(elevation 0), the same whatever the DEM source.",
+    ] },
     { version: "0.36.0", date: "2026-12-03", highlights: [
       "Import points: a Depth from the surface tick box turns depths measured " +
         "from the ground into real elevations — the DEM elevation at each " +
@@ -17426,6 +17434,7 @@ SW.mapWindow = (function () {
     rasters: [],
     showLines: saved.lines !== false,   // contactos y fallas dibujados en el mapa
     lineDraft: [],                // línea del mapa en curso ([lon, lat]…)
+    polyPick: null,               // polígono de filtro en curso {pts, cb}
     selLine: null,                // id de la línea del mapa seleccionada
   };
   if (isFinite(saved.cx)) { st.cx = saved.cx; st.cy = saved.cy; st.zoom = saved.zoom; }
@@ -17804,6 +17813,21 @@ SW.mapWindow = (function () {
       const pts = st.hover ? st.lineDraft.concat([st.hover]) : st.lineDraft;
       poly(pts, col, 2.5, [7, 5]);
     }
+    if (st.polyPick) {
+      const P = st.polyPick.pts.concat(st.hover ? [st.hover] : []);
+      if (P.length) {
+        const q = P.map(ll2s);
+        ctx.save();
+        ctx.beginPath();
+        q.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+        if (q.length > 2) { ctx.closePath(); ctx.fillStyle = "rgba(14,165,233,.15)"; ctx.fill(); }
+        ctx.setLineDash([7, 5]); ctx.lineWidth = 4.5; ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.stroke();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = "#0ea5e9"; ctx.stroke();
+        ctx.setLineDash([]);
+        for (const p of q) { ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, 2 * Math.PI); ctx.fillStyle = "#0ea5e9"; ctx.fill(); }
+        ctx.restore();
+      }
+    }
     viewCenter();
     saveView();
     updateInfo();
@@ -17881,7 +17905,10 @@ SW.mapWindow = (function () {
     }
     if (st.secS !== null) c = "Section cursor s " + sLabel(st.secS) + (c ? " · " + c : "");
     let d = "";
-    if (st.draft.length >= 2) {
+    if (st.polyPick) {
+      d = " · Filter polygon: " + st.polyPick.pts.length + " vertices — click to add, double-click / Enter / " +
+          "right-click finishes, Backspace removes the last, Esc cancels";
+    } else if (st.draft.length >= 2) {
       const a = st.draft[0], b = st.draft[st.draft.length - 1];
       const w0 = toW(a[0], a[1]), w1 = toW(b[0], b[1]);
       const az = (Math.atan2(w1[0] - w0[0], -(w1[1] - w0[1])) * 180 / Math.PI + 360) % 360;
@@ -17949,8 +17976,9 @@ SW.mapWindow = (function () {
         cv.style.cursor = "grabbing";
       }
     }
-    st.hover = st.drawing || (mapDigitizing() && st.lineDraft.length) ? st.cursor : null;
-    if (!drag && !st.drawing)
+    st.hover = st.drawing || st.polyPick || (mapDigitizing() && st.lineDraft.length) ? st.cursor : null;
+    if (!drag && st.polyPick) cv.style.cursor = "crosshair";
+    else if (!drag && !st.drawing)
       cv.style.cursor = mapDigitizing() ? "crosshair"
         : hitLine(e.offsetX, e.offsetY) || hitTrace(e.offsetX, e.offsetY) ||
           (SW.mapPoints && SW.mapPoints.hitMap(e.offsetX, e.offsetY, ptView())) ? "pointer" : "grab";
@@ -17982,7 +18010,18 @@ SW.mapWindow = (function () {
     if (ptrs.size < 2) pinch = null;
     const d = drag;
     drag = null;
-    cv.style.cursor = st.drawing || mapDigitizing() ? "crosshair" : "grab";
+    cv.style.cursor = st.drawing || st.polyPick || mapDigitizing() ? "crosshair" : "grab";
+    // polígono de filtro de una capa de puntos: el clic pone un vértice
+    if (st.polyPick) {
+      if (d && d.moved <= 4 && e.button === 0) {
+        const p = fromW.apply(null, toWorld(e.offsetX, e.offsetY));
+        if (st.polyPick.pts.length && Date.now() - (st.polyPick.last || 0) < 350) { endPolyPick(true); return; }
+        st.polyPick.last = Date.now();
+        st.polyPick.pts.push(p);
+        request();
+      }
+      return;
+    }
     // Add Layer / Fault activos: el clic agrega un vértice a la línea del mapa
     if (d && d.moved <= 4 && !st.drawing && e.button === 0 && mapDigitizing()) {
       if (!MAP_KINDS[lineKind()]) {
@@ -18056,6 +18095,7 @@ SW.mapWindow = (function () {
     // lo que el mapa atiende no sigue a los atajos del perfil (Backspace o
     // Del borrarían lo seleccionado en la sección)
     const eat = () => { e.preventDefault(); e.stopPropagation(); };
+    if (polyKey(e)) { eat(); return; }
     if (st.drawing) {
       if (e.key === "Enter") { finishDraw(); eat(); }
       else if (e.key === "Backspace" || e.key === "Delete") { st.draft.pop(); request(); eat(); }
@@ -18195,6 +18235,43 @@ SW.mapWindow = (function () {
     const t = trace();
     if (!noRefit && t && t.pts && st.mode !== "hidden") fit(t.pts);
     request();
+  }
+
+  /* -- polígono a mano sobre el mapa (filtro de una capa de puntos) ----------
+   * pickPolygon(cb): los clics ponen vértices; doble clic, Enter o clic
+   * derecho terminan (cb con [[lon, lat]…], 3 o más) y Esc cancela (cb null). */
+  function pickPolygon(cb) {
+    if (st.polyPick) endPolyPick(false);
+    if (st.drawing) clearDraft();
+    if (st.mode === "hidden") show("dock");
+    st.polyPick = { pts: [], cb: cb, last: 0 };
+    st.hover = null;
+    if (cv) { cv.style.cursor = "crosshair"; try { cv.focus(); } catch (e) { /* nada */ } }
+    window.addEventListener("keydown", polyWinKey, true);
+    request();
+  }
+  function endPolyPick(ok) {
+    const P = st.polyPick;
+    if (!P) return;
+    st.polyPick = null; st.hover = null;
+    window.removeEventListener("keydown", polyWinKey, true);
+    if (cv) cv.style.cursor = "grab";
+    request();
+    const pts = P.pts.filter((p, i, a) => !i || geodesic(a[i - 1], p) > 0.5);
+    if (ok && pts.length < 3) SW.view.status("A polygon needs at least three vertices.");
+    P.cb(ok && pts.length >= 3 ? pts : null);
+  }
+  function polyKey(e) {
+    if (!st.polyPick) return false;
+    if (e.key === "Enter") endPolyPick(true);
+    else if (e.key === "Escape") endPolyPick(false);
+    else if (e.key === "Backspace" || e.key === "Delete") { st.polyPick.pts.pop(); request(); }
+    else return false;
+    return true;
+  }
+  // antes que nadie (un diálogo abierto se cerraría con Esc)
+  function polyWinKey(e) {
+    if (polyKey(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
   }
 
   function startDraw() {
@@ -19366,6 +19443,7 @@ SW.mapWindow = (function () {
     cv.addEventListener("contextmenu", function (e) {
       e.preventDefault();
       if (st.drawing) return;
+      if (st.polyPick) { endPolyPick(true); return; }
       if (mapDigitizing() && st.lineDraft.length) { finishLine(); return; }
       openMenu(e.offsetX, e.offsetY);
     });
@@ -19621,6 +19699,7 @@ SW.mapWindow = (function () {
            view: () => ({ cx: st.cx, cy: st.cy, zoom: st.zoom }),
            // para las capas de puntos y la vista 3D
            request: request, localDems: localDems, traceInfo: traceFor,
+           pickPolygon: pickPolygon, get picking() { return !!st.polyPick; },
            traceCrs: function () { const t = trace(); return t && t.crs && t.crs.text ? t.crs.text : ""; },
            fitLonLat: function (pts) { fit(pts); request(); },
            viewBounds: function () {
@@ -19974,9 +20053,23 @@ SW.mapPoints = (function () {
     const U = SW.ui;
     let ti = 0;
     let nameInp, xSel, ySel, zSel, crsInp, zKind, zUnit, relChk, relRow, info, xRow, yRow, tSel;
+    // filtro espacial: rango lon/lat o polígono dibujado en el mapa
+    let fSel, boxRow, polyRow, bIn = {}, polyInfo, showChk, showRow, modalApi;
+    let fPoly = null;
     const colOpts = (t, none) => (none ? [{ value: "", label: none }] : [])
       .concat(t.columns.filter(c => c.num).map(c => ({ value: c.name, label: c.name })));
     function table() { return tables[ti]; }
+    function setBox(bb) {
+      if (!bb) return;
+      bIn.lon0.value = +bb[0].toFixed(4); bIn.lat0.value = +bb[1].toFixed(4);
+      bIn.lon1.value = +bb[2].toFixed(4); bIn.lat1.value = +bb[3].toFixed(4);
+    }
+    function dataBox() {
+      const r = build(true);
+      if (r.error || !r.lon.length) return null;
+      const a = range(r.lon), b = range(r.lat);
+      return [a[0], b[0], a[1], b[1]];
+    }
     function guess() {
       const t = table(), cols = t.columns;
       nameInp.value = t.name;
@@ -20012,8 +20105,35 @@ SW.mapPoints = (function () {
       }
       summary();
     }
-    function build() {
+    function filterTest() {
+      const kind = fSel ? fSel.value : "";
+      if (kind === "box") {
+        const v = k => bIn[k].value.trim() === "" ? null : +bIn[k].value;
+        const x0 = v("lon0"), x1 = v("lon1"), y0 = v("lat0"), y1 = v("lat1");
+        return (lo, la) => (x0 === null || lo >= x0) && (x1 === null || lo <= x1) &&
+                           (y0 === null || la >= y0) && (y1 === null || la <= y1);
+      }
+      if (kind === "poly" && fPoly) {
+        // en coordenadas del mapa (Mercator), donde el polígono se dibujó con lados rectos
+        const toW = SW.mapWindow.toW, P = fPoly.map(p => toW(p[0], p[1]));
+        return (lo, la) => { const w = toW(lo, la); return inPoly(P, w[0], w[1]); };
+      }
+      return null;
+    }
+    function filterSpec() {
+      const kind = fSel ? fSel.value : "";
+      if (kind === "box") {
+        const v = k => bIn[k].value.trim() === "" ? null : +bIn[k].value;
+        return { kind: "box", bbox: [v("lon0"), v("lat0"), v("lon1"), v("lat1")], show: showChk.checked };
+      }
+      if (kind === "poly" && fPoly) return { kind: "poly", poly: fPoly.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]),
+                                             show: showChk.checked };
+      return null;
+    }
+    function build(noFilter) {
       const t = table();
+      const pass = noFilter ? null : filterTest();
+      let out = 0;
       const crs = SW.shp.parsePrj(crsInp.value.trim() || "");
       const inv = crsInp.value.trim() ? SW.shp.toLonLat(crs) : null;
       if (!inv) return { error: "Coordinate system not understood: type an EPSG code (4326 for lon/lat, " +
@@ -20036,24 +20156,34 @@ SW.mapPoints = (function () {
         if (x === null || y === null || !isFinite(x) || !isFinite(y)) continue;
         const ll = inv(x, y);
         if (!isFinite(ll[0]) || !isFinite(ll[1]) || Math.abs(ll[1]) > 90) continue;
+        if (pass && !pass(ll[0], ll[1])) { out++; continue; }
         lon.push(Math.round(ll[0] * 1e7) / 1e7); lat.push(Math.round(ll[1] * 1e7) / 1e7);
         const zz = zs ? zs[i] : (zv === "@dem" ? null : 0);
         z.push(zz === null || zz === undefined || !isFinite(zz) ? null : Math.round(sg * k * zz * 100) / 100);
         keep.push(i);
       }
       const rel = !!zs && zKind.value === "depth" && relChk.checked;
-      return { lon, lat, z, keep, dem: zv === "@dem", rel: rel };
+      return { lon, lat, z, keep, dem: zv === "@dem", rel: rel, out: out };
     }
     function summary() {
       relRow.style.display = zSel.value && zSel.value !== "@dem" && zKind.value === "depth" ? "" : "none";
+      boxRow.style.display = fSel.value === "box" ? "" : "none";
+      polyRow.style.display = fSel.value === "poly" ? "" : "none";
+      showRow.style.display = fSel.value ? "" : "none";
+      polyInfo.textContent = fPoly ? fPoly.length + " vertices" : "not drawn yet";
       const r = build();
       if (r.error) { info.textContent = r.error; info.style.color = "var(--danger)"; return; }
       info.style.color = "";
       const t = table();
-      if (!r.lon.length) { info.textContent = "No valid points with these columns / coordinate system."; return; }
+      if (!r.lon.length) {
+        info.textContent = r.out ? "No points inside the filter (" + r.out.toLocaleString() + " outside)."
+                                 : "No valid points with these columns / coordinate system.";
+        return;
+      }
       const a = range(r.lon), b = range(r.lat), zz = range(r.z.filter(v => v !== null));
       const nz = r.z.filter(v => v !== null).length;
-      info.textContent = r.lon.length.toLocaleString() + " of " + t.n.toLocaleString() + " points — lon " +
+      info.textContent = r.lon.length.toLocaleString() + " of " + t.n.toLocaleString() + " points" +
+        (r.out ? " (" + r.out.toLocaleString() + " left out by the filter)" : "") + " — lon " +
         a[0].toFixed(3) + " … " + a[1].toFixed(3) + ", lat " + b[0].toFixed(3) + " … " + b[1].toFixed(3) +
         (r.dem ? "; Z from the DEM at import" : r.rel ? "; depth " + Math.round(-zz[1]) + " … " + Math.round(-zz[0]) +
           " m below the surface — the DEM elevation at each point is read at import and the depth subtracted from it"
@@ -20063,7 +20193,8 @@ SW.mapPoints = (function () {
     U.modal({
       title: "Import points to the map",
       wide: true,
-      build: function (body) {
+      build: function (body, api) {
+        modalApi = api;
         U.note(body, "Points with 3D data (earthquakes, stations, samples, wells…) from a CSV / TXT " +
           "(a header row and X, Y, Z columns), a GeoJSON or a point shapefile. They stay in lon/lat on " +
           "the map, saved with the project, and can then be projected onto any section within a swath " +
@@ -20095,7 +20226,62 @@ SW.mapPoints = (function () {
           "Real elevation = DEM elevation at the point's X, Y − depth. Tick it when the depths are measured from the " +
           "ground surface (most catalogues give them from sea level / the geoid, which is the unticked case). The " +
           "DEM is a GeoTIFF loaded on the map where it covers, otherwise the online Terrarium tiles; the elevation " +
-          "used is kept as a field.");
+          "used is kept as a field. At sea the surface is the sea surface (elevation 0), not the sea floor.");
+        // filtro espacial
+        fSel = U.select([{ value: "", label: "None — all the points" },
+                         { value: "box", label: "Longitude / latitude range" },
+                         { value: "poly", label: "Polygon drawn on the map" }], "");
+        U.row(body, "Filter", fSel, "Keep only the points inside a lon/lat range or a polygon drawn on the map");
+        boxRow = U.el("div");
+        boxRow.style.cssText = "display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 6px;align-items:center;" +
+                               "margin:2px 0 6px 0;font-size:11px;";
+        for (const [k, lab] of [["lon0", "Lon min"], ["lon1", "Lon max"], ["lat0", "Lat min"], ["lat1", "Lat max"]]) {
+          boxRow.appendChild(U.el("span", null, lab));
+          bIn[k] = U.numberInput("", "any"); bIn[k].style.width = "100%";
+          bIn[k].addEventListener("input", summary);
+          boxRow.appendChild(bIn[k]);
+        }
+        const bBtns = U.el("div"); bBtns.style.cssText = "grid-column:1 / -1;display:flex;gap:6px;";
+        const bData = U.el("button", "mini", "Data extent");
+        bData.title = "All the points of the file";
+        bData.addEventListener("click", () => { setBox(dataBox()); summary(); });
+        const bView = U.el("button", "mini", "Map view");
+        bView.title = "What the map shows now";
+        bView.addEventListener("click", function () {
+          const vb = SW.mapWindow && SW.mapWindow.viewBounds ? SW.mapWindow.viewBounds() : null;
+          if (!vb) { SW.view.status("Open the map (Map in the header) to use its view as the filter."); return; }
+          setBox(vb); summary();
+        });
+        bBtns.appendChild(bData); bBtns.appendChild(bView);
+        boxRow.appendChild(bBtns);
+        body.appendChild(boxRow);
+        polyRow = U.el("div");
+        polyRow.style.cssText = "display:flex;gap:6px;align-items:center;margin:2px 0 6px 0;font-size:11px;";
+        const pDraw = U.el("button", "mini", "Draw on map…");
+        pDraw.title = "Click the vertices on the map; double-click, Enter or right-click closes the polygon, Esc cancels";
+        pDraw.addEventListener("click", function () {
+          if (!SW.mapWindow || !SW.mapWindow.pickPolygon) return;
+          modalApi.overlay.style.display = "none";
+          SW.view.status("Draw the filter polygon on the map: click the vertices; double-click, Enter or " +
+                         "right-click closes it; Esc cancels.");
+          SW.mapWindow.pickPolygon(function (pts) {
+            modalApi.overlay.style.display = "";
+            if (pts) fPoly = pts;
+            summary();
+          });
+        });
+        const pClr = U.el("button", "mini", "Clear");
+        pClr.addEventListener("click", () => { fPoly = null; summary(); });
+        polyInfo = U.el("span", null, "");
+        polyInfo.style.color = "var(--ink-3)";
+        polyRow.appendChild(pDraw); polyRow.appendChild(pClr); polyRow.appendChild(polyInfo);
+        body.appendChild(polyRow);
+        showChk = document.createElement("input"); showChk.type = "checkbox"; showChk.checked = true;
+        showRow = U.row(body, "Outline on the map", showChk, "Draw the filter's rectangle / polygon on the map with the layer");
+        fSel.addEventListener("change", function () {
+          if (fSel.value === "box" && bIn.lon0.value === "") setBox(dataBox());
+          summary();
+        });
         info = U.note(body, "");
         for (const e of [xSel, ySel, zSel, zKind, zUnit, relChk]) e.addEventListener("change", summary);
         zSel.addEventListener("change", function () {
@@ -20129,6 +20315,8 @@ SW.mapPoints = (function () {
                          style: Object.assign({}, DEF_STYLE, mag ? { field: mag, mode: "both" } : {}),
                          src: { file: t.name, crs: crsInp.value.trim() } };
             if (r.rel) ds.src.depth_ref = "surface";
+            const fs = filterSpec();
+            if (fs) ds.src.filter = fs;
             done(ds, r.dem, r.rel);
           } },
       ],
@@ -20174,17 +20362,22 @@ SW.mapPoints = (function () {
     for (let i = 0; i < ds.lon.length; i++) if (ds.z[i] !== null) idx.push(i);
     const zs = await demElevations(ds, idx);
     const surf = ds.lon.map(() => null);
-    let ok = 0;
+    let ok = 0, sea = 0;
     idx.forEach(function (i, k) {
       if (zs[k] === null) return;
-      surf[i] = zs[k];
-      ds.z[i] = Math.round((zs[k] + ds.z[i]) * 100) / 100;
+      // en el mar la superficie es la del agua (cota 0): las teselas Terrarium
+      // en línea no traen batimetría al detalle que se leen (dan 0) y un DEM
+      // local podría traerla — así el resultado no depende de la fuente
+      const e = Math.max(0, zs[k]);
+      if (zs[k] <= 0) sea++;
+      surf[i] = e;
+      ds.z[i] = Math.round((e + ds.z[i]) * 100) / 100;
       ok++;
     });
     const fname = "surface elev (m)";
     ds.fields.push({ name: fname, num: true });
     ds.attrs[fname] = surf;
-    return { ok: ok, miss: idx.length - ok };
+    return { ok: ok, miss: idx.length - ok, sea: sea };
   }
 
   async function importFiles(files) {
@@ -20202,6 +20395,7 @@ SW.mapPoints = (function () {
       if (rel) rr = await depthFromSurface(ds);
       add(ds);
       if (rr) SW.view.status("Depths converted to real elevation (DEM − depth) for " + rr.ok.toLocaleString() + " point(s)" +
+        (rr.sea ? " (" + rr.sea.toLocaleString() + " at sea, from the sea surface)" : "") +
         (rr.miss ? "; " + rr.miss.toLocaleString() + " outside any DEM keep the depth from sea level" : "") + ".");
     });
   }
@@ -20285,9 +20479,47 @@ SW.mapPoints = (function () {
     return c;
   }
   /* v = {cx, cy, k (px por unidad de mundo), W, H} */
+  /* punto en polígono (par-impar) */
+  function inPoly(P, x, y) {
+    let c = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const xi = P[i][0], yi = P[i][1], xj = P[j][0], yj = P[j][1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  /* contorno del filtro con que se importó la capa (rectángulo o polígono) */
+  function filterRing(f) {
+    if (!f) return null;
+    if (f.kind === "poly" && Array.isArray(f.poly) && f.poly.length >= 3) return f.poly;
+    if (f.kind === "box" && Array.isArray(f.bbox)) {
+      const b = f.bbox;
+      if (b.some(v => v === null || !isFinite(v))) return null;
+      const r = [];
+      // en Mercator paralelos y meridianos son rectos: bastan las esquinas
+      r.push([b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]);
+      return r;
+    }
+    return null;
+  }
   function drawOnMap(ctx, v) {
     if (!st.show) return;
     const sx = wx => (wx - v.cx) * v.k + v.W / 2, sy = wy => (wy - v.cy) * v.k + v.H / 2;
+    for (const ds of list()) {
+      if (ds.visible === false) continue;
+      const f = (ds.src || {}).filter;
+      const ring = f && f.show !== false ? filterRing(f) : null;
+      if (!ring) continue;
+      const toW = SW.mapWindow.toW;
+      ctx.save();
+      ctx.beginPath();
+      ring.forEach(function (p, i) { const w = toW(p[0], p[1]); i ? ctx.lineTo(sx(w[0]), sy(w[1])) : ctx.moveTo(sx(w[0]), sy(w[1])); });
+      ctx.closePath();
+      ctx.setLineDash([8, 5]);
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = "#0ea5e9"; ctx.stroke();
+      ctx.restore();
+    }
     for (const ds of list()) {
       if (ds.visible === false || !ds.lon.length) continue;
       const w = worldOf(ds), G = dsGroups(ds), sym = G.sym, g = G.g;
