@@ -617,6 +617,26 @@ body {
 #canvas-actions #edit-delete:not(:disabled):hover {
   background: #dc2a2a; box-shadow: 0 2px 10px rgba(200,30,30,.52);
 }
+/* grupo de vista (Zoom in/out y lupa): mismo tono neutro que el historial;
+   la lupa armada se resalta para que se note que el próximo arrastre
+   encuadra en vez de panear */
+#canvas-actions .ca-group-view {
+  background: linear-gradient(#eef2f7, #dde4ec); color: #3a4650;
+}
+#canvas-actions .ca-group-view:not(:disabled):hover {
+  background: linear-gradient(#f4f7fb, #e4e9f1);
+}
+#canvas-actions #ca-magnifier.active {
+  background: #2f6fb0; color: #fff; border-color: #2f6fb0;
+  box-shadow: 0 2px 10px rgba(47,111,176,.5);
+}
+#canvas-actions #ca-magnifier.active:hover { background: #3a7cc0; }
+/* rectángulo que se arrastra con la lupa */
+#magnifier-box {
+  position: absolute; z-index: 19; pointer-events: none; display: none;
+  border: 1.5px dashed #2f6fb0; background: rgba(47,111,176,.12);
+  border-radius: 2px;
+}
 #canvas-actions button:disabled {
   opacity: .45; box-shadow: none; cursor: default;
 }
@@ -739,6 +759,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6"/></symbol>
   <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2M8 11h6M11 8v6"/></symbol>
   <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2M8 11h6"/></symbol>
+  <symbol id="i-magnifier" viewBox="0 0 24 24"><path d="M3 8V3h5M16 3h5v5M3 16v5h5" stroke-dasharray="2 2"/><circle cx="13" cy="13" r="5"/><path d="M21 21l-4.5-4.5"/></symbol>
   <symbol id="i-cancel" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-delete" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6"/></symbol>
@@ -1213,7 +1234,12 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
       <button id="edit-done" title="Finish (right click)"><svg class="ic"><use href="#i-check"/></svg></button>
       <button id="edit-discard" title="Discard (Esc)"><svg class="ic"><use href="#i-cancel"/></svg></button>
       <button id="edit-delete" title="Delete selection (Del)"><svg class="ic"><use href="#i-delete"/></svg></button>
+      <span class="canvas-actions-sep"></span>
+      <button id="ca-zoom-in" class="ca-group-view" title="Zoom in"><svg class="ic"><use href="#i-zoom-in"/></svg></button>
+      <button id="ca-zoom-out" class="ca-group-view" title="Zoom out"><svg class="ic"><use href="#i-zoom-out"/></svg></button>
+      <button id="ca-magnifier" class="ca-group-view" title="Magnifier: drag a box to zoom into it (click zooms in at that point; Esc cancels)"><svg class="ic"><use href="#i-magnifier"/></svg></button>
     </div>
+    <div id="magnifier-box"></div>
   </div>
   </div>
 
@@ -1268,7 +1294,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 window.SW = window.SW || {};
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.38.0",
+  version: "0.39.0",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1280,6 +1306,11 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.39.0", date: "2026-12-04", highlights: [
+      "Zoom in / Zoom out buttons on the canvas, under Delete, and a " +
+        "Magnifier: drag a box over any part of the section to zoom into it " +
+        "(a click zooms 2× at that point; Esc cancels).",
+    ] },
     { version: "0.38.0", date: "2026-12-03", highlights: [
       "Density PNG export: the extent can be the current view of the profile " +
         "and cropped between two depths (km); the size can be given in pixels " +
@@ -31684,6 +31715,58 @@ SW.view = (function () {
     requestDraw();
   }
 
+  /* Encuadra el rectángulo de pantalla (px del canvas) a, b conservando la
+   * exageración vertical: la escala la fija el lado más restrictivo. */
+  function zoomToRect(a, b) {
+    const r = plotRect();
+    const s0 = xs(Math.min(a.x, b.x)), s1 = xs(Math.max(a.x, b.x));
+    const zTop = yz(Math.min(a.y, b.y)), zBot = yz(Math.max(a.y, b.y));
+    const L = s1 - s0, H = zTop - zBot;
+    if (!(L > 0) || !(H > 0) || r.w <= 0 || r.h <= 0) return;
+    state.scale = Math.min(r.w / L, r.h / (H * state.ve));
+    state.s0 = s0 - (r.w / state.scale - L) / 2;
+    state.zTop = zTop + (r.h / (state.scale * state.ve) - H) / 2;
+    requestDraw();
+  }
+
+  /* Lupa: se arma con su botón y el siguiente arrastre sobre el lienzo dibuja
+   * un rectángulo y encuadra esa zona; un click sin arrastrar acerca 2× en
+   * ese punto. Es de un solo uso (se desarma al terminar) y no cambia la
+   * herramienta activa, así se puede acercar en mitad de una edición. */
+  const magnifier = { armed: false, drag: null };
+  function setMagnifier(on) {
+    magnifier.armed = !!on;
+    if (!on) magnifier.drag = null;
+    const b = $("ca-magnifier");
+    if (b) b.classList.toggle("active", magnifier.armed);
+    const box = $("magnifier-box");
+    if (box) box.style.display = "none";
+    if (cv) cv.style.cursor = magnifier.armed ? "zoom-in" : "";
+    if (on && SW.view.status)
+      SW.view.status("Magnifier: drag a box over the area to zoom into (Esc cancels).");
+  }
+  function drawMagnifierBox(a, b) {
+    const box = $("magnifier-box");
+    if (!box) return;
+    const ox = cv.offsetLeft, oy = cv.offsetTop;
+    box.style.display = "block";
+    box.style.left = (ox + Math.min(a.x, b.x)) + "px";
+    box.style.top = (oy + Math.min(a.y, b.y)) + "px";
+    box.style.width = Math.abs(b.x - a.x) + "px";
+    box.style.height = Math.abs(b.y - a.y) + "px";
+  }
+  function finishMagnifier(pos) {
+    const d = magnifier.drag;
+    setMagnifier(false);
+    if (!d) return;
+    if (Math.abs(pos.x - d.x0) < 8 || Math.abs(pos.y - d.y0) < 8) {
+      if (Math.hypot(pos.x - d.x0, pos.y - d.y0) < 8) zoomBy(2, pos);
+      else SW.view.status("Magnifier: box too thin, nothing zoomed.");
+      return;
+    }
+    zoomToRect({ x: d.x0, y: d.y0 }, pos);
+  }
+
   function wireCanvas() {
     /* Click-vs-drag: el down no decide nada por sí solo salvo que la tool
      * activa declare captura de arrastre (onDown -> "capture", p. ej. vertex,
@@ -31737,6 +31820,15 @@ SW.view = (function () {
         document.body.classList.add("touch-input");
       const pos = mousePos(e);
       lastPos = pos;
+      if (magnifier.armed && e.button === 0 && !gesture && !capturing &&
+          !pointers.size) {
+        magnifier.drag = { id: e.pointerId, x0: pos.x, y0: pos.y };
+        if (cv.setPointerCapture) {
+          try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignora */ }
+        }
+        e.preventDefault();
+        return;
+      }
       pointers.set(e.pointerId, { x: pos.x, y: pos.y, x0: pos.x, y0: pos.y,
                                   type: lastPointerType, held: true,
                                   t0: Date.now() });
@@ -31791,6 +31883,11 @@ SW.view = (function () {
           !pointers.has(e.pointerId)) return;
       const pos = mousePos(e);
       lastPos = pos;
+      if (magnifier.drag) {
+        if (e.pointerId === magnifier.drag.id)
+          drawMagnifierBox({ x: magnifier.drag.x0, y: magnifier.drag.y0 }, pos);
+        return;
+      }
       const rec = pointers.get(e.pointerId);
       if (rec) { rec.x = pos.x; rec.y = pos.y; }
       if (rec && rec.modifier) return;
@@ -31835,7 +31932,8 @@ SW.view = (function () {
         }
       } else if (e.pointerType !== "touch") {
         // hover: sólo existe con mouse o con un lápiz que lo reporta
-        cv.style.cursor = SW.render.hitEndLabel && SW.render.hitEndLabel(pos)
+        cv.style.cursor = magnifier.armed ? "zoom-in"
+          : SW.render.hitEndLabel && SW.render.hitEndLabel(pos)
           ? "pointer" : "";
         SW.tools.dispatch("onMove", e, pos);
       }
@@ -31843,6 +31941,10 @@ SW.view = (function () {
     });
 
     function endPointer(e) {
+      if (magnifier.drag) {
+        if (e.pointerId === magnifier.drag.id) finishMagnifier(mousePos(e));
+        return;
+      }
       const wasTracked = pointers.has(e.pointerId);
       const rec0 = pointers.get(e.pointerId);
       pointers.delete(e.pointerId);
@@ -31914,6 +32016,7 @@ SW.view = (function () {
       else if (state.panning) endPan();
     });
     window.addEventListener("blur", function () {
+      if (magnifier.drag) setMagnifier(false);
       pointers.clear();
       cancelLongPress();
       if (capturing) finishCapture();
@@ -31921,6 +32024,7 @@ SW.view = (function () {
       pendingClick = null;
     });
     window.addEventListener("pointercancel", function (e) {
+      if (magnifier.drag && e.pointerId === magnifier.drag.id) setMagnifier(false);
       cancelLongPress();
       longPressFired = false;
       pointers.delete(e.pointerId);
@@ -31978,6 +32082,10 @@ SW.view = (function () {
     if (del) del.addEventListener("click", function () {
       SW.actions.deleteSelected();
     });
+    const zin = $("ca-zoom-in"), zout = $("ca-zoom-out"), mag = $("ca-magnifier");
+    if (zin) zin.addEventListener("click", () => zoomBy(1.35));
+    if (zout) zout.addEventListener("click", () => zoomBy(1 / 1.35));
+    if (mag) mag.addEventListener("click", () => setMagnifier(!magnifier.armed));
   }
 
   function wireKeyboard() {
@@ -31991,6 +32099,9 @@ SW.view = (function () {
         return;
       }
       if (SW.ui && SW.ui.isOpen()) return;
+      if (magnifier.armed && e.key === "Escape") {
+        setMagnifier(false); e.preventDefault(); return;
+      }
       // disposición de la ventana: teclas fijas, no reasignables
       if (e.key === "F9") { SW.actions.toggleRail(); e.preventDefault(); return; }
       if (e.key === "F10") { SW.actions.togglePanels(); e.preventDefault(); return; }
