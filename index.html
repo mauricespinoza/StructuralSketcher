@@ -820,6 +820,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   <div class="hgroup">
     <button id="export-svg" title="Export view as SVG"><svg class="ic"><use href="#i-export-img"/></svg>SVG</button>
     <button id="export-png" title="Export view as PNG"><svg class="ic"><use href="#i-export-img"/></svg>PNG</button>
+    <button id="export-jpg" title="Export view as JPG (white background)"><svg class="ic"><use href="#i-export-img"/></svg>JPG</button>
     <button id="add-topo-btn" disabled title="Add topography from a free DEM (Terrarium / Copernicus GLO-30) under the section trace. Available once the section is georeferenced: a 3D shapefile or a SEG-Y with coordinates has been imported."><svg class="ic"><use href="#i-add-topo"/></svg>Topo</button>
     <button id="export-shp3d-btn" disabled title="Export the drawn lines as 3D shapefiles (PolyLineZ, one per type, zipped with .prj). Available once the section is georeferenced: a 3D shapefile or a SEG-Y with coordinates has been imported."><svg class="ic"><use href="#i-export-img"/></svg>SHP 3D</button>
   </div>
@@ -1294,7 +1295,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 window.SW = window.SW || {};
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.39.0",
+  version: "0.40.0",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1306,6 +1307,11 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.40.0", date: "2026-12-12", highlights: [
+      "Export JPG (header, next to PNG): the current view as a JPEG on a " +
+        "white background — handy for SEG-Y lines and other picture-heavy " +
+        "sections, much lighter than PNG.",
+    ] },
     { version: "0.39.0", date: "2026-12-04", highlights: [
       "Zoom in / Zoom out buttons on the canvas, under Delete, and a " +
         "Magnifier: drag a box over any part of the section to zoom into it " +
@@ -7532,7 +7538,28 @@ SW.exporter = (function () {
     });
   }
 
-  return { buildSVG, exportSVG, exportPNG };
+  /* JPG: sin canal alfa, así que el lienzo se compone sobre blanco (las
+   * zonas transparentes saldrían negras). Calidad 0.92. */
+  function exportJPG() {
+    const cv = SW.view.cv;
+    const out = document.createElement("canvas");
+    out.width = cv.width; out.height = cv.height;
+    const ctx = out.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(cv, 0, 0);
+    const data = out.toDataURL("image/jpeg", 0.92);
+    SW.bridge.call("saveExport", {
+      format: "jpg", data: data,
+      suggested_name: SW.model.state.sec.name || "section",
+    }, function (res) {
+      if (res && res.ok === false)
+        SW.view.status("Export failed: " + res.error);
+      else SW.view.status("Exported JPG.");
+    });
+  }
+
+  return { buildSVG, exportSVG, exportPNG, exportJPG };
 })();
 
 /* ==== js/bridge.js ==== */
@@ -7780,7 +7807,7 @@ SW.bridge = (function () {
     saveExport: function (p) {
       const a = document.createElement("a");
       let url = null;
-      if (p.format === "png") {
+      if (p.format === "png" || p.format === "jpg") {
         a.href = p.data;
       } else if (p.format === "zip") {
         url = URL.createObjectURL(new Blob([p.data], { type: "application/zip" }));
@@ -32318,6 +32345,7 @@ SW.view = (function () {
 
     $("export-svg").addEventListener("click", SW.exporter.exportSVG);
     $("export-png").addEventListener("click", SW.exporter.exportPNG);
+    $("export-jpg").addEventListener("click", SW.exporter.exportJPG);
     $("add-topo-btn").addEventListener("click", () => SW.actions.addTopography());
     $("export-shp3d-btn").addEventListener("click", () => SW.actions.exportShapefile3D());
     $("map-btn").addEventListener("click", () => SW.actions.openMap());
