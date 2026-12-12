@@ -22,7 +22,7 @@ python3 -m http.server 8080   # then open http://localhost:8080
 Oriented for both desktop (mouse + keyboard) and tablet (touch + pencil):
 
 - **Header** — logo, document name, file (new/open/save/save as), image
-  import, data import (shapefile/SEG-Y), section setup, SVG/PNG export, **Versions** (drop-down list of
+  import, data import (shapefile/SEG-Y), section setup, SVG/PNG/JPG export, **Versions** (drop-down list of
   saved snapshots), and toggles for the tool rail, side panels, fullscreen
   and settings.
 - **Second bar** — vertical exaggeration, zoom, zoom-to-extent, icon
