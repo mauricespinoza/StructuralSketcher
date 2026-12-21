@@ -202,9 +202,7 @@ interpreting it.
   axes, a colour bar, a title and the vertical exaggeration written on the
   figure (V.E. at a chosen velocity for time sections).
 - **Save chain / Load chain** stores the steps and parameters as JSON, so a
-  result can be reproduced; **Methods text** writes an English methods
-  paragraph (Basic steps in one sentence, Advanced steps with their
-  parameters) and only the references of the steps used.
+  result can be reproduced.
 
 Tests for the processing code run with `node --test tests/*.test.mjs`
 (Node 20+, no dependencies).

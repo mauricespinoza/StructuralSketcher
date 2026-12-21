@@ -567,7 +567,6 @@ footer > span { flex: none; }
 .seis-why { font-size: 10.5px; color: #b45309; margin: 0 0 4px 20px; line-height: 1.35; }
 .seis-io { flex-wrap: wrap; }
 .seis-ovl { display: inline-flex; gap: 6px; align-items: center; }
-textarea.seis-methods { width: 100%; box-sizing: border-box; font: 12px/1.45 system-ui, sans-serif; }
 .seis-step textarea.seis-text { width: 150px; font: 11px ui-monospace, Consolas, monospace; }
 .seis-disp { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px;
   color: var(--ink-2); margin-bottom: 6px; align-items: center; }
@@ -1352,8 +1351,8 @@ SW.APP = {
         "f-k dip filter, dip, structure-oriented filter, time → depth) " +
         "with the reason each Advanced step needs justifying.",
       "Exports: SEG-Y with the original headers, PNG/SVG figure with axes, " +
-        "colour bar and explicit vertical exaggeration, the chain as JSON " +
-        "and a methods paragraph with references. SEG-Y import now shows " +
+        "colour bar and explicit vertical exaggeration, and the chain as " +
+        "JSON. SEG-Y import now shows " +
         "the full text header, QC ranges, coordinate bytes and polarity.",
     ] },
     { version: "0.40.0", date: "2026-12-12", highlights: [
@@ -14962,8 +14961,6 @@ SW.seisRun = (function () {
           });
           inp.click();
         });
-        mkBtn("Methods text…", "A methods paragraph for a paper: basic steps named, advanced steps with their parameters, and the references",
-          showMethods);
         left.appendChild(io);
 
         prevCv = UI.el("canvas", "seis-preview"); prevCv.width = 760; prevCv.height = 400;
@@ -15054,32 +15051,6 @@ SW.seisRun = (function () {
         colorbar: { palette: disp.palette, lo: L.top.lo, hi: L.top.hi, kind: sec.kind },
         note: "Preview fitted to the panel: its V.E. is the one printed above; " +
               "set the V.E. of a figure on export (the section view has its own V.E.).",
-      });
-    }
-
-    function showMethods() {
-      const txt = S.methodsText(chain, { line: meta.segy_name || img.name,
-        app: "StructuralSketcher " + ((SW.APP && SW.APP.version) || "") });
-      UI.modal({
-        title: "Methods text",
-        wide: true,
-        build: function (body) {
-          UI.note(body, "Basic steps are named in one sentence; advanced steps carry their parameters " +
-            "and references, because they can change the structural interpretation. Edit freely.");
-          const ta = UI.el("textarea", "seis-methods");
-          ta.value = txt; ta.rows = 16; ta.readOnly = false;
-          body.appendChild(ta);
-          const b = UI.el("button", "mini", "Copy");
-          b.addEventListener("click", function () {
-            ta.select();
-            const ok = () => SW.view.status("Methods text copied.");
-            if (navigator.clipboard && navigator.clipboard.writeText)
-              navigator.clipboard.writeText(ta.value).then(ok, function () { document.execCommand("copy"); ok(); });
-            else { document.execCommand("copy"); ok(); }
-          });
-          body.appendChild(b);
-        },
-        buttons: [{ label: "Close" }],
       });
     }
 
