@@ -541,6 +541,34 @@ footer > span { flex: none; }
 /* Diálogos que necesitan más aire que el de Settings (calibración con su
    texto explicativo, configuración de la sección). */
 .modal-wide { width: 620px; }
+/* Procesamiento sísmico: cadena a la izquierda, vista previa a la derecha. */
+.seis-modal { width: 1180px; }
+.seis-modal .modal-body .row label { flex: 0 0 46%; }
+.seis-cols { display: flex; gap: 12px; align-items: flex-start; }
+.seis-left { flex: 0 0 330px; min-width: 0; }
+.seis-right { flex: 1 1 auto; min-width: 0; }
+.seis-right canvas { position: static; inset: auto; cursor: default;
+  touch-action: auto; display: block; width: 100%; height: auto;
+  border: 1px solid var(--grid); border-radius: 4px; margin-bottom: 6px; }
+.seis-h { font-size: 11px; font-weight: 600; color: var(--ink-2); margin: 2px 0 6px; }
+.seis-steps { max-height: 420px; overflow-y: auto; margin-bottom: 6px; }
+.seis-step { border: 1px solid var(--grid-strong); border-radius: 5px;
+  padding: 4px 6px; margin-bottom: 5px; background: var(--surface); }
+.seis-step.off { opacity: .55; }
+.seis-step-head { display: flex; align-items: center; gap: 4px; margin-bottom: 3px; }
+.seis-step-name { flex: 1 1 auto; font-size: 12px; font-weight: 600; }
+.seis-step .seis-param { margin-bottom: 3px; font-size: 11px; }
+.seis-step .seis-param input { width: 80px; }
+.seis-disp { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px;
+  color: var(--ink-2); margin-bottom: 6px; align-items: center; }
+.seis-disp input { width: 64px; }
+.seis-prog { font-size: 11px; color: var(--accent); min-height: 15px; }
+.seis-qc { font: 11px/1.35 ui-monospace, Consolas, monospace; margin: 0 0 6px;
+  white-space: pre-wrap; color: var(--ink-2); }
+.seis-hdr summary { cursor: pointer; font-size: 11px; color: var(--ink-2); }
+.seis-hdr pre { font: 10.5px/1.3 ui-monospace, Consolas, monospace; max-height: 260px;
+  overflow: auto; background: var(--ruler-bg); padding: 6px; margin: 4px 0 8px;
+  white-space: pre; }
 .modal-body textarea { font: inherit; }
 .modal-body .row label { flex: 0 0 46%; }
 
@@ -12513,8 +12541,19 @@ SW.actions = SW.actions || {};
         placement: cfg.placement, reversed: !!cfg.reverse,
         layout: "rows",
         index: indexToBase64(index),
+        // el original (amplitudes + cabeceras) queda en SW.seisStore con
+        // esta clave; el procesamiento parte siempre de él
+        original_key: null, polarity: cfg.polarity === -1 ? -1 : 1,
+        coord_bytes: data.coord_bytes || { mode: "auto" },
       },
     };
+    img.calibration_meta.original_key = img.id;
+    if (SW.seisStore)
+      SW.seisStore.put(img.id, data, f.name).then(function (saved) {
+        if (!saved) SW.view.status("SEG-Y: the original amplitudes are kept for " +
+          "this session only (browser storage unavailable or full); " +
+          "processing after reopening will ask for the .sgy again.");
+      });
     // No-undoable, igual que el plugin (importar crea una sección nueva sin
     // pila de undo); se borra con Delete image.
     if (cfg.new_trace) SW.model.state.sec.geo_trace = cfg.new_trace;
@@ -12532,8 +12571,10 @@ SW.actions = SW.actions || {};
       (cfg.s_left / 1000).toFixed(2) + " to " + (cfg.s_right / 1000).toFixed(2) +
       " km" + (cfg.placement === "trace" ? " (on the section trace)" : "") +
       " — vertical axis: " + vText + "." +
+      (cfg.polarity === -1 ? " Polarity reversed." : "") +
       (data.truncated ? "  ⚠ Read only the first " + data.n_traces +
-        " traces (16M-sample read guard)." : ""));
+        " traces (16M-sample read guard)." : "") +
+      " Process it from the Images panel (Process…).");
   }
 
   function doRender(f, data, cfg) {
@@ -12541,7 +12582,12 @@ SW.actions = SW.actions || {};
     // un frame para pintar el mensaje antes del cálculo largo
     setTimeout(function () {
       try {
-        const png = renderAmplitude(data.amplitude, data.n_traces,
+        let amp = data.amplitude;
+        if (cfg.polarity === -1) {       // sólo para el display: el original queda igual
+          amp = new Float32Array(amp.length);
+          for (let i = 0; i < amp.length; i++) amp[i] = -data.amplitude[i];
+        }
+        const png = renderAmplitude(amp, data.n_traces,
                                     data.n_samples, cfg.palette,
                                     cfg.clip_pct, cfg.gain, cfg.reverse);
         placeSegy(f, data, png.data_url, png.w, png.h, png.index, cfg);
@@ -12557,11 +12603,11 @@ SW.actions = SW.actions || {};
     const totalMs = data.n_samples * data.dt_ms;
     const onTrace = placeOnTrace(data);
     let paletteSel, clipInp, gainInp, spaceInp, placeSel, domSel, velInp,
-        datumInp, delayChk, crsSel, zoneInp, hemiSel, wktInp, syncCrs;
+        datumInp, delayChk, crsSel, zoneInp, hemiSel, wktInp, syncCrs, polChk;
     const names = paletteNames();
     U.modal({
       title: "Import SEG-Y — " + String(f.name || "seismic line"),
-      build: function (body) {
+      build: function (body, api) {
         U.note(body, "Read " + data.n_traces + " traces × " +
           data.n_samples + " samples (" + FORMAT_NAME[data.sample_format] +
           (data.little_endian ? ", little-endian" : "") + "), " +
@@ -12577,6 +12623,74 @@ SW.actions = SW.actions || {};
         if (data.text_header)
           U.note(body, "Header: " + data.text_header.slice(0, 240) +
                        (data.text_header.length > 240 ? "…" : ""));
+        // QC: rangos de CDP y coordenadas + cabecera textual completa
+        const qc = [];
+        if (data.cdp_range) qc.push("CDP (byte 21): " + data.cdp_range.first +
+                                    " → " + data.cdp_range.last);
+        if (data.trace_range) qc.push("Trace number (byte 1): " +
+          data.trace_range.first + " → " + data.trace_range.last);
+        if (data.coord_range) qc.push("X " + data.coord_range.xmin.toFixed(1) +
+          " … " + data.coord_range.xmax.toFixed(1) + ", Y " +
+          data.coord_range.ymin.toFixed(1) + " … " + data.coord_range.ymax.toFixed(1));
+        if (qc.length) U.note(body, qc.join(" · "));
+        if (data.text_lines) {
+          const det = U.el("details", "seis-hdr");
+          det.appendChild(U.el("summary", null, "Text header (40 × 80)"));
+          det.appendChild(U.el("pre", null, data.text_lines.join("\n")));
+          body.appendChild(det);
+        }
+        // bytes de coordenadas: auto o definidos por el usuario
+        const cb = data.coord_bytes || { mode: "auto" };
+        const PRESET = { cdp: [181, 185, 71], source: [73, 77, 71], group: [81, 85, 71] };
+        const cur = cb.mode === "auto" ? "auto" :
+          (Object.keys(PRESET).find(k => PRESET[k][0] === cb.x && PRESET[k][1] === cb.y &&
+                                         PRESET[k][2] === cb.scalar) || "custom");
+        const cbSel = U.select([
+          { value: "auto", label: "Auto: CDP 181/185, else source 73/77" },
+          { value: "cdp", label: "CDP X/Y (181/185)" },
+          { value: "source", label: "Source X/Y (73/77)" },
+          { value: "group", label: "Group X/Y (81/85)" },
+          { value: "custom", label: "Custom bytes…" }], cur);
+        U.row(body, "Coordinate bytes", cbSel,
+              "Trace-header bytes (1-based) of the X and Y coordinates and of " +
+              "their scalar (byte 71 in the standard: > 0 multiplies, < 0 divides).");
+        const xbI = U.numberInput(cb.x || 181, 1, 1, 237);
+        const ybI = U.numberInput(cb.y || 185, 1, 1, 237);
+        const sbI = U.numberInput(cb.scalar === undefined ? 71 : cb.scalar, 1, 0, 239);
+        for (const i of [xbI, ybI, sbI]) i.style.width = "60px";
+        const cbRow = U.el("div", "row");
+        cbRow.appendChild(U.el("label", null, "X / Y / scalar byte (0 = none)"));
+        cbRow.appendChild(xbI); cbRow.appendChild(ybI); cbRow.appendChild(sbI);
+        const cbBtn = U.el("button", "mini", "Re-read");
+        cbBtn.title = "Recompute the coordinates with these bytes (the file is not read again)";
+        cbRow.appendChild(cbBtn);
+        body.appendChild(cbRow);
+        const syncCb = function () {
+          const p = PRESET[cbSel.value];
+          if (p) { xbI.value = p[0]; ybI.value = p[1]; sbI.value = p[2]; }
+          const custom = cbSel.value === "custom";
+          xbI.disabled = ybI.disabled = sbI.disabled = !custom;
+        };
+        cbSel.addEventListener("change", syncCb);
+        syncCb();
+        cbBtn.addEventListener("click", function () {
+          const want = cbSel.value === "auto" ? { mode: "auto" } :
+            { x: Math.round(+xbI.value), y: Math.round(+ybI.value),
+              scalar: Math.round(+sbI.value) };
+          try { setCoordBytes(data, want); }
+          catch (err) { SW.view.status("SEG-Y: " + err.message); return; }
+          api.close();
+          importDialog(f, data);
+          SW.view.status("SEG-Y: coordinates re-read from bytes " +
+            (want.mode === "auto" ? "auto" : want.x + "/" + want.y + " (scalar " +
+              (want.scalar || "none") + ")") +
+            (data.coords ? "." : " — they do not vary between traces."));
+        });
+        polChk = document.createElement("input");
+        polChk.type = "checkbox"; polChk.checked = false;
+        U.row(body, "Reverse polarity", polChk,
+              "Display the line with the opposite sign. The original amplitudes " +
+              "are kept unchanged; processing starts with a polarity step.");
         paletteSel = U.select(names.map(p => ({ value: p, label: p })),
                               names.indexOf("seismic_rwb") >= 0
                                 ? "seismic_rwb" : names[0]);
@@ -12706,6 +12820,7 @@ SW.actions = SW.actions || {};
             velocity: Math.max(1, +velInp.value || 3000),
             datum: +datumInp.value || 0,
             delay: delayChk.checked,
+            polarity: polChk.checked ? -1 : 1,
           });
         } },
       ],
@@ -13457,6 +13572,598 @@ window.SW = window.SW || {};
 
   SW.seis = seisFactory();
   SW.seis.factorySource = seisFactory.toString();
+})();
+
+/* ==== js/panels/seismic_process.js ====
+ * Procesamiento de una imagen SEG-Y: el dato original (amplitudes +
+ * cabeceras) se guarda al importar en IndexedDB (SW.seisStore) y desde acá
+ * se le aplica una cadena de pasos de SW.seis, con vista previa, espectro
+ * y QC; "Create image" agrega a la sección una imagen DERIVADA (la original
+ * no se toca). Los cálculos corren en un Web Worker (SW.seisRun) armado con
+ * el mismo código de SW.seis; si el navegador no lo permite, en el hilo
+ * principal. */
+"use strict";
+window.SW = window.SW || {};
+SW.actions = SW.actions || {};
+
+/* -- dato original ------------------------------------------------------- */
+SW.seisStore = (function () {
+  const mem = new Map();          // clave → original (los últimos 3)
+  const STORE = "seismic";
+  function remember(key, v) {
+    mem.delete(key); mem.set(key, v);
+    while (mem.size > 3) mem.delete(mem.keys().next().value);
+  }
+  /* Original desde un resultado de SW.segy.read. → Promise<true si quedó
+   * también en IndexedDB, false si sólo en memoria (sesión)>. */
+  function put(key, data, name) {
+    const v = {
+      name: name || "", n_traces: data.n_traces, n_samples: data.n_samples,
+      dt_ms: data.dt_ms, delay_ms: data.delay_ms, sample_format: data.sample_format,
+      little_endian: data.little_endian, coord_units: data.coord_units,
+      amplitude: data.amplitude, text_raw: data.text_raw, bin_raw: data.bin_raw,
+      ext_raw: data.ext_raw || null, trace_headers: data.trace_headers,
+      text_lines: data.text_lines || null, cdp_range: data.cdp_range || null,
+      coord_range: data.coord_range || null, spacing: data.spacing || null,
+    };
+    remember(key, v);
+    if (!SW.kv) return Promise.resolve(false);
+    return SW.kv.put(STORE, key, v).then(() => true, () => false);
+  }
+  function get(key) {
+    if (!key) return Promise.resolve(null);
+    if (mem.has(key)) return Promise.resolve(mem.get(key));
+    if (!SW.kv) return Promise.resolve(null);
+    return SW.kv.get(STORE, key).then(function (v) {
+      if (v) remember(key, v);
+      return v || null;
+    }, () => null);
+  }
+  return { put: put, get: get };
+})();
+
+/* -- ejecución en Web Worker -------------------------------------------- */
+SW.seisRun = (function () {
+  let url = null, workerBroken = false;
+  function workerUrl() {
+    if (url) return url;
+    const src = '"use strict";\nvar SEIS = (' + SW.seis.factorySource + ')();\n' +
+      "self.onmessage = function (e) {\n" +
+      "  var m = e.data;\n" +
+      "  try {\n" +
+      "    var sec = { data: m.data, nt: m.nt, ns: m.ns, dt: m.dt, t0: m.t0, domain: m.domain, kind: m.kind };\n" +
+      "    var out = SEIS.applyChain(sec, m.chain, function (i, n, label) {\n" +
+      "      self.postMessage({ type: 'progress', i: i, n: n, label: label });\n" +
+      "    });\n" +
+      "    self.postMessage({ type: 'result', data: out.data, nt: out.nt, ns: out.ns, dt: out.dt,\n" +
+      "                       t0: out.t0, domain: out.domain, kind: out.kind }, [out.data.buffer]);\n" +
+      "  } catch (err) {\n" +
+      "    self.postMessage({ type: 'error', message: String(err && err.message || err) });\n" +
+      "  }\n" +
+      "};\n";
+    url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+    return url;
+  }
+  function onMain(sec, chain, progress) {
+    return new Promise(function (ok, bad) {
+      setTimeout(function () {
+        try { ok(SW.seis.applyChain(sec, chain, progress)); }
+        catch (err) { bad(err); }
+      }, 20);
+    });
+  }
+  /* → { promise (sección resultado), cancel() }. La sección de entrada se
+   * copia al Worker: el original no se transfiere ni se modifica. */
+  function run(sec, chain, progress) {
+    let w = null, cancelled = false, rejectFn = null;
+    const promise = new Promise(function (ok, bad) {
+      rejectFn = bad;
+      const fallback = function () {
+        workerBroken = true;
+        if (w) { w.terminate(); w = null; }
+        if (!cancelled) onMain(sec, chain, progress).then(ok, bad);
+      };
+      if (workerBroken || typeof Worker === "undefined") { fallback(); return; }
+      try { w = new Worker(workerUrl()); }
+      catch (e) { fallback(); return; }
+      w.onmessage = function (e) {
+        const m = e.data;
+        if (m.type === "progress") { if (progress) progress(m.i, m.n, m.label); return; }
+        w.terminate(); w = null;
+        if (m.type === "result")
+          ok({ data: m.data, nt: m.nt, ns: m.ns, dt: m.dt, t0: m.t0, domain: m.domain, kind: m.kind });
+        else bad(new Error(m.message));
+      };
+      w.onerror = function (e) { e.preventDefault(); fallback(); };
+      w.postMessage({ data: sec.data, nt: sec.nt, ns: sec.ns, dt: sec.dt, t0: sec.t0 || 0,
+                      domain: sec.domain || "time", kind: sec.kind || "amplitude",
+                      chain: chain });
+    });
+    return {
+      promise: promise,
+      cancel: function () {
+        cancelled = true;
+        if (w) { w.terminate(); w = null; }
+        if (rejectFn) rejectFn(new Error("cancelled"));
+      },
+    };
+  }
+  return run;
+})();
+
+(function () {
+  const U = () => SW.ui;
+  const PALETTE_FOR = { amplitude: null, cosphase: null, phase: "seismic_rwb",
+                        envelope: "sequential", frequency: "sequential",
+                        coherence: "sequential" };
+  const SHORT = { polarity: "pol", agc: "agc", tpow: "tpow", tracenorm: "norm",
+                  bandpass: "bp", envelope: "env", phase: "phase",
+                  cosphase: "cosφ", instfreq: "freq" };
+
+  function downloadBlob(blob, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  function sectionOf(orig) {
+    return { data: orig.amplitude, nt: orig.n_traces, ns: orig.n_samples,
+             dt: orig.dt_ms / 1000, t0: 0, domain: "time", kind: "amplitude" };
+  }
+
+  /* QC: header textual completo y resumen de geometría. */
+  function qcBlock(parent, orig) {
+    const fmt = (SW.segy.FORMAT_NAME || {})[orig.sample_format] || ("format " + orig.sample_format);
+    const lines = ["Traces: " + orig.n_traces + "   Samples: " + orig.n_samples +
+      "   Interval: " + orig.dt_ms + " ms   Length: " +
+      (orig.n_samples * orig.dt_ms).toFixed(0) + " ms   Format: " + fmt +
+      (orig.little_endian ? " (little-endian)" : "")];
+    if (orig.cdp_range) lines.push("CDP (byte 21): " + orig.cdp_range.first + " → " +
+                                   orig.cdp_range.last);
+    if (orig.coord_range) {
+      const r = orig.coord_range;
+      lines.push("X: " + r.xmin.toFixed(1) + " … " + r.xmax.toFixed(1) + "   Y: " +
+                 r.ymin.toFixed(1) + " … " + r.ymax.toFixed(1) +
+                 (orig.spacing ? "   spacing " + orig.spacing.toFixed(2) + " m" : ""));
+    }
+    const p = U().el("pre", "seis-qc", lines.join("\n"));
+    parent.appendChild(p);
+    if (orig.text_lines && orig.text_lines.length) {
+      const det = U().el("details", "seis-hdr");
+      det.appendChild(U().el("summary", null, "Text header (40 × 80)"));
+      det.appendChild(U().el("pre", null, orig.text_lines.join("\n")));
+      parent.appendChild(det);
+    }
+  }
+
+  /* Dibuja la sección (índice de paleta) con ejes en un canvas. */
+  function drawPreview(cv, sec, disp, meta) {
+    const ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    const L = 56, R = 10, T = 10, B = 34;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+    if (!sec) return;
+    const rng = SW.seis.displayRange(sec, disp.clip);
+    const idx = SW.seis.toIndex(sec, rng.lo, rng.hi, disp.gain, false);
+    const png = SW.segy.pngFromIndex(idx, sec.nt, sec.ns, disp.palette);
+    const im = new Image();
+    im.onload = function () {
+      const pw = W - L - R, ph = H - T - B;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(im, L, T, pw, ph);
+      ctx.strokeStyle = "#52606d"; ctx.fillStyle = "#1f2933";
+      ctx.font = "10px system-ui, sans-serif"; ctx.lineWidth = 1;
+      ctx.strokeRect(L + 0.5, T + 0.5, pw, ph);
+      // eje vertical: tiempo (ms) o profundidad (m)
+      const unit = sec.domain === "depth" ? 1 : 1000;
+      const z0 = (sec.t0 || 0) * unit, z1 = z0 + sec.ns * sec.dt * unit;
+      const tick = niceStep((z1 - z0) / 8);
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      for (let z = Math.ceil(z0 / tick) * tick; z <= z1; z += tick) {
+        const y = T + (z - z0) / (z1 - z0) * ph;
+        ctx.beginPath(); ctx.moveTo(L - 4, y + 0.5); ctx.lineTo(L, y + 0.5); ctx.stroke();
+        ctx.fillText(String(Math.round(z)), L - 6, y);
+      }
+      ctx.save(); ctx.translate(12, T + ph / 2); ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = "center";
+      ctx.fillText(sec.domain === "depth" ? "Depth (m)" : "TWT (ms)", 0, 0); ctx.restore();
+      // eje horizontal: traza, CDP o distancia
+      let x0 = 1, x1 = sec.nt, lab = "Trace";
+      if (disp.axis === "cdp" && meta.cdp_range) {
+        x0 = meta.cdp_range.first; x1 = meta.cdp_range.last; lab = "CDP";
+      } else if (disp.axis === "distance") {
+        x0 = 0; x1 = (meta.s_right - meta.s_left); lab = "Distance (m)";
+      }
+      const xt = niceStep(Math.abs(x1 - x0) / 8) || 1;
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      const lo = Math.min(x0, x1), hi = Math.max(x0, x1);
+      for (let v = Math.ceil(lo / xt) * xt; v <= hi; v += xt) {
+        const x = L + (v - x0) / ((x1 - x0) || 1) * pw;
+        ctx.beginPath(); ctx.moveTo(x + 0.5, T + ph); ctx.lineTo(x + 0.5, T + ph + 4); ctx.stroke();
+        ctx.fillText(String(Math.round(v)), x, T + ph + 6);
+      }
+      ctx.fillText(lab + "   (fit to panel, not to scale: the section view applies the vertical exaggeration)",
+                   L + pw / 2, T + ph + 20);
+    };
+    im.src = png.data_url;
+  }
+
+  function niceStep(raw) {
+    if (!(raw > 0)) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  }
+
+  /* Espectro promedio: original (gris) y procesado (azul), en dB; esquinas
+   * del primer pasabanda activo en trazos. */
+  function drawSpectrum(cv, spOrig, spProc, chain) {
+    const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const L = 40, R = 10, T = 8, B = 22;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+    if (!spOrig) return;
+    const fmax = spOrig.freq[spOrig.freq.length - 1];
+    const pw = W - L - R, ph = H - T - B, dbMin = -60;
+    const X = f => L + f / fmax * pw, Y = d => T + Math.min(1, -Math.max(dbMin, d) / -dbMin) * ph;
+    ctx.strokeStyle = "#cfd5dc"; ctx.lineWidth = 1;
+    ctx.font = "10px system-ui, sans-serif"; ctx.fillStyle = "#52606d";
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    const ft = niceStep(fmax / 8);
+    for (let f = 0; f <= fmax + 1e-9; f += ft) {
+      ctx.beginPath(); ctx.moveTo(X(f) + 0.5, T); ctx.lineTo(X(f) + 0.5, T + ph); ctx.stroke();
+      ctx.fillText(String(Math.round(f)), X(f), T + ph + 3);
+    }
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let d = 0; d >= dbMin; d -= 20) {
+      ctx.beginPath(); ctx.moveTo(L, Y(d) + 0.5); ctx.lineTo(L + pw, Y(d) + 0.5); ctx.stroke();
+      ctx.fillText(d + " dB", L - 3, Y(d));
+    }
+    const line = function (sp, color) {
+      ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let k = 0; k < sp.freq.length; k++) {
+        const x = X(sp.freq[k]), y = Y(sp.db[k]);
+        if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+    };
+    line(spOrig, "#8a96a3");
+    if (spProc) line(spProc, "#2563eb");
+    const bp = (chain || []).find(s => s.op === "bandpass" && s.on !== false);
+    if (bp) {
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706"; ctx.lineWidth = 1;
+      for (const f of [bp.params.f_low, bp.params.f_high])
+        if (f > 0 && f < fmax) { ctx.beginPath(); ctx.moveTo(X(f) + 0.5, T); ctx.lineTo(X(f) + 0.5, T + ph); ctx.stroke(); }
+      ctx.setLineDash([]);
+    }
+    ctx.fillStyle = "#52606d"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Hz — grey: original, blue: processed (attributes excluded)", L + 4, T + 2);
+  }
+
+  /* -- imagen derivada ----------------------------------------------------- */
+
+  function createDerived(srcImg, key, chain, sec, disp) {
+    const meta0 = srcImg.calibration_meta || {};
+    const rng = SW.seis.displayRange(sec, disp.clip);
+    const idx = SW.seis.toIndex(sec, rng.lo, rng.hi, disp.gain, !!meta0.reversed);
+    const png = SW.segy.pngFromIndex(idx, sec.nt, sec.ns, disp.palette);
+    const tag = chain.filter(s => s.on !== false).map(s => SHORT[s.op] || s.op).join("+") || "copy";
+    const base = String(meta0.segy_name || srcImg.name || "segy").replace(/\.[^.]+$/, "");
+    const meta = Object.assign({}, meta0, {
+      palette: disp.palette, clip_pct: disp.clip, gain: disp.gain,
+      layout: "rows", index: SW.segy.indexToBase64(idx),
+      original_key: key, derived_from: srcImg.id,
+      chain: JSON.parse(JSON.stringify(chain)), kind: sec.kind,
+      display_lo: rng.lo, display_hi: rng.hi,
+    });
+    const img = {
+      id: SW.model.genId(), name: base + " · " + tag,
+      data_url: png.data_url, natural_w: png.w, natural_h: png.h,
+      s_left: srcImg.s_left, s_right: srcImg.s_right,
+      z_top: srcImg.z_top, z_bottom: srcImg.z_bottom,
+      opacity: 1, visible: true, locked: !!srcImg.locked,
+      calibration_meta: meta,
+    };
+    SW.model.state.sec.images.push(img);
+    if (SW.panels.images) SW.panels.images.render();
+    SW.view.setSelection([{ type: "image", id: img.id }]);
+    SW.view.requestDraw();
+    if (SW.project) SW.project.touch();
+    SW.view.status("Created \"" + img.name + "\" from the original SEG-Y (" +
+                   tag + "); the original image is unchanged.");
+    return img;
+  }
+
+  /* -- volver a enlazar el .sgy cuando el original no está ------------------ */
+
+  function relink(img, key, then) {
+    const meta = img.calibration_meta || {};
+    U().modal({
+      title: "Original SEG-Y not available",
+      build: function (body) {
+        U().note(body, "Processing works on the original amplitudes, which this " +
+          "browser keeps (IndexedDB) for lines imported with version 0.41 or " +
+          "later. They are not here for \"" + (img.name || "this image") + "\" " +
+          "(older import, another browser or cleared storage). Select the same " +
+          ".sgy (" + (meta.segy_name || "?") + ", " + meta.n_traces + " traces × " +
+          meta.n_samples + " samples) to continue.");
+      },
+      buttons: [
+        { label: "Cancel" },
+        { label: "Select the .sgy…", primary: true, action: function () {
+          const inp = document.createElement("input");
+          inp.type = "file"; inp.accept = ".sgy,.segy";
+          inp.addEventListener("change", function () {
+            const f = inp.files && inp.files[0];
+            if (!f) return;
+            SW.view.status("SEG-Y: reading " + f.name + "…");
+            SW.segy.read(f, { coordBytes: meta.coord_bytes }).then(function (data) {
+              if (data.n_traces !== meta.n_traces || data.n_samples !== meta.n_samples) {
+                SW.view.status("That file has " + data.n_traces + " × " + data.n_samples +
+                  " samples; the image was made from " + meta.n_traces + " × " +
+                  meta.n_samples + ". Not the same line.");
+                return;
+              }
+              return SW.seisStore.put(key, data, f.name).then(function () { then(); });
+            }).catch(function (err) {
+              SW.view.status("SEG-Y: " + (err && err.message ? err.message : err));
+            });
+          });
+          inp.click();
+        } },
+      ],
+    });
+  }
+
+  /* -- panel ----------------------------------------------------------------- */
+
+  SW.actions.seismicProcess = function (img) {
+    const meta = (img && img.calibration_meta) || {};
+    if (meta.type !== "segy") { SW.view.status("Processing: select a SEG-Y image."); return; }
+    const key = meta.original_key || img.id;
+    SW.seisStore.get(key).then(function (orig) {
+      if (!orig) { relink(img, key, () => SW.actions.seismicProcess(img)); return; }
+      openPanel(img, key, orig);
+    });
+  };
+
+  function openPanel(img, key, orig) {
+    const meta = img.calibration_meta || {};
+    const S = SW.seis, UI = U();
+    const src = sectionOf(orig);
+    let chain = Array.isArray(meta.chain) ? S.normalizeChain(meta.chain)
+              : (meta.polarity === -1 ? [{ op: "polarity", params: {}, on: true }] : []);
+    const disp = {
+      palette: meta.palette || "grayscale", clip: +meta.clip_pct || 98,
+      gain: +meta.gain || 1, axis: "trace",
+    };
+    let result = null, resultChainJson = null, job = null, timer = null;
+    const spOrig = S.meanSpectrum(src);
+    let spProc = null;
+    let stepsBox, prevCv, specCv, progEl, palSel, clipInp, gainInp, axisSel, createBtn;
+
+    const api = UI.modal({
+      title: "Seismic processing — " + (img.name || "SEG-Y"),
+      build: function (body) {
+        const box = body.parentNode;
+        box.classList.add("seis-modal");
+        qcBlock(body, orig);
+        const cols = UI.el("div", "seis-cols");
+        const left = UI.el("div", "seis-left"), right = UI.el("div", "seis-right");
+        cols.appendChild(left); cols.appendChild(right); body.appendChild(cols);
+
+        left.appendChild(UI.el("div", "seis-h", "Processing chain (top to bottom)"));
+        stepsBox = UI.el("div", "seis-steps");
+        left.appendChild(stepsBox);
+        const add = UI.el("div", "row");
+        const groups = {};
+        for (const op of Object.keys(S.OPS)) (groups[S.OPS[op].group] = groups[S.OPS[op].group] || []).push(op);
+        const addSel = UI.el("select", "seis-add");
+        for (const g of Object.keys(groups)) {
+          const og = document.createElement("optgroup"); og.label = g;
+          for (const op of groups[g]) { const o = UI.el("option", null, S.OPS[op].label); o.value = op; og.appendChild(o); }
+          addSel.appendChild(og);
+        }
+        const addBtn = UI.el("button", "mini seis-add-btn", "Add step");
+        addBtn.addEventListener("click", function () {
+          chain.push({ op: addSel.value, params: S.defaults(addSel.value), on: true });
+          renderSteps(); schedule();
+        });
+        add.appendChild(addSel); add.appendChild(addBtn);
+        left.appendChild(add);
+        const io = UI.el("div", "row");
+        const saveBtn = UI.el("button", "mini", "Save chain…");
+        saveBtn.title = "Download the chain (steps and parameters) as JSON, to apply it to other lines";
+        saveBtn.addEventListener("click", function () {
+          const doc = { format: "structuralsketcher-seismic-chain", version: 1,
+                        steps: S.normalizeChain(chain) };
+          downloadBlob(new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }),
+                       (img.name || "seismic").replace(/[^\w.-]+/g, "_") + "_chain.json");
+        });
+        const loadBtn = UI.el("button", "mini", "Load chain…");
+        loadBtn.addEventListener("click", function () {
+          const inp = document.createElement("input");
+          inp.type = "file"; inp.accept = ".json,application/json";
+          inp.addEventListener("change", function () {
+            const f = inp.files && inp.files[0];
+            if (!f) return;
+            f.text().then(function (t) {
+              const doc = JSON.parse(t);
+              chain = S.normalizeChain(Array.isArray(doc) ? doc : doc.steps);
+              renderSteps(); schedule();
+              SW.view.status("Loaded chain with " + chain.length + " steps from " + f.name + ".");
+            }).catch(function (err) {
+              SW.view.status("Chain: " + (err && err.message ? err.message : err));
+            });
+          });
+          inp.click();
+        });
+        io.appendChild(saveBtn); io.appendChild(loadBtn);
+        left.appendChild(io);
+
+        prevCv = UI.el("canvas", "seis-preview"); prevCv.width = 760; prevCv.height = 400;
+        right.appendChild(prevCv);
+        const dispRow = UI.el("div", "seis-disp");
+        palSel = UI.select(SW.segy.paletteNames().map(p => ({ value: p, label: p })), disp.palette);
+        clipInp = UI.numberInput(disp.clip, 0.5, 50, 100);
+        gainInp = UI.numberInput(disp.gain, 0.1, 0.1, 20);
+        axisSel = UI.select([{ value: "trace", label: "Trace" }, { value: "cdp", label: "CDP" },
+                             { value: "distance", label: "Distance (m)" }], "trace");
+        const lab = (t, c) => { const l = UI.el("label", null, t); l.appendChild(c); dispRow.appendChild(l); };
+        lab("Palette ", palSel); lab("Clip % ", clipInp); lab("Gain ", gainInp); lab("Axis ", axisSel);
+        right.appendChild(dispRow);
+        const redisplay = function () {
+          disp.palette = palSel.value;
+          disp.clip = Math.max(50, Math.min(100, +clipInp.value || 98));
+          disp.gain = Math.max(0.1, +gainInp.value || 1);
+          disp.axis = axisSel.value;
+          drawPreview(prevCv, result || src, disp, metaForAxes());
+        };
+        for (const c of [palSel, clipInp, gainInp, axisSel]) c.addEventListener("change", redisplay);
+        specCv = UI.el("canvas", "seis-spectrum"); specCv.width = 760; specCv.height = 150;
+        right.appendChild(specCv);
+        progEl = UI.el("div", "seis-prog", "");
+        right.appendChild(progEl);
+      },
+      onClose: function () { if (job) job.cancel(); clearTimeout(timer); },
+      buttons: [
+        { label: "Close" },
+        { label: "Create image", primary: true, keep: true, action: function () {
+          const want = JSON.stringify(S.normalizeChain(chain));
+          const go = function () { createDerived(img, key, S.normalizeChain(chain), result, disp); api.close(); };
+          if (result && resultChainJson === want) go();
+          else runNow().then(function (ok) { if (ok) go(); });
+          return false;
+        } },
+      ],
+    });
+    createBtn = api.foot.lastChild;
+
+    function metaForAxes() {
+      return { cdp_range: orig.cdp_range, s_left: img.s_left, s_right: img.s_right };
+    }
+
+    function renderSteps() {
+      stepsBox.textContent = "";
+      if (!chain.length)
+        stepsBox.appendChild(UI.el("p", "modal-note", "No steps: the preview shows the original. " +
+          "Suggested order for old lines: gain → bandpass → (noise attenuation) → attributes."));
+      chain.forEach(function (st, i) {
+        const def = S.OPS[st.op];
+        const card = UI.el("div", "seis-step" + (st.on === false ? " off" : ""));
+        const head = UI.el("div", "seis-step-head");
+        const on = document.createElement("input"); on.type = "checkbox"; on.checked = st.on !== false;
+        on.title = "Enable / disable this step";
+        on.addEventListener("change", () => { st.on = on.checked; renderSteps(); schedule(); });
+        head.appendChild(on);
+        head.appendChild(UI.el("span", "seis-step-name", (i + 1) + ". " + def.label));
+        const mk = (t, title, fn, dis) => {
+          const b = UI.el("button", "mini", t); b.title = title; b.disabled = !!dis;
+          b.addEventListener("click", fn); head.appendChild(b);
+        };
+        mk("▲", "Move up", () => { chain.splice(i - 1, 0, chain.splice(i, 1)[0]); renderSteps(); schedule(); }, i === 0);
+        mk("▼", "Move down", () => { chain.splice(i + 1, 0, chain.splice(i, 1)[0]); renderSteps(); schedule(); }, i === chain.length - 1);
+        mk("✕", "Remove", () => { chain.splice(i, 1); renderSteps(); schedule(); });
+        card.appendChild(head);
+        for (const q of def.params) {
+          let c;
+          if (q.options) {
+            c = UI.select(q.options.map(o => ({ value: o[0], label: o[1] })), st.params[q.key]);
+            c.addEventListener("change", () => { st.params[q.key] = c.value; schedule(); });
+          } else {
+            c = UI.numberInput(st.params[q.key], q.step, q.min, q.max);
+            c.addEventListener("change", () => {
+              const v = +c.value;
+              if (!isFinite(v)) { c.value = st.params[q.key]; return; }
+              st.params[q.key] = Math.max(q.min, Math.min(q.max, v));
+              c.value = st.params[q.key];
+              schedule();
+            });
+          }
+          const r = UI.row(card, q.label, c, q.title || "");
+          r.classList.add("seis-param");
+        }
+        stepsBox.appendChild(card);
+      });
+    }
+
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(runNow, 400);
+    }
+
+    /* Corre la cadena sobre el original; → Promise<bool>. */
+    function runNow() {
+      clearTimeout(timer);
+      if (job) job.cancel();
+      let norm;
+      try { norm = S.normalizeChain(chain); }
+      catch (err) { progEl.textContent = err.message; return Promise.resolve(false); }
+      const want = JSON.stringify(norm);
+      const active = norm.filter(s => s.on);
+      if (!active.length) {
+        result = null; resultChainJson = want; spProc = null;
+        drawPreview(prevCv, src, disp, metaForAxes());
+        drawSpectrum(specCv, spOrig, null, norm);
+        progEl.textContent = "Original amplitudes.";
+        return Promise.resolve(true);
+      }
+      const t0 = performance.now();
+      progEl.textContent = "Running…";
+      createBtn.disabled = true;
+      const my = SW.seisRun(src, norm, function (i, n, label) {
+        progEl.textContent = i < n ? "Step " + (i + 1) + "/" + n + ": " + label + "…" : "Rendering…";
+      });
+      job = my;
+      return my.promise.then(function (out) {
+        if (job !== my) return false;
+        job = null; createBtn.disabled = false;
+        result = out; resultChainJson = want;
+        const prevKind = disp.kindShown;
+        disp.kindShown = out.kind;
+        if (prevKind !== undefined && prevKind !== out.kind) {
+          const pal = PALETTE_FOR[out.kind] || (meta.palette || "grayscale");
+          disp.palette = pal; palSel.value = pal;
+        }
+        spProc = (out.kind === "amplitude") ? S.meanSpectrum(out) : null;
+        drawPreview(prevCv, out, disp, metaForAxes());
+        drawSpectrum(specCv, spOrig, spProc, norm);
+        progEl.textContent = "Done in " + ((performance.now() - t0) / 1000).toFixed(1) +
+          " s — " + active.length + " step(s); result: " + out.kind + ".";
+        return true;
+      }, function (err) {
+        if (job === my) { job = null; createBtn.disabled = false; }
+        if (err && err.message === "cancelled") return false;
+        progEl.textContent = "Error: " + (err && err.message ? err.message : err);
+        return false;
+      });
+    }
+
+    disp.kindShown = "amplitude";
+    renderSteps();
+    drawPreview(prevCv, src, disp, metaForAxes());
+    drawSpectrum(specCv, spOrig, null, chain);
+    if (chain.some(s => s.on !== false)) runNow();
+  }
+
+  /* Línea sintética de demostración (capas plegadas, falla normal e
+   * inversa, ruido aleatorio y coherente inclinado), escrita como SEG-Y y
+   * abierta por el importador normal. */
+  SW.actions.importSyntheticSegy = function () {
+    const syn = SW.seis.synthetic();
+    const nt = syn.noisy.nt, coords = [];
+    for (let i = 0; i < nt; i++) coords.push(350000 + i * 20, 7400000 + i * 15);
+    const buf = SW.segy.build({
+      data: syn.noisy.data, nt: nt, ns: syn.noisy.ns, dt: syn.noisy.dt, format: 1,
+      text: "STRUCTURALSKETCHER SYNTHETIC LINE (DEMO / TESTS)\n" +
+        "FOLDED LAYERS, A NORMAL FAULT (33 PCT) AND A REVERSE FAULT (70 PCT)\n" +
+        "RICKER 25 HZ, RANDOM NOISE S/N 2, DIPPING COHERENT NOISE 12 HZ 1.2-2.0 S\n" +
+        "300 TRACES, 25 M, 4 MS, 3 S TWT, IBM FLOAT\n" +
+        "CDP X/Y BYTES 181/185, SCALAR -100 (BYTE 71), UTM 19S",
+      coords: coords, scalar: -100, cdp0: 1001 });
+    const file = new File([buf], "synthetic_demo.sgy");
+    SW.actions.importSegyFile(file);
+  };
 })();
 
 /* ==== js/io/shapefile.js ====
@@ -18133,14 +18840,17 @@ SW.contours = (function () {
  * autoguardado) tiene unos pocos MB y sólo guarda texto: no le caben los
  * rasters del mapa ni un proyecto con imágenes grandes. IndexedDB guarda
  * Blobs tal cual (sin base64) con una cuota de cientos de MB a GB.
- * Almacenes: "rasters" (lista y archivos de los rasters del mapa) y
- * "autosave" (el documento cuando no cabe en localStorage). Todo es
+ * Almacenes: "rasters" (lista y archivos de los rasters del mapa),
+ * "autosave" (el documento cuando no cabe en localStorage) y "seismic"
+ * (amplitudes y cabeceras originales de cada SEG-Y importado, para
+ * procesarlo sin volver a leer el archivo; ver SW.seisStore). Todo es
  * asíncrono y cualquier fallo (modo privado, cuota, navegador sin
  * IndexedDB) se rechaza para que quien llama decida: nunca rompe la app. */
 "use strict";
 window.SW = window.SW || {};
 SW.kv = (function () {
-  const NAME = "structuralsketcher", VER = 1, STORES = ["rasters", "autosave"];
+  const NAME = "structuralsketcher", VER = 2,
+        STORES = ["rasters", "autosave", "seismic"];
   let dbP = null, persistAsked = false;
   function db() {
     if (dbP) return dbP;
@@ -30256,6 +30966,16 @@ SW.panels.images = (function () {
         SW.actions.recolorSegy(img);
       });
       calRow.appendChild(recBtn);
+      const procBtn = document.createElement("button");
+      procBtn.className = "mini";
+      procBtn.textContent = "Process…";
+      procBtn.title = "Seismic processing of the original amplitudes (gain, " +
+                      "bandpass, complex-trace attributes…) with preview and " +
+                      "spectrum; creates a new derived image";
+      procBtn.addEventListener("click", function () {
+        SW.actions.seismicProcess(img);
+      });
+      calRow.appendChild(procBtn);
     }
 
     body.appendChild(calRow);
@@ -30332,6 +31052,14 @@ SW.panels.images = (function () {
                     "calibrate its scale if the figure already has one.";
     segyBtn.addEventListener("click", () => SW.actions.importSegy());
     btns.appendChild(segyBtn);
+
+    const synBtn = document.createElement("button");
+    synBtn.className = "mini"; synBtn.textContent = "Synthetic SEG-Y";
+    synBtn.title = "Import a synthetic demo line (folded layers, a normal and " +
+                   "a reverse fault, random and dipping coherent noise) to try " +
+                   "the seismic processing";
+    synBtn.addEventListener("click", () => SW.actions.importSyntheticSegy());
+    btns.appendChild(synBtn);
 
     const cal = document.createElement("button");
     cal.className = "mini"; cal.textContent = "Calibrate scale…";
