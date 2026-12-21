@@ -559,6 +559,7 @@ footer > span { flex: none; }
 .seis-step-name { flex: 1 1 auto; font-size: 12px; font-weight: 600; }
 .seis-step .seis-param { margin-bottom: 3px; font-size: 11px; }
 .seis-step .seis-param input { width: 80px; }
+.seis-step textarea.seis-text { width: 150px; font: 11px ui-monospace, Consolas, monospace; }
 .seis-disp { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px;
   color: var(--ink-2); margin-bottom: 6px; align-items: center; }
 .seis-disp input { width: 64px; }
@@ -14357,10 +14358,11 @@ SW.seisRun = (function () {
   const U = () => SW.ui;
   const PALETTE_FOR = { amplitude: null, cosphase: null, phase: "seismic_rwb",
                         envelope: "sequential", frequency: "sequential",
-                        coherence: "sequential" };
+                        coherence: "sequential", dip: "seismic_rwb" };
   const SHORT = { polarity: "pol", agc: "agc", tpow: "tpow", tracenorm: "norm",
                   bandpass: "bp", envelope: "env", phase: "phase",
-                  cosphase: "cosφ", instfreq: "freq" };
+                  cosphase: "cosφ", instfreq: "freq", coherence: "coh",
+                  fxdecon: "fx", fk: "fk", dip: "dip", sof: "sof", depth: "z" };
 
   function downloadBlob(blob, name) {
     const a = document.createElement("a");
@@ -14516,14 +14518,25 @@ SW.seisRun = (function () {
       layout: "rows", index: SW.segy.indexToBase64(idx),
       original_key: key, derived_from: srcImg.id,
       chain: JSON.parse(JSON.stringify(chain)), kind: sec.kind,
-      display_lo: rng.lo, display_hi: rng.hi,
+      display_lo: rng.lo, display_hi: rng.hi, n_samples: sec.ns,
     });
+    let zTop = srcImg.z_top, zBottom = srcImg.z_bottom;
+    if (sec.domain === "depth") {
+      // convertida a profundidad: z = datum − profundidad, en metros
+      const dstep = chain.filter(s => s.on !== false && s.op === "depth").pop();
+      const datum = dstep ? +dstep.params.datum_m || 0 : 0;
+      zTop = datum - (sec.t0 || 0); zBottom = zTop - sec.ns * sec.dt;
+      Object.assign(meta, { domain: "depth", dz_m: sec.dt, datum: datum,
+                            total_depth_m: sec.ns * sec.dt });
+    }
     const img = {
       id: SW.model.genId(), name: base + " · " + tag,
       data_url: png.data_url, natural_w: png.w, natural_h: png.h,
       s_left: srcImg.s_left, s_right: srcImg.s_right,
-      z_top: srcImg.z_top, z_bottom: srcImg.z_bottom,
-      opacity: 1, visible: true, locked: !!srcImg.locked,
+      z_top: zTop, z_bottom: zBottom,
+      // la coherencia va semitransparente, para verla sobre la amplitud
+      opacity: sec.kind === "coherence" ? 0.5 : 1,
+      visible: true, locked: !!srcImg.locked,
       calibration_meta: meta,
     };
     SW.model.state.sec.images.push(img);
@@ -14532,7 +14545,11 @@ SW.seisRun = (function () {
     SW.view.requestDraw();
     if (SW.project) SW.project.touch();
     SW.view.status("Created \"" + img.name + "\" from the original SEG-Y (" +
-                   tag + "); the original image is unchanged.");
+                   tag + "); the original image is unchanged." +
+                   (sec.kind === "coherence" ? " Shown at 50 % opacity over the amplitude " +
+                     "(Opacity in Properties)." : "") +
+                   (sec.domain === "depth" ? " Vertical axis: depth in metres (" +
+                     zTop.toFixed(0) + " to " + zBottom.toFixed(0) + " m)." : ""));
     return img;
   }
 
@@ -14732,6 +14749,11 @@ SW.seisRun = (function () {
           if (q.options) {
             c = UI.select(q.options.map(o => ({ value: o[0], label: o[1] })), st.params[q.key]);
             c.addEventListener("change", () => { st.params[q.key] = c.value; schedule(); });
+          } else if (q.type === "text") {
+            c = UI.el("textarea", "seis-text");
+            c.rows = 3; c.value = st.params[q.key] || "";
+            c.placeholder = "500 2000\n1200 2800\n3000 3600";
+            c.addEventListener("change", () => { st.params[q.key] = c.value; schedule(); });
           } else {
             c = UI.numberInput(st.params[q.key], q.step, q.min, q.max);
             c.addEventListener("change", () => {
@@ -14774,7 +14796,9 @@ SW.seisRun = (function () {
       progEl.textContent = "Running…";
       createBtn.disabled = true;
       const my = SW.seisRun(src, norm, function (i, n, label) {
-        progEl.textContent = i < n ? "Step " + (i + 1) + "/" + n + ": " + label + "…" : "Rendering…";
+        const k = Math.floor(i), frac = i - k;
+        progEl.textContent = i < n ? "Step " + (k + 1) + "/" + n + ": " + label + "…" +
+          (frac > 0 ? " " + Math.round(frac * 100) + " %" : "") : "Rendering…";
       });
       job = my;
       return my.promise.then(function (out) {
@@ -14787,7 +14811,7 @@ SW.seisRun = (function () {
           const pal = PALETTE_FOR[out.kind] || (meta.palette || "grayscale");
           disp.palette = pal; palSel.value = pal;
         }
-        spProc = (out.kind === "amplitude") ? S.meanSpectrum(out) : null;
+        spProc = (out.kind === "amplitude" && out.domain !== "depth") ? S.meanSpectrum(out) : null;
         drawPreview(prevCv, out, disp, metaForAxes());
         drawSpectrum(specCv, spOrig, spProc, norm);
         progEl.textContent = "Done in " + ((performance.now() - t0) / 1000).toFixed(1) +
@@ -14801,10 +14825,11 @@ SW.seisRun = (function () {
       });
     }
 
-    disp.kindShown = "amplitude";
+    disp.kindShown = meta.kind || "amplitude";
     renderSteps();
     drawPreview(prevCv, src, disp, metaForAxes());
     drawSpectrum(specCv, spOrig, null, chain);
+    progEl.textContent = "Original amplitudes.";
     if (chain.some(s => s.on !== false)) runNow();
   }
 
