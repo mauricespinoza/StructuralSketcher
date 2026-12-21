@@ -34,8 +34,10 @@ test("every operation preserves dimensions and leaves its input untouched", () =
   const src = syn.noisy, copy = Float32Array.from(src.data);
   for (const op of Object.keys(S.OPS)) {
     const out = S.applyChain(src, [{ op }]);
-    assert.equal(out.nt, src.nt, op); assert.equal(out.ns, src.ns, op);
-    assert.equal(out.data.length, src.data.length, op);
+    assert.equal(out.nt, src.nt, op);
+    if (op !== "depth") assert.equal(out.ns, src.ns, op);      // la profundidad remuestrea
+    else assert.equal(out.data.length, out.nt * out.ns, op);
+    if (op !== "depth") assert.equal(out.data.length, src.data.length, op);
     assert.ok(out.data.every(Number.isFinite), op + " finite");
     assert.notEqual(out.data, src.data, op + " returns a new array");
   }
@@ -236,4 +238,140 @@ test("Hilbert pairs: odd trace count, no cross-talk between paired traces", () =
     // y la envolvente de una sinusoide de 1.2 s se aleja < 4 % lejos de los bordes
     for (let j = 100; j < 500; j++) assert.ok(Math.abs(env[t * ns + j] - A) < 0.04 * A, t + ":" + j);
   });
+});
+
+/* -- Fase 2 ------------------------------------------------------------ */
+
+const add = (a, b) => ({ ...a, data: a.data.map((v, i) => v + b.data[i]) });
+const errRms = (out, ref) => rms(out.data.map((v, i) => v - ref.data[i]));
+const cleanPlusRandom = add(syn.clean, syn.random);
+const cleanPlusCoherent = add(syn.clean, syn.coherent);
+
+function faultContrast(c) {
+  const { nt, ns } = c;
+  let fault = 0, nf = 0, far = 0, nfar = 0;
+  for (let j = Math.round(0.4 / 0.004); j < Math.round(2.4 / 0.004); j++) {
+    const t = j * 0.004;
+    const xs = syn.faults.map(F => syn.faultTraceAt(F, t));
+    for (let tr = 5; tr < nt - 5; tr++) {
+      const d = Math.min(...xs.map(x => Math.abs(tr - x)));
+      if (d <= 1.5) { fault += c.data[tr * ns + j]; nf++; }
+      else if (d >= 20) { far += c.data[tr * ns + j]; nfar++; }
+    }
+  }
+  return { fault: fault / nf, far: far / nfar };
+}
+
+test("coherence is in [0, 1] and low along the synthetic faults", () => {
+  const p = { traces: 5, window_ms: 24, max_dip: 6 };
+  const c = S.coherence(S.bandpass(syn.clean, { f_low: 8, f_high: 50 }), p);
+  assert.equal(c.kind, "coherence");
+  assert.ok(c.data.every(v => v >= 0 && v <= 1));
+  const k = faultContrast(c);
+  assert.ok(k.far > 0.95 && k.fault < 0.7 * k.far, JSON.stringify(k));
+  // con ruido: tras pasabanda + f-k + FX-decon el fondo sube y la falla sigue baja
+  const pre = S.applyChain(syn.noisy, [{ op: "bandpass", params: { f_low: 8, f_high: 50 } },
+                                       { op: "fk" }, { op: "fxdecon" }]);
+  const kn = faultContrast(S.coherence(pre, p));
+  const raw = faultContrast(S.coherence(syn.noisy, p));
+  assert.ok(kn.far > raw.far + 0.1 && kn.fault < 0.85 * kn.far, JSON.stringify({ kn, raw }));
+});
+
+test("FX-decon attenuates random noise (SNR improves)", () => {
+  // en la banda de la señal (fuera de ella FX-decon no actúa: eso es del pasabanda)
+  const bp = x => S.bandpass(x, { f_low: 8, f_high: 50 });
+  const inp = bp(cleanPlusRandom), ref = bp(syn.clean);
+  const out = S.fxdecon(inp, { win_ms: 500, win_traces: 30, filter_len: 4, f_low: 3, f_high: 80 });
+  const before = errRms(inp, ref), after = errRms(out, ref);
+  assert.ok(after < 0.6 * before, "error rms " + after.toFixed(4) + " vs " + before.toFixed(4));
+  assert.ok(corr(out.data, ref.data) > corr(inp.data, ref.data));
+});
+
+test("FX-decon leaves a single dipping plane wave almost unchanged", () => {
+  const nt = 60, ns = 400, dt = 0.004, d = new Float32Array(nt * ns);
+  for (let t = 0; t < nt; t++) for (let j = 0; j < ns; j++)
+    d[t * ns + j] = S.ricker((j - 100 - 1.7 * t) * dt, 25);
+  const s = sec(d, nt, ns, dt), out = S.fxdecon(s, { win_traces: 20 });
+  assert.ok(errRms(out, s) < 0.05 * rms(s.data), "rel err " + (errRms(out, s) / rms(s.data)));
+});
+
+test("f-k removes the dipping coherent noise and keeps the reflectors", () => {
+  const out = S.fkDip(cleanPlusCoherent, { dip_min: 10, dip_max: 25, side: "positive", taper: 2 });
+  const before = errRms(cleanPlusCoherent, syn.clean), after = errRms(out, syn.clean);
+  assert.ok(after < 0.35 * before, "error " + after.toFixed(4) + " vs " + before.toFixed(4));
+  assert.ok(corr(out.data, syn.clean.data) > 0.9);
+  // el lado opuesto no la toca: comprueba la convención de signo
+  const wrong = S.fkDip(cleanPlusCoherent, { dip_min: 10, dip_max: 25, side: "negative", taper: 2 });
+  assert.ok(errRms(wrong, syn.clean) > 0.8 * before);
+  assert.throws(() => S.fkDip(syn.clean, { dip_min: 20, dip_max: 10 }));
+});
+
+test("structure tensor recovers a known dip", () => {
+  const nt = 80, ns = 400, dt = 0.004, p = 1.5, d = new Float32Array(nt * ns);
+  for (let t = 0; t < nt; t++) for (let j = 0; j < ns; j++)
+    d[t * ns + j] = Math.sin(2 * Math.PI * 25 * (j - p * t) * dt);
+  const dip = S.localDip(sec(d, nt, ns, dt), { sigma_x: 3, sigma_t: 3 });
+  const v = [];
+  for (let t = 15; t < nt - 15; t++) for (let j = 60; j < ns - 100; j++) v.push(dip.data[t * ns + j]);
+  v.sort((a, b) => a - b);
+  const med = v[v.length >> 1];
+  assert.ok(Math.abs(med - p * dt * 1000) < 0.05 * p * dt * 1000, "median dip " + med + " ms/trace");
+  assert.equal(dip.kind, "dip");
+});
+
+test("structure-oriented filter improves SNR (median, mean, diffusion)", () => {
+  const base = S.bandpass(cleanPlusRandom, { f_low: 8, f_high: 50 });
+  const ref = S.bandpass(syn.clean, { f_low: 8, f_high: 50 });
+  const before = errRms(base, ref);
+  for (const mode of ["median", "mean", "diffusion"]) {
+    const out = S.sof(base, { mode, half_width: 3, iterations: 1 });
+    const after = errRms(out, ref);
+    assert.ok(after < 0.65 * before, mode + ": " + after.toFixed(4) + " vs " + before.toFixed(4));
+  }
+  // preservar bordes: la media no borronea tanto los saltos de las fallas
+  const near = o => {
+    let e = 0, n = 0;
+    for (let j = 100; j < 600; j++) {
+      const xs = syn.faults.map(F => syn.faultTraceAt(F, j * 0.004));
+      for (let tr = 0; tr < o.nt; tr++)
+        if (Math.min(...xs.map(x => Math.abs(tr - x))) <= 3) {
+          const d = o.data[tr * o.ns + j] - ref.data[tr * o.ns + j]; e += d * d; n++;
+        }
+    }
+    return Math.sqrt(e / n);
+  };
+  const on = near(S.sof(base, { mode: "mean", edge_preserving: "on" }));
+  const off = near(S.sof(base, { mode: "mean", edge_preserving: "off" }));
+  assert.ok(on < 0.8 * off, "near-fault error " + on.toFixed(4) + " (on) vs " + off.toFixed(4) + " (off)");
+});
+
+test("time to depth: constant, linear and table models; Dix", () => {
+  const ns = 501, dt = 0.004, d = new Float32Array(ns);
+  d[250] = 1;                                         // t = 1.0 s
+  const s = sec(d, 1, ns, dt);
+  const peak = o => { let k = 0; for (let i = 0; i < o.ns; i++) if (o.data[i] > o.data[k]) k = i; return o.t0 + k * o.dt; };
+  const c = S.timeToDepth(s, { model: "constant", velocity: 2000 });
+  assert.equal(c.domain, "depth"); assert.equal(c.dt, 4);
+  assert.ok(Math.abs(peak(c) - 1000) <= 4, "constant " + peak(c));
+  // v(t) = 1500 + 1000 t: z(1 s) = ∫0^1 (1500 + 1000 t)/2 dt = 1000 m
+  const l = S.timeToDepth(s, { model: "linear", v0: 1500, k: 1000 });
+  assert.ok(Math.abs(peak(l) - 1000) <= l.dt, "linear " + peak(l));
+  // tabla de intervalo: 2000 m/s hasta 0.5 s, 3000 después → 500 + 750 = 1250 m
+  const tb = S.timeToDepth(s, { model: "table", table: "500 2000\n2000 3000" });
+  assert.ok(Math.abs(peak(tb) - 1250) <= tb.dt, "table " + peak(tb));
+  // las mismas capas dadas como RMS → Dix devuelve 2000 y 3000
+  const vr = Math.sqrt((2000 * 2000 * 0.5 + 3000 * 3000 * 0.5) / 1.0);
+  const iv = S.dix([[0.5, 2000], [1.0, vr]]);
+  assert.ok(Math.abs(iv[1][1] - 3000) < 1e-6);
+  const tr = S.timeToDepth(s, { model: "table", table_kind: "rms", table: "500 2000; 1000 " + vr });
+  assert.ok(Math.abs(peak(tr) - 1250) <= tr.dt, "rms table " + peak(tr));
+  assert.throws(() => S.dix([[0.5, 3000], [1.0, 2000]]), /negative/);
+  assert.throws(() => S.parseVelTable("500 abc"), /cannot read/);
+  assert.throws(() => S.bandpass(c, {}), /time section/);
+});
+
+test("slow steps report fractional progress", () => {
+  const seen = [];
+  S.applyChain(syn.noisy, [{ op: "coherence", params: { max_dip: 0 } }], (i, n) => seen.push(i));
+  assert.equal(seen[0], 0); assert.equal(seen[seen.length - 1], 1);
 });

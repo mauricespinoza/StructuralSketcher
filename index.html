@@ -13334,6 +13334,593 @@ window.SW = window.SW || {};
       return makeSection(sec, out, "frequency");
     }
 
+    /* -- utilidades 2D ---------------------------------------------------- */
+
+    /* Muestra de la traza t en el tiempo fraccionario j (interpolación
+     * lineal); fuera de la traza → 0 y `inside` falso. */
+    function sampleAt(x, ns, t, j) {
+      if (j < 0 || j > ns - 1) return 0;
+      const j0 = Math.floor(j), f = j - j0, o = t * ns + j0;
+      return f > 0 && j0 + 1 < ns ? x[o] * (1 - f) + x[o + 1] * f : x[o];
+    }
+
+    /* Interpolación cúbica de Keys (a = −½, 4 puntos): repetida muchas
+     * veces (difusión) suaviza mucho menos que la lineal. */
+    function sampleCubic(x, ns, t, j) {
+      if (j < 0 || j > ns - 1) return 0;
+      const j0 = Math.floor(j), f = j - j0, o = t * ns;
+      if (f === 0) return x[o + j0];
+      const at = k => x[o + (k < 0 ? 0 : (k > ns - 1 ? ns - 1 : k))];
+      const p0 = at(j0 - 1), p1 = at(j0), p2 = at(j0 + 1), p3 = at(j0 + 2);
+      return p1 + 0.5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 +
+                                            f * (3 * (p1 - p2) + p3 - p0)));
+    }
+
+    /* Suavizado de caja (media móvil centrada de 2r+1, acortada en los
+     * bordes) a lo largo de las muestras (axis "t") o de las trazas ("x"),
+     * en el lugar. Tres pasadas ≈ gaussiana de σ² = 3·((2r+1)²−1)/12. */
+    function boxBlur(a, nt, ns, r, axis) {
+      if (r < 1) return;
+      const byT = axis === "t";
+      const len = byT ? ns : nt, cnt = byT ? nt : ns, stride = byT ? 1 : ns;
+      const buf = new Float64Array(len + 1);
+      for (let c = 0; c < cnt; c++) {
+        const base = byT ? c * ns : c;
+        buf[0] = 0;
+        for (let i = 0, o = base; i < len; i++, o += stride) buf[i + 1] = buf[i] + a[o];
+        for (let i = 0, o = base; i < len; i++, o += stride) {
+          const lo = i - r < 0 ? 0 : i - r, hi = i + r + 1 > len ? len : i + r + 1;
+          a[o] = (buf[hi] - buf[lo]) / (hi - lo);
+        }
+      }
+    }
+    /* Gaussiana aproximada por 3 cajas: radio de caja para un σ dado. */
+    function gaussBlur(a, nt, ns, sigma, axis) {
+      if (!(sigma > 0.3)) return;
+      const r = Math.max(1, Math.round((Math.sqrt(4 * sigma * sigma + 1) - 1) / 2));
+      for (let k = 0; k < 3; k++) boxBlur(a, nt, ns, r, axis);
+    }
+
+    /* Procesa la sección por bloques solapados en el dominio f-x: ventanas
+     * de `wt` muestras (todas si wt ≥ ns) y `wx` trazas, 50 % de solape y
+     * pesos sen² (que suman 1 en el solape; los bordes de la sección no se
+     * atenúan porque el resultado se divide por el peso acumulado). Cada
+     * bloque se pasa por FFT temporal a fn(re, im, nx, N, dt), que modifica
+     * las frecuencias 0…N/2 (la mitad negativa se rehace por simetría
+     * hermítica, así la salida es real). tick(fracción) informa avance. */
+    function fxBlocks(sec, wt, wx, padT, fn, tick) {
+      const nt = sec.nt, ns = sec.ns, x = sec.data;
+      wt = Math.min(ns, Math.max(8, Math.round(wt)));
+      wx = Math.min(nt, Math.max(2, Math.round(wx)));
+      const starts = (n, w) => {
+        if (w >= n) return [0];
+        const st = Math.max(1, Math.floor(w / 2)), out = [];
+        for (let s = 0; s + w < n; s += st) out.push(s);
+        out.push(n - w);
+        return out;
+      };
+      const taper = (w, first, last) => {
+        const t = new Float64Array(w);
+        for (let i = 0; i < w; i++) {
+          let v = Math.pow(Math.sin(Math.PI * (i + 0.5) / w), 2);
+          if ((first && i < w / 2) || (last && i >= w / 2)) v = 1;
+          t[i] = v;
+        }
+        return t;
+      };
+      const tS = starts(ns, wt), xS = starts(nt, wx);
+      const N = nextPow2(wt + padT);
+      const re = new Float64Array(wx * N), im = new Float64Array(wx * N);
+      const cr = new Float64Array(N), ci = new Float64Array(N);
+      const acc = new Float64Array(nt * ns), wsum = new Float64Array(nt * ns);
+      const total = tS.length * xS.length;
+      let done = 0;
+      for (let a = 0; a < tS.length; a++) {
+        const t0 = tS[a], twin = taper(wt, a === 0 || tS.length === 1, a === tS.length - 1);
+        for (let b = 0; b < xS.length; b++) {
+          const x0 = xS[b], xwin = taper(wx, b === 0 || xS.length === 1, b === xS.length - 1);
+          // FFT temporal de cada traza del bloque
+          for (let i = 0; i < wx; i++) {
+            cr.fill(0); ci.fill(0);
+            const o = (x0 + i) * ns + t0;
+            for (let j = 0; j < wt; j++) cr[j] = x[o + j];
+            fft(cr, ci, false);
+            re.set(cr, i * N); im.set(ci, i * N);
+          }
+          fn(re, im, wx, N, sec.dt);
+          for (let i = 0; i < wx; i++) {
+            const o = i * N;
+            for (let f = 1; f < N / 2; f++) {
+              re[o + N - f] = re[o + f]; im[o + N - f] = -im[o + f];
+            }
+            im[o] = 0; im[o + N / 2] = 0;
+            for (let k = 0; k < N; k++) { cr[k] = re[o + k]; ci[k] = im[o + k]; }
+            fft(cr, ci, true);
+            const p = (x0 + i) * ns + t0;
+            for (let j = 0; j < wt; j++) {
+              const w = twin[j] * xwin[i];
+              acc[p + j] += cr[j] * w; wsum[p + j] += w;
+            }
+          }
+          done++;
+          if (tick) tick(done / total);
+        }
+      }
+      const out = new Float32Array(nt * ns);
+      for (let i = 0; i < out.length; i++) out[i] = wsum[i] > 0 ? acc[i] / wsum[i] : x[i];
+      return out;
+    }
+
+    /* -- coherencia ------------------------------------------------------- */
+
+    /* Coherencia por semblanza (Marfurt, Kirlin, Farmer & Bahorich, 1998,
+     * 3-D seismic attributes using a semblance-based coherency algorithm,
+     * Geophysics 63(4), 1150–1165, doi:10.1190/1.1444415), versión 2D: en
+     * una ventana de `traces` trazas × `window_ms`, semblanza de la traza
+     * analítica (real + Hilbert, que evita los ceros en los cruces por
+     * cero) a lo largo de buzamientos de prueba −max_dip…+max_dip
+     * (ms/traza); se queda la máxima. 1 = reflectores continuos; bajo en
+     * fallas, terminaciones y zonas caóticas. */
+    function coherence(sec, p, tick) {
+      checkSection(sec);
+      p = p || {};
+      const nt = sec.nt, ns = sec.ns;
+      const unitMs = sec.domain === "depth" ? 1 : 1000;
+      const J = Math.max(3, Math.round(num(p.traces, 5, 3, 21)) | 1);   // impar
+      const half = (J - 1) / 2;
+      const K = Math.max(1, Math.round(num(p.window_ms, 24, 1, 500) / (sec.dt * unitMs)));
+      const kh = Math.floor(K / 2);
+      const maxDip = num(p.max_dip, 8, 0, 100) / (sec.dt * unitMs);     // muestras/traza
+      const nd = maxDip > 0 ? Math.max(1, Math.ceil(maxDip / 0.5)) : 0;
+      const dips = [];
+      for (let d = -nd; d <= nd; d++) dips.push(nd ? d * maxDip / nd : 0);
+      // traza analítica
+      const xr = sec.data, xi = new Float32Array(nt * ns);
+      analyticTraces(sec, function (re, im, t) {
+        for (let j = 0; j < ns; j++) xi[t * ns + j] = im[j];
+      });
+      const out = new Float32Array(nt * ns);
+      const num2 = new Float64Array(ns), den = new Float64Array(ns);
+      const cn = new Float64Array(ns + 1), cd = new Float64Array(ns + 1);
+      const sR = new Float64Array(ns), sI = new Float64Array(ns), sE = new Float64Array(ns);
+      for (let t = 0; t < nt; t++) {
+        const a = Math.max(0, t - half), b = Math.min(nt - 1, t + half), m = b - a + 1;
+        const best = out.subarray(t * ns, (t + 1) * ns);
+        for (const d of dips) {
+          // el corrimiento de cada traza vecina es constante en j: parte
+          // entera + fracción, interpolación lineal vectorizada por traza
+          sR.fill(0); sI.fill(0); sE.fill(0);
+          for (let u = a; u <= b; u++) {
+            const sh = d * (u - t), s0 = Math.floor(sh), f = sh - s0, g = 1 - f, o = u * ns;
+            const jA = Math.max(0, -s0), jB = Math.min(ns, ns - 1 - s0);   // jj = j+s0 ∈ [0, ns-1)
+            for (let j = jA; j < jB; j++) {
+              const q = o + j + s0;
+              const vr = xr[q] * g + xr[q + 1] * f, vi = xi[q] * g + xi[q + 1] * f;
+              sR[j] += vr; sI[j] += vi; sE[j] += vr * vr + vi * vi;
+            }
+            if (f === 0) {                    // jj = ns−1 sólo cae exacto sin fracción
+              const j = ns - 1 - s0, q = o + ns - 1;
+              if (j >= 0 && j < ns) { sR[j] += xr[q]; sI[j] += xi[q]; sE[j] += xr[q] * xr[q] + xi[q] * xi[q]; }
+            }
+          }
+          for (let j = 0; j < ns; j++) { num2[j] = sR[j] * sR[j] + sI[j] * sI[j]; den[j] = m * sE[j]; }
+          cn[0] = 0; cd[0] = 0;
+          for (let j = 0; j < ns; j++) { cn[j + 1] = cn[j] + num2[j]; cd[j + 1] = cd[j] + den[j]; }
+          for (let j = 0; j < ns; j++) {
+            const lo = Math.max(0, j - kh), hi = Math.min(ns, j + kh + 1);
+            const dd = cd[hi] - cd[lo];
+            const c = dd > 0 ? (cn[hi] - cn[lo]) / dd : 0;
+            if (c > best[j]) best[j] = c > 1 ? 1 : c;
+          }
+        }
+        if (tick && (t & 15) === 0) tick(t / nt);
+      }
+      return makeSection(sec, out, "coherence");
+    }
+
+    /* -- FX-decon ---------------------------------------------------------- */
+
+    /* Resuelve (A + μ·tr/L·I)·a = r (hermítica L×L) por eliminación
+     * gaussiana con pivoteo parcial; A y r complejos en pares re/im. */
+    function solveComplex(Ar, Ai, br, bi, L) {
+      const M = L;
+      for (let c = 0; c < M; c++) {
+        let piv = c, best = -1;
+        for (let r = c; r < M; r++) {
+          const v = Ar[r * M + c] * Ar[r * M + c] + Ai[r * M + c] * Ai[r * M + c];
+          if (v > best) { best = v; piv = r; }
+        }
+        if (!(best > 0)) return false;
+        if (piv !== c) {
+          for (let k = 0; k < M; k++) {
+            let t = Ar[c * M + k]; Ar[c * M + k] = Ar[piv * M + k]; Ar[piv * M + k] = t;
+            t = Ai[c * M + k]; Ai[c * M + k] = Ai[piv * M + k]; Ai[piv * M + k] = t;
+          }
+          let t = br[c]; br[c] = br[piv]; br[piv] = t;
+          t = bi[c]; bi[c] = bi[piv]; bi[piv] = t;
+        }
+        const pr = Ar[c * M + c], pi = Ai[c * M + c], pd = pr * pr + pi * pi;
+        for (let r = c + 1; r < M; r++) {
+          // f = A[r][c] / A[c][c]
+          const qr = Ar[r * M + c], qi = Ai[r * M + c];
+          const fr = (qr * pr + qi * pi) / pd, fi = (qi * pr - qr * pi) / pd;
+          for (let k = c; k < M; k++) {
+            const ar = Ar[c * M + k], ai = Ai[c * M + k];
+            Ar[r * M + k] -= fr * ar - fi * ai; Ai[r * M + k] -= fr * ai + fi * ar;
+          }
+          br[r] -= fr * br[c] - fi * bi[c]; bi[r] -= fr * bi[c] + fi * br[c];
+        }
+      }
+      for (let c = M - 1; c >= 0; c--) {
+        let sr = br[c], si = bi[c];
+        for (let k = c + 1; k < M; k++) {
+          sr -= Ar[c * M + k] * br[k] - Ai[c * M + k] * bi[k];
+          si -= Ar[c * M + k] * bi[k] + Ai[c * M + k] * br[k];
+        }
+        const pr = Ar[c * M + c], pi = Ai[c * M + c], pd = pr * pr + pi * pi;
+        br[c] = (sr * pr + si * pi) / pd; bi[c] = (si * pr - sr * pi) / pd;
+      }
+      return true;
+    }
+
+    /* Deconvolución f-x (Canales, 1984, Random noise reduction, SEG
+     * Expanded Abstracts, 525–527, doi:10.1190/1.1894168): en ventanas de
+     * tiempo × trazas, cada frecuencia de la banda es una serie espacial
+     * compleja que, para eventos lineales, es predecible; se ajusta por
+     * mínimos cuadrados un filtro de predicción de `filter_len` coeficientes
+     * (pre-blanqueo `prewhite` %) y la salida es el promedio de las
+     * predicciones hacia adelante y hacia atrás (filtro conjugado). Lo
+     * impredecible —el ruido aleatorio— se atenúa. Fuera de [f_low, f_high]
+     * el dato pasa sin cambios. */
+    function fxdecon(sec, p, tick) {
+      checkSection(sec);
+      needTime(sec, "FX-decon");
+      p = p || {};
+      const L = Math.round(num(p.filter_len, 4, 1, 12));
+      const wx = Math.round(num(p.win_traces, 30, 2 * L + 2, 400));
+      const wt = Math.round(num(p.win_ms, 500, 40, 5000) / 1000 / sec.dt);
+      const mu = num(p.prewhite, 1, 0, 100) / 100;
+      const nyq = 0.5 / sec.dt;
+      const fl = num(p.f_low, 3, 0, nyq), fh = num(p.f_high, 80, 0, nyq);
+      const Ar = new Float64Array(L * L), Ai = new Float64Array(L * L);
+      const br = new Float64Array(L), bi = new Float64Array(L);
+      const out = fxBlocks(sec, wt, wx, 32, function (re, im, nx, N, dt) {
+        const dr = new Float64Array(nx), di = new Float64Array(nx);
+        const yr = new Float64Array(nx), yi = new Float64Array(nx), cnt = new Float64Array(nx);
+        if (nx < 2 * L + 1) return;
+        for (let f = 0; f <= N / 2; f++) {
+          const hz = f / (N * dt);
+          if (hz < fl || hz > fh) continue;
+          for (let i = 0; i < nx; i++) { dr[i] = re[i * N + f]; di[i] = im[i * N + f]; }
+          // normal equations: Σ_n conj(d[n-k]) d[n-l] a_l = Σ_n conj(d[n-k]) d[n]
+          Ar.fill(0); Ai.fill(0); br.fill(0); bi.fill(0);
+          for (let n = L; n < nx; n++) {
+            for (let k = 0; k < L; k++) {
+              const ur = dr[n - 1 - k], ui = -di[n - 1 - k];          // conj(d[n-1-k])
+              br[k] += ur * dr[n] - ui * di[n]; bi[k] += ur * di[n] + ui * dr[n];
+              for (let l = 0; l < L; l++) {
+                const vr = dr[n - 1 - l], vi = di[n - 1 - l];
+                Ar[k * L + l] += ur * vr - ui * vi; Ai[k * L + l] += ur * vi + ui * vr;
+              }
+            }
+          }
+          let tr = 0;
+          for (let k = 0; k < L; k++) tr += Ar[k * L + k];
+          if (!(tr > 0)) continue;
+          for (let k = 0; k < L; k++) Ar[k * L + k] += mu * tr / L;
+          if (!solveComplex(Ar, Ai, br, bi, L)) continue;
+          yr.fill(0); yi.fill(0); cnt.fill(0);
+          for (let n = 0; n < nx; n++) {
+            if (n >= L) {            // hacia adelante: Σ a_k d[n-1-k]
+              let sr = 0, si = 0;
+              for (let k = 0; k < L; k++) {
+                const vr = dr[n - 1 - k], vi = di[n - 1 - k];
+                sr += br[k] * vr - bi[k] * vi; si += br[k] * vi + bi[k] * vr;
+              }
+              yr[n] += sr; yi[n] += si; cnt[n]++;
+            }
+            if (n + L < nx) {        // hacia atrás: Σ conj(a_k) d[n+1+k]
+              let sr = 0, si = 0;
+              for (let k = 0; k < L; k++) {
+                const vr = dr[n + 1 + k], vi = di[n + 1 + k];
+                sr += br[k] * vr + bi[k] * vi; si += br[k] * vi - bi[k] * vr;
+              }
+              yr[n] += sr; yi[n] += si; cnt[n]++;
+            }
+          }
+          for (let i = 0; i < nx; i++) {
+            if (cnt[i] > 0) { re[i * N + f] = yr[i] / cnt[i]; im[i * N + f] = yi[i] / cnt[i]; }
+          }
+        }
+      }, tick);
+      return makeSection(sec, out);
+    }
+
+    /* -- f-k -------------------------------------------------------------- */
+
+    /* Filtro de buzamiento f-k ("pie-slice": Embree, Burg & Backus, 1963,
+     * Wide-band velocity filtering — the pie-slice process, Geophysics
+     * 28(6), 948–974, doi:10.1190/1.1439310): en ventanas de `win_traces`
+     * trazas, 2D-FFT y rechazo de los buzamientos aparentes p = −k/f entre
+     * dip_min y dip_max (ms/traza; signo + = el tiempo crece con el número
+     * de traza), con bordes coseno de `taper` ms/traza. side = "both"
+     * rechaza también los buzamientos opuestos. */
+    function fkDip(sec, p, tick) {
+      checkSection(sec);
+      p = p || {};
+      const unitMs = sec.domain === "depth" ? 1 : 1000;
+      const d1 = num(p.dip_min, 10, 0, 1000), d2 = num(p.dip_max, 25, 0, 1000);
+      if (!(d2 > d1)) throw new Error("f-k: dip max must be greater than dip min");
+      const tp = num(p.taper, 2, 0, 100);
+      const side = p.side === "negative" ? -1 : (p.side === "both" ? 0 : 1);
+      const wx = Math.round(num(p.win_traces, 128, 16, 2048));
+      const lo = d1 / (sec.dt * unitMs) * sec.dt, hi = d2 / (sec.dt * unitMs) * sec.dt;  // s (o m)/traza
+      const tpu = tp / (sec.dt * unitMs) * sec.dt;
+      const reject = function (pa) {          // 0…1 cuánto se rechaza un buzamiento |pa|
+        const r1 = tpu > 0 ? Math.min(1, Math.max(0, (pa - (lo - tpu)) / tpu)) : (pa >= lo ? 1 : 0);
+        const r2 = tpu > 0 ? Math.min(1, Math.max(0, ((hi + tpu) - pa) / tpu)) : (pa <= hi ? 1 : 0);
+        const r = Math.min(r1, r2);
+        return 0.5 - 0.5 * Math.cos(Math.PI * r);
+      };
+      const out = fxBlocks(sec, sec.ns, wx, Math.min(256, sec.ns), function (re, im, nx, N, dt) {
+        const M = nextPow2(Math.ceil(nx * 1.5));
+        const vr = new Float64Array(M), vi = new Float64Array(M);
+        for (let f = 1; f <= N / 2; f++) {
+          const hz = f / (N * dt);
+          vr.fill(0); vi.fill(0);
+          for (let i = 0; i < nx; i++) { vr[i] = re[i * N + f]; vi[i] = im[i * N + f]; }
+          fft(vr, vi, false);
+          for (let k = 0; k < M; k++) {
+            const kk = (k <= M / 2 ? k : k - M) / M;     // ciclos/traza
+            const pa = -kk / hz;                          // s (o m) por traza
+            let g = 0;
+            if (side === 0) g = reject(Math.abs(pa));
+            else if (pa * side > 0) g = reject(Math.abs(pa));
+            if (g > 0) { vr[k] *= 1 - g; vi[k] *= 1 - g; }
+          }
+          fft(vr, vi, true);
+          for (let i = 0; i < nx; i++) { re[i * N + f] = vr[i]; im[i * N + f] = vi[i]; }
+        }
+      }, tick);
+      return makeSection(sec, out);
+    }
+
+    /* -- buzamiento local y filtrado orientado ---------------------------- */
+
+    /* Buzamiento local por tensor de estructura (Fehmers & Höcker, 2003,
+     * Fast structural interpretation with structure-oriented filtering,
+     * Geophysics 68(4), 1286–1293, doi:10.1190/1.1598121). Los gradientes
+     * son los de la FASE de la traza analítica, φ_x y φ_t (incrementos de
+     * fase entre trazas y entre muestras, promedio adelante/atrás, como en
+     * instFreq), ponderados por la energía |z|²: para una onda plana son
+     * exactos a cualquier frecuencia (las diferencias finitas de la
+     * amplitud subestiman la derivada espacial y sesgan el buzamiento),
+     * mientras |p|·ω < π. Componentes suavizadas con una gaussiana de
+     * sigma_x trazas × sigma_t muestras. p = −⟨φ_x φ_t⟩/⟨φ_t²⟩ (muestras por
+     * traza; mínimos cuadrados de φ_x + p·φ_t = 0) y linealidad
+     * (λ1−λ2)/(λ1+λ2) ∈ [0, 1], baja donde no hay una orientación única
+     * (fallas, ruido). */
+    function structureTensor(sec, sx, st) {
+      const nt = sec.nt, ns = sec.ns, n = nt * ns;
+      const zr = new Float32Array(n), zi = new Float32Array(n);
+      analyticTraces(sec, function (re, im, t) {
+        for (let j = 0; j < ns; j++) { zr[t * ns + j] = re[j]; zi[t * ns + j] = im[j]; }
+      });
+      // arg(z_a · conj z_b)
+      const dphi = (a, b) => Math.atan2(zi[a] * zr[b] - zr[a] * zi[b], zr[a] * zr[b] + zi[a] * zi[b]);
+      const gxx = new Float64Array(n), gxt = new Float64Array(n), gtt = new Float64Array(n);
+      for (let t = 0; t < nt; t++) {
+        for (let j = 0; j < ns; j++) {
+          const i = t * ns + j;
+          let px = 0, cx = 0, pt = 0, ct = 0;
+          if (t + 1 < nt) { px += dphi(i + ns, i); cx++; }
+          if (t > 0) { px += dphi(i, i - ns); cx++; }
+          if (j + 1 < ns) { pt += dphi(i + 1, i); ct++; }
+          if (j > 0) { pt += dphi(i, i - 1); ct++; }
+          const gx = cx ? px / cx : 0, gt = ct ? pt / ct : 0;
+          const w = zr[i] * zr[i] + zi[i] * zi[i];
+          gxx[i] = w * gx * gx; gxt[i] = w * gx * gt; gtt[i] = w * gt * gt;
+        }
+      }
+      for (const a of [gxx, gxt, gtt]) { gaussBlur(a, nt, ns, sx, "x"); gaussBlur(a, nt, ns, st, "t"); }
+      const dip = new Float32Array(n), lin = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const a = gxx[i], b = gxt[i], c = gtt[i];
+        dip[i] = c > 0 ? -b / c : 0;
+        const tr = a + c, det = Math.sqrt((a - c) * (a - c) + 4 * b * b);
+        lin[i] = tr > 0 ? det / tr : 0;
+      }
+      return { dip: dip, linearity: lin };
+    }
+
+    function localDip(sec, p) {
+      checkSection(sec);
+      p = p || {};
+      const T = structureTensor(sec, num(p.sigma_x, 3, 0, 50), num(p.sigma_t, 3, 0, 50));
+      const unitMs = sec.domain === "depth" ? 1 : 1000;
+      const k = sec.dt * unitMs, out = new Float32Array(T.dip.length);
+      for (let i = 0; i < out.length; i++) out[i] = T.dip[i] * k;   // ms (o m) por traza
+      return makeSection(sec, out, "dip");
+    }
+
+    /* Filtrado orientado a la estructura (Fehmers & Höcker, 2003): cada
+     * muestra se reemplaza por la media o la mediana de 2·half+1 muestras
+     * tomadas a lo largo del buzamiento local (interpolación lineal), con
+     * `iterations` pasadas. Con edge_preserving, además de la ventana
+     * centrada se prueban la desplazada a la izquierda y a la derecha (cada
+     * una de 2·half+1 trazas) y se usa la de menor varianza a lo largo del
+     * buzamiento: cerca de una falla gana la ventana que no la cruza
+     * (selección de ventana de Luo, Marhoon, Al-Dossary & Alfaraj, 2002,
+     * Edge-preserving smoothing and applications, The Leading Edge 21(2),
+     * 136–158, doi:10.1190/1.1452603). mode = "diffusion": difusión
+     * anisótropa explícita sólo a lo largo del buzamiento, u ← u +
+     * λ·ε·(u₊ − 2u + u₋) con interpolación cúbica, ε = linealidad del
+     * tensor (baja en los bordes; 1 sin edge_preserving), λ = 0.25, 10
+     * pasos por iteración. */
+    function sof(sec, p, tick) {
+      checkSection(sec);
+      p = p || {};
+      const nt = sec.nt, ns = sec.ns;
+      const mode = p.mode === "median" ? "median" : (p.mode === "diffusion" ? "diffusion" : "mean");
+      const h = Math.round(num(p.half_width, 3, 1, 20));
+      const iters = Math.round(num(p.iterations, 1, 1, 100)) * (mode === "diffusion" ? 10 : 1);
+      const edgeOn = p.edge_preserving !== "off";
+      const T = structureTensor(sec, num(p.sigma_x, 3, 0, 50), num(p.sigma_t, 3, 0, 50));
+      let cur = sec.data, nxt = new Float32Array(nt * ns);
+      const W = edgeOn ? 2 * h : h;                  // alcance a cada lado
+      const vals = new Float64Array(2 * W + 1), ok = new Uint8Array(2 * W + 1);
+      const win = new Float64Array(2 * h + 1);
+      const centers = edgeOn ? [0, -h, h] : [0];
+      for (let it = 0; it < iters; it++) {
+        for (let t = 0; t < nt; t++) {
+          for (let j = 0; j < ns; j++) {
+            const i = t * ns + j, pd = T.dip[i];
+            if (mode === "diffusion") {
+              const e = edgeOn ? T.linearity[i] : 1;
+              let up = cur[i], um = cur[i];
+              if (t + 1 < nt) up = sampleCubic(cur, ns, t + 1, j + pd);
+              if (t > 0) um = sampleCubic(cur, ns, t - 1, j - pd);
+              nxt[i] = cur[i] + 0.25 * e * (up - 2 * cur[i] + um);
+              continue;
+            }
+            // muestras a lo largo del buzamiento, offsets −W…W
+            for (let k = -W; k <= W; k++) {
+              const u = t + k, jj = j + pd * k;
+              const inside = u >= 0 && u < nt && jj >= 0 && jj <= ns - 1;
+              ok[k + W] = inside ? 1 : 0;
+              vals[k + W] = inside ? sampleAt(cur, ns, u, jj) : 0;
+            }
+            let bestC = 0, bestVar = Infinity;
+            for (const c of centers) {
+              let n = 0, s1 = 0, s2 = 0;
+              for (let k = c - h; k <= c + h; k++)
+                if (ok[k + W]) { n++; s1 += vals[k + W]; s2 += vals[k + W] * vals[k + W]; }
+              if (n < h + 1) continue;
+              const v = s2 / n - (s1 / n) * (s1 / n);
+              if (v < bestVar) { bestVar = v; bestC = c; }   // empate: gana la centrada (va primero)
+            }
+            let n = 0;
+            for (let k = bestC - h; k <= bestC + h; k++) if (ok[k + W]) win[n++] = vals[k + W];
+            if (!n) { nxt[i] = cur[i]; continue; }
+            if (mode === "mean") {
+              let sm = 0; for (let k = 0; k < n; k++) sm += win[k];
+              nxt[i] = sm / n;
+            } else {
+              const v = Array.prototype.slice.call(win, 0, n).sort((x, y) => x - y);
+              nxt[i] = n & 1 ? v[(n - 1) / 2] : 0.5 * (v[n / 2 - 1] + v[n / 2]);
+            }
+          }
+          if (tick && (t & 31) === 0) tick((it + t / nt) / iters);
+        }
+        if (cur === sec.data) { cur = nxt; nxt = new Float32Array(nt * ns); }
+        else { const tmp = cur; cur = nxt; nxt = tmp; }
+      }
+      return makeSection(sec, cur);
+    }
+
+    /* -- tiempo → profundidad --------------------------------------------- */
+
+    /* Tabla "t v" (un par por línea o separados por ';'; t en ms TWT). */
+    function parseVelTable(text) {
+      const rows = String(text || "").split(/[\n;]+/).map(s => s.trim()).filter(Boolean)
+        .map(function (s) {
+          const v = s.split(/[\s,:]+/).map(Number);
+          if (v.length < 2 || !isFinite(v[0]) || !isFinite(v[1]))
+            throw new Error("velocity table: cannot read \"" + s + "\" (expected: time_ms velocity)");
+          return [v[0] / 1000, v[1]];
+        });
+      rows.sort((a, b) => a[0] - b[0]);
+      for (let i = 0; i < rows.length; i++) {
+        if (!(rows[i][1] > 0)) throw new Error("velocity table: velocities must be > 0");
+        if (i && !(rows[i][0] > rows[i - 1][0])) throw new Error("velocity table: repeated time " + rows[i][0] * 1000 + " ms");
+      }
+      if (!rows.length) throw new Error("velocity table is empty");
+      return rows;
+    }
+
+    /* Velocidades de intervalo desde RMS (Dix, 1955, Seismic velocities
+     * from surface measurements, Geophysics 20(1), 68–86,
+     * doi:10.1190/1.1438126): v_int,n² = (V_n² t_n − V_{n−1}² t_{n−1}) /
+     * (t_n − t_{n−1}); la primera capa (desde t = 0) toma V_1. */
+    function dix(rms) {
+      const out = [];
+      for (let i = 0; i < rms.length; i++) {
+        const t = rms[i][0], V = rms[i][1];
+        if (i === 0) { out.push([t, V]); continue; }
+        const t0 = rms[i - 1][0], V0 = rms[i - 1][1];
+        const v2 = (V * V * t - V0 * V0 * t0) / (t - t0);
+        if (!(v2 > 0)) throw new Error("Dix: RMS velocities give a negative interval velocity² between " +
+                                       (t0 * 1000) + " and " + (t * 1000) + " ms");
+        out.push([t, Math.sqrt(v2)]);
+      }
+      return out;
+    }
+
+    /* Velocidad de intervalo en el tiempo TWT t (s) según el modelo. Tabla:
+     * cada fila (t_i, v_i) vale para (t_{i−1}, t_i]; después de la última,
+     * su velocidad. */
+    function velModel(p) {
+      const m = p.model || "constant";
+      if (m === "linear") {
+        const v0 = num(p.v0, 2000, 100, 10000), k = num(p.k, 500, -5000, 5000);
+        return t => Math.max(100, v0 + k * t);
+      }
+      if (m === "table") {
+        let rows = parseVelTable(p.table);
+        if (p.table_kind === "rms") rows = dix(rows);
+        return function (t) {
+          for (let i = 0; i < rows.length; i++) if (t <= rows[i][0]) return rows[i][1];
+          return rows[rows.length - 1][1];
+        };
+      }
+      const v = num(p.velocity, 3000, 100, 10000);
+      return () => v;
+    }
+
+    /* Conversión a profundidad: z(t) = Σ v_int(t)·dt/2 (integral de la
+     * velocidad de intervalo en tiempo doble) y remuestreo lineal de cada
+     * traza a una malla regular de `dz_m` (0 = automático: v_mín·dt/2, sin
+     * pérdida de muestreo). Salida: domain "depth", dt = dz (m), t0 = z
+     * de la primera muestra (bajo el datum). */
+    function timeToDepth(sec, p, tick) {
+      checkSection(sec);
+      needTime(sec, "time-to-depth conversion");
+      p = p || {};
+      const vAt = velModel(p);
+      const ns = sec.ns, nt = sec.nt, dt = sec.dt, t0 = sec.t0 || 0;
+      // profundidad de cada muestra (integración por el punto medio)
+      const z = new Float64Array(ns);
+      let zz = 0, tPrev = 0, vmin = Infinity;
+      // desde t = 0 hasta t0
+      const sub = 0.001;
+      for (let t = 0; t < t0; t += sub) zz += vAt(t + sub / 2) * Math.min(sub, t0 - t) / 2;
+      for (let j = 0; j < ns; j++) {
+        const t = t0 + j * dt;
+        if (j > 0) zz += vAt((tPrev + t) / 2) * (t - tPrev) / 2;
+        z[j] = zz; tPrev = t;
+        vmin = Math.min(vmin, vAt(t));
+      }
+      let dz = num(p.dz_m, 0, 0, 1000);
+      if (!(dz > 0)) dz = vmin * dt / 2;
+      const z0 = z[0], nz = Math.max(2, Math.floor((z[ns - 1] - z0) / dz) + 1);
+      if (nz > 65535) throw new Error("depth conversion: " + nz + " samples per trace; increase dz");
+      // índice fraccionario de tiempo para cada profundidad (z monótona)
+      const jIdx = new Float64Array(nz);
+      let j = 0;
+      for (let k = 0; k < nz; k++) {
+        const zk = z0 + k * dz;
+        while (j < ns - 2 && z[j + 1] < zk) j++;
+        const span = z[j + 1] - z[j];
+        jIdx[k] = Math.min(ns - 1, j + (span > 0 ? (zk - z[j]) / span : 0));
+      }
+      const out = new Float32Array(nt * nz);
+      for (let t = 0; t < nt; t++) {
+        for (let k = 0; k < nz; k++) out[t * nz + k] = sampleAt(sec.data, ns, t, jIdx[k]);
+        if (tick && (t & 63) === 0) tick(t / nt);
+      }
+      return { data: out, nt: nt, ns: nz, dt: dz, t0: z0, domain: "depth", kind: sec.kind };
+    }
+
     /* -- registro de operaciones ----------------------------------------- */
 
     /* Cada paramétro: { key, label, def, min, max, step } numérico o
@@ -13370,6 +13957,67 @@ window.SW = window.SW || {};
                   output: "frequency", params: [
         { key: "smooth_ms", label: "Smoothing (ms)", def: 20, min: 0, max: 1000, step: 4,
           title: "Envelope-weighted average window; 0 = raw." }] },
+      coherence: { label: "Coherence (semblance)", group: "Faults & structure",
+        run: coherence, output: "coherence", slow: true, params: [
+        { key: "traces", label: "Traces", def: 5, min: 3, max: 21, step: 2,
+          title: "Traces in the semblance window (odd)." },
+        { key: "window_ms", label: "Window (ms)", def: 24, min: 1, max: 500, step: 4,
+          title: "Vertical window of the semblance." },
+        { key: "max_dip", label: "Max dip (ms/trace)", def: 6, min: 0, max: 100, step: 0.5,
+          title: "Dips scanned between −max and +max (0 = flat window only, fastest)." }] },
+      fxdecon: { label: "FX-decon (random noise)", group: "Noise", run: fxdecon, slow: true,
+        params: [
+        { key: "win_ms", label: "Time window (ms)", def: 500, min: 40, max: 5000, step: 10 },
+        { key: "win_traces", label: "Window (traces)", def: 30, min: 10, max: 400, step: 1 },
+        { key: "filter_len", label: "Filter length", def: 4, min: 1, max: 12, step: 1,
+          title: "Prediction filter coefficients: how many dips per window it can keep." },
+        { key: "prewhite", label: "Pre-whitening (%)", def: 1, min: 0, max: 100, step: 0.5 },
+        { key: "f_low", label: "From (Hz)", def: 3, min: 0, max: 500, step: 1 },
+        { key: "f_high", label: "To (Hz)", def: 80, min: 0, max: 1000, step: 1 }] },
+      fk: { label: "f-k dip filter (reject dips)", group: "Noise", run: fkDip, slow: true,
+        params: [
+        { key: "dip_min", label: "Reject from (ms/trace)", def: 10, min: 0, max: 1000, step: 0.5 },
+        { key: "dip_max", label: "Reject to (ms/trace)", def: 25, min: 0, max: 1000, step: 0.5 },
+        { key: "side", label: "Dip direction", def: "positive", options: [
+          ["positive", "+ (time grows with trace no.)"], ["negative", "− (time decreases)"],
+          ["both", "Both"]] },
+        { key: "taper", label: "Taper (ms/trace)", def: 2, min: 0, max: 100, step: 0.5 },
+        { key: "win_traces", label: "Window (traces)", def: 128, min: 16, max: 2048, step: 16 }] },
+      dip: { label: "Local dip (structure tensor)", group: "Faults & structure", run: localDip,
+        output: "dip", params: [
+        { key: "sigma_x", label: "Smoothing σ (traces)", def: 3, min: 0, max: 50, step: 0.5 },
+        { key: "sigma_t", label: "Smoothing σ (samples)", def: 3, min: 0, max: 50, step: 0.5 }] },
+      sof: { label: "Structure-oriented filter", group: "Faults & structure", run: sof, slow: true,
+        params: [
+        { key: "mode", label: "Filter", def: "mean", options: [
+          ["median", "Median along dip"], ["mean", "Mean along dip"],
+          ["diffusion", "Anisotropic diffusion"]] },
+        { key: "half_width", label: "Half width (traces)", def: 3, min: 1, max: 20, step: 1 },
+        { key: "iterations", label: "Iterations", def: 1, min: 1, max: 100, step: 1,
+          title: "Passes of the filter (diffusion: 10 explicit steps per iteration)." },
+        { key: "edge_preserving", label: "Preserve edges", def: "on", options: [["on", "Yes"], ["off", "No"]],
+          title: "Median/mean: use the centred, left or right window with the lowest variance, " +
+                 "so faults are not smeared. Diffusion: slow it down where the dip is not unique." },
+        { key: "sigma_x", label: "Dip σ (traces)", def: 3, min: 0, max: 50, step: 0.5 },
+        { key: "sigma_t", label: "Dip σ (samples)", def: 3, min: 0, max: 50, step: 0.5 }] },
+      depth: { label: "Time → depth", group: "Depth", run: timeToDepth, params: [
+        { key: "model", label: "Velocity model", def: "constant", options: [
+          ["constant", "Constant"], ["linear", "Linear v(t) = v0 + k·t"],
+          ["table", "Table"]] },
+        { key: "velocity", label: "Velocity (m/s)", def: 3000, min: 100, max: 10000, step: 50,
+          title: "Constant model: interval = average velocity." },
+        { key: "v0", label: "v0 (m/s)", def: 2000, min: 100, max: 10000, step: 50,
+          title: "Linear model: interval velocity at t = 0." },
+        { key: "k", label: "k (m/s per s TWT)", def: 500, min: -5000, max: 5000, step: 10,
+          title: "Linear model: increase of interval velocity per second of two-way time." },
+        { key: "table", label: "Table (ms m/s per line)", def: "", type: "text",
+          title: "Table model: one 'time_ms velocity' pair per line; each velocity holds down to its time." },
+        { key: "table_kind", label: "Table velocities", def: "interval", options: [
+          ["interval", "Interval"], ["rms", "RMS (→ interval by Dix)"]] },
+        { key: "dz_m", label: "Depth step (m)", def: 0, min: 0, max: 1000, step: 1,
+          title: "0 = automatic (slowest velocity × dt / 2)." },
+        { key: "datum_m", label: "Datum elevation (m)", def: 0, min: -10000, max: 10000, step: 10,
+          title: "Elevation of time zero: places the depth image (z = datum − depth)." }] },
     };
 
     function defaults(op) {
@@ -13390,20 +14038,30 @@ window.SW = window.SW || {};
           if (!(q.key in given)) continue;
           if (q.options) {
             if (q.options.some(o => o[0] === given[q.key])) p[q.key] = given[q.key];
-          } else p[q.key] = num(given[q.key], q.def, q.min, q.max);
+          } else if (q.type === "text") p[q.key] = String(given[q.key] == null ? "" : given[q.key]).slice(0, 20000);
+          else p[q.key] = num(given[q.key], q.def, q.min, q.max);
         }
         return { op: s.op, params: p, on: s.on !== false };
       });
     }
 
-    /* Aplica la cadena en orden. progress(i, n, label) antes de cada paso. */
+    /* Aplica la cadena en orden. progress(i, n, label) antes de cada paso
+     * y, en los pasos lentos, con i fraccionario (i + avance del paso). */
     function applyChain(sec, chain, progress) {
       checkSection(sec);
       const steps = normalizeChain(chain).filter(s => s.on);
       let cur = sec;
       for (let i = 0; i < steps.length; i++) {
-        if (progress) progress(i, steps.length, OPS[steps[i].op].label);
-        cur = OPS[steps[i].op].run(cur, steps[i].params);
+        const label = OPS[steps[i].op].label;
+        if (progress) progress(i, steps.length, label);
+        let last = 0;
+        const tick = progress ? function (f) {
+          const now = Date.now();
+          if (now - last < 150) return;           // ≤ ~7 mensajes por segundo
+          last = now;
+          progress(i + Math.max(0, Math.min(0.999, f)), steps.length, label);
+        } : null;
+        cur = OPS[steps[i].op].run(cur, steps[i].params, tick);
       }
       if (progress) progress(steps.length, steps.length, "done");
       return cur;
@@ -13422,7 +14080,7 @@ window.SW = window.SW || {};
       const x = sec.data, n = x.length;
       const step = Math.max(1, Math.floor(n / 200000));
       const v = [];
-      const sym = sec.kind === "amplitude" || sec.kind === "cosphase";
+      const sym = sec.kind === "amplitude" || sec.kind === "cosphase" || sec.kind === "dip";
       for (let i = 0; i < n; i += step) {
         const a = x[i];
         if (isFinite(a)) v.push(sym ? Math.abs(a) : a);
@@ -13567,7 +14225,11 @@ window.SW = window.SW || {};
              meanSpectrum: meanSpectrum, envelope: envelope, instPhase: instPhase,
              cosPhase: cosPhase, instFreq: instFreq,
              displayRange: displayRange, toIndex: toIndex,
-             synthetic: synthetic, rng: rng, ricker: ricker };
+             synthetic: synthetic, rng: rng, ricker: ricker,
+             coherence: coherence, fxdecon: fxdecon, fkDip: fkDip,
+             structureTensor: structureTensor, localDip: localDip, sof: sof,
+             timeToDepth: timeToDepth, dix: dix, parseVelTable: parseVelTable,
+             gaussBlur: gaussBlur, fxBlocks: fxBlocks };
   }
 
   SW.seis = seisFactory();
