@@ -375,3 +375,58 @@ test("slow steps report fractional progress", () => {
   S.applyChain(syn.noisy, [{ op: "coherence", params: { max_dip: 0 } }], (i, n) => seen.push(i));
   assert.equal(seen[0], 0); assert.equal(seen[seen.length - 1], 1);
 });
+
+test("every operation has a level and a reason; basic vs advanced split", () => {
+  const adv = ["coherence", "fxdecon", "fk", "dip", "sof", "depth"];
+  for (const [k, o] of Object.entries(S.OPS)) {
+    assert.ok(o.level === "basic" || o.level === "advanced", k + " level " + o.level);
+    assert.ok(typeof o.why === "string" && o.why.length > 10, k + " has no reason");
+  }
+  for (const k of adv) assert.equal(S.OPS[k] && S.OPS[k].level, "advanced", k);
+  for (const k of ["polarity", "agc", "bandpass", "envelope", "cosphase"])
+    assert.equal(S.OPS[k] && S.OPS[k].level, "basic", k);
+});
+
+test("methods text: order, basic and advanced sentences, only cited references", () => {
+  assert.match(S.methodsText([]), /No processing/);
+  const txt = S.methodsText([{ op: "agc" }, { op: "bandpass" }, { op: "fk" }, { op: "sof" },
+                             { op: "coherence", on: false }], { line: "L1" });
+  assert.match(txt, /SEG-Y line L1/);
+  assert.match(txt, /Basic conditioning/);
+  assert.match(txt, /Advanced steps/);
+  assert.match(txt, /Embree/);                      // f-k
+  assert.ok(!/Marfurt/.test(txt), "disabled coherence must not be cited");
+  const refs = txt.split("\n\nReferences\n")[1].split("\n");
+  for (const r of refs) assert.ok(Object.values(S.REFS).includes(r), "unknown reference " + r);
+  assert.deepEqual(refs, refs.slice().sort());
+  // sólo pasos básicos → sin frase de pasos avanzados
+  assert.ok(!/Advanced steps/.test(S.methodsText([{ op: "agc" }])));
+});
+
+test("applyChain keepPrev returns the input of the last step, input untouched", () => {
+  const copy = Float32Array.from(syn.clean.data);
+  const out = S.applyChain(syn.clean, [{ op: "bandpass" }, { op: "envelope" }], null, { keepPrev: true });
+  assert.equal(out.kind, "envelope");
+  assert.ok(out.prev && out.prev.kind === "amplitude");
+  assert.deepEqual(out.prev.data, S.applyChain(syn.clean, [{ op: "bandpass" }]).data);
+  assert.deepEqual(syn.clean.data, copy);
+  assert.equal(S.applyChain(syn.clean, [{ op: "bandpass" }]).prev, undefined);
+});
+
+test("SEG-Y export of a depth section: interval in m×1000, headers otherwise intact", async () => {
+  const orig = await SW.segy.read(synthFile(1));
+  const s = { data: orig.amplitude, nt: orig.n_traces, ns: orig.n_samples,
+              dt: orig.dt_ms / 1000, t0: 0, domain: "time", kind: "amplitude" };
+  const z = S.applyChain(s, [{ op: "depth", params: { model: "constant", velocity: 2500 } }]);
+  assert.equal(z.domain, "depth");
+  const back = await SW.segy.read(new Blob([SW.segy.write(orig, z)]));
+  assert.equal(back.n_samples, z.ns);
+  assert.ok(Math.abs(back.dt_ms - z.dt) < 1e-9, back.dt_ms + " vs " + z.dt);
+  assert.deepEqual(back.text_raw, orig.text_raw);
+  for (let t = 0; t < orig.n_traces; t += 37) {
+    const a = orig.trace_headers.subarray(t * 240, (t + 1) * 240);
+    const b = back.trace_headers.subarray(t * 240, (t + 1) * 240);
+    for (let i = 0; i < 240; i++) if (i < 114 || i > 117) assert.equal(b[i], a[i], "trace " + t + " byte " + (i + 1));
+  }
+  assert.throws(() => SW.segy.write(orig, Object.assign({}, z, { nt: z.nt - 1 })), /traces/);
+});

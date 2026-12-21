@@ -559,6 +559,15 @@ footer > span { flex: none; }
 .seis-step-name { flex: 1 1 auto; font-size: 12px; font-weight: 600; }
 .seis-step .seis-param { margin-bottom: 3px; font-size: 11px; }
 .seis-step .seis-param input { width: 80px; }
+.seis-step.advanced { border-left: 3px solid #d97706; }
+.seis-lvl { display: inline-block; font-size: 9.5px; font-weight: 600; letter-spacing: .03em;
+  text-transform: uppercase; padding: 0 5px; border-radius: 3px; line-height: 15px; }
+.seis-lvl.basic { background: var(--accent-soft); color: var(--accent); }
+.seis-lvl.advanced { background: #fdf0e1; color: #b45309; }
+.seis-why { font-size: 10.5px; color: #b45309; margin: 0 0 4px 20px; line-height: 1.35; }
+.seis-io { flex-wrap: wrap; }
+.seis-ovl { display: inline-flex; gap: 6px; align-items: center; }
+textarea.seis-methods { width: 100%; box-sizing: border-box; font: 12px/1.45 system-ui, sans-serif; }
 .seis-step textarea.seis-text { width: 150px; font: 11px ui-monospace, Consolas, monospace; }
 .seis-disp { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px;
   color: var(--ink-2); margin-bottom: 6px; align-items: center; }
@@ -1324,7 +1333,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 window.SW = window.SW || {};
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.40.0",
+  version: "0.41.0",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1336,6 +1345,17 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.41.0", date: "2026-12-21", highlights: [
+      "Seismic processing (Images → Process…): a chain of steps on the " +
+        "original SEG-Y amplitudes, split into Basic (gain, zero-phase " +
+        "band-pass, trace attributes) and Advanced (coherence, FX-decon, " +
+        "f-k dip filter, dip, structure-oriented filter, time → depth) " +
+        "with the reason each Advanced step needs justifying.",
+      "Exports: SEG-Y with the original headers, PNG/SVG figure with axes, " +
+        "colour bar and explicit vertical exaggeration, the chain as JSON " +
+        "and a methods paragraph with references. SEG-Y import now shows " +
+        "the full text header, QC ranges, coordinate bytes and polarity.",
+    ] },
     { version: "0.40.0", date: "2026-12-12", highlights: [
       "Export JPG (header, next to PNG): the current view as a JPEG on a " +
         "white background — handy for SEG-Y lines and other picture-heavy " +
@@ -12286,7 +12306,9 @@ SW.actions = SW.actions || {};
     const le = !!src.little_endian;
     const fmt = opts.format || (src.sample_format === 1 ? 1 : 5);
     if (fmt !== 1 && fmt !== 5) throw new Error("SEG-Y export: format must be 1 (IBM) or 5 (IEEE)");
-    const dtUs = Math.round(sec.dt * 1e6);
+    // tiempo: µs; profundidad: la convención que lee el importador (dominio
+    // "Depth"): el intervalo del encabezado / 1000 = metros por muestra
+    const dtUs = Math.round(sec.domain === "depth" ? sec.dt * 1000 : sec.dt * 1e6);
     if (!(dtUs > 0 && dtUs <= 32767))
       throw new Error("SEG-Y export: sample interval " + dtUs + " µs does not fit the header");
     const ext = src.ext_raw ? src.ext_raw.length : 0;
@@ -12405,7 +12427,8 @@ SW.actions = SW.actions || {};
   /* Renderiza un índice (0..255 px de amplitud ya clipada) con una paleta:
    * ImagenData full-res → canvas → PNG a resolución acotada. Sirve tanto a
    * la importación como al recoloreo, que no necesita la amplitud cruda. */
-  function pngFromIndex(index, w, h, palette) {
+  /* Índice → canvas a resolución completa (w × h) con la paleta. */
+  function canvasFromIndex(index, w, h, palette) {
     const total = index.length;
     const lut = lutFor(palette);
     const big = document.createElement("canvas");
@@ -12419,6 +12442,11 @@ SW.actions = SW.actions || {};
       px[i * 4 + 2] = lut[k + 2]; px[i * 4 + 3] = 255;
     }
     bctx.putImageData(img, 0, 0);
+    return big;
+  }
+
+  function pngFromIndex(index, w, h, palette) {
+    const big = canvasFromIndex(index, w, h, palette);
     if (w <= MAX_PX && h <= MAX_PX)
       return { data_url: big.toDataURL("image/png"), w: w, h: h };
     const k = MAX_PX / Math.max(w, h);
@@ -12913,7 +12941,7 @@ SW.actions = SW.actions || {};
 
   SW.segy = { read, write, build, setCoordBytes, coordsFromHeaders,
               floatToIbm, ibmToFloat, textLines, renderAmplitude,
-              pngFromIndex, indexToBase64, base64ToIndex, paletteNames,
+              pngFromIndex, canvasFromIndex, lutFor, indexToBase64, base64ToIndex, paletteNames,
               hasPalette, FORMAT_NAME };
 })();
 
@@ -13751,7 +13779,7 @@ window.SW = window.SW || {};
      * centrada se prueban la desplazada a la izquierda y a la derecha (cada
      * una de 2·half+1 trazas) y se usa la de menor varianza a lo largo del
      * buzamiento: cerca de una falla gana la ventana que no la cruza
-     * (selección de ventana de Luo, Marhoon, Al-Dossary & Alfaraj, 2002,
+     * (selección de ventana de Luo, Marhoon, Al Dossary & Alfaraj, 2002,
      * Edge-preserving smoothing and applications, The Leading Edge 21(2),
      * 136–158, doi:10.1190/1.1452603). mode = "diffusion": difusión
      * anisótropa explícita sólo a lo largo del buzamiento, u ← u +
@@ -14021,6 +14049,117 @@ window.SW = window.SW || {};
           title: "Elevation of time zero: places the depth image (z = datum − depth)." }] },
     };
 
+    /* -- niveles y texto de métodos ---------------------------------------
+     * "basic": acondicionamiento y atributos traza a traza que no mueven
+     * eventos ni mezclan trazas (o sólo para el display): en un trabajo
+     * basta con nombrarlos. "advanced": mezclan trazas, quitan o fabrican
+     * continuidad, o fijan la geometría (velocidades): pueden cambiar la
+     * interpretación estructural y sus parámetros hay que justificarlos. */
+    const LEVELS = {
+      polarity: ["basic", "Sign change only."],
+      agc: ["basic", "Display gain; relative amplitudes are no longer true — say so if amplitudes are discussed."],
+      tpow: ["basic", "Smooth time-variant gain; events do not move."],
+      tracenorm: ["basic", "Per-trace scaling; events do not move."],
+      bandpass: ["basic", "Zero phase: events stay in place; give the band."],
+      envelope: ["basic", "Trace-by-trace attribute; no lateral mixing."],
+      phase: ["basic", "Trace-by-trace attribute; no lateral mixing."],
+      cosphase: ["basic", "Trace-by-trace attribute; equalizes weak and strong reflectors, so it also shows noise as continuity."],
+      instfreq: ["basic", "Trace-by-trace attribute; no lateral mixing."],
+      coherence: ["advanced", "Fault and edge picks depend on the window and dip scan."],
+      fxdecon: ["advanced", "Lateral prediction: can smear faults, invent continuity and weaken steep or curved events."],
+      fk: ["advanced", "Removes a band of dips: can delete real steep reflections or fault-plane events and leave linear artifacts."],
+      dip: ["advanced", "Dips depend on the smoothing scale."],
+      sof: ["advanced", "Averages along the local dip: raises continuity and can blur or hide small faults."],
+      depth: ["advanced", "The velocity model sets depths, thicknesses and dips: justify it."],
+    };
+    for (const k of Object.keys(LEVELS)) if (OPS[k]) { OPS[k].level = LEVELS[k][0]; OPS[k].why = LEVELS[k][1]; }
+
+    const REFS = {
+      butterworth: "Butterworth, S., 1930. On the theory of filter amplifiers. Wireless Engineer 7, 536–541.",
+      taner: "Taner, M.T., Koehler, F., Sheriff, R.E., 1979. Complex seismic trace analysis. Geophysics 44(6), 1041–1063. doi:10.1190/1.1440994",
+      marfurt: "Marfurt, K.J., Kirlin, R.L., Farmer, S.L., Bahorich, M.S., 1998. 3-D seismic attributes using a semblance-based coherency algorithm. Geophysics 63(4), 1150–1165. doi:10.1190/1.1444415",
+      canales: "Canales, L.L., 1984. Random noise reduction. SEG Technical Program Expanded Abstracts, 525–527. doi:10.1190/1.1894168",
+      embree: "Embree, P., Burg, J.P., Backus, M.M., 1963. Wide-band velocity filtering — the pie-slice process. Geophysics 28(6), 948–974. doi:10.1190/1.1439310",
+      fehmers: "Fehmers, G.C., Höcker, C.F.W., 2003. Fast structural interpretation with structure-oriented filtering. Geophysics 68(4), 1286–1293. doi:10.1190/1.1598121",
+      luo: "Luo, Y., Marhoon, M., Al Dossary, S., Alfaraj, M., 2002. Edge-preserving smoothing and applications. The Leading Edge 21(2), 136–158. doi:10.1190/1.1452603",
+      dix: "Dix, C.H., 1955. Seismic velocities from surface measurements. Geophysics 20(1), 68–86. doi:10.1190/1.1438126",
+      yilmaz: "Yilmaz, Ö., 2001. Seismic Data Analysis: Processing, Inversion, and Interpretation of Seismic Data. Investigations in Geophysics 10, Society of Exploration Geophysicists, Tulsa.",
+    };
+    const CITE = { butterworth: "Butterworth, 1930", taner: "Taner et al., 1979",
+      marfurt: "Marfurt et al., 1998", canales: "Canales, 1984", embree: "Embree et al., 1963",
+      fehmers: "Fehmers and Höcker, 2003", luo: "Luo et al., 2002", dix: "Dix, 1955",
+      yilmaz: "Yilmaz, 2001" };
+
+    /* Frase de métodos de un paso normalizado → { text, refs: [claves] }. */
+    function describeStep(st) {
+      const q = st.params;
+      switch (st.op) {
+        case "polarity": return { text: "polarity reversal", refs: [] };
+        case "agc": return { text: "automatic gain control (" + (q.mode === "mean_abs" ? "mean absolute" : "RMS") +
+                             ", " + q.window_ms + " ms window)", refs: ["yilmaz"] };
+        case "tpow": return { text: "t^" + q.power + " gain", refs: [] };
+        case "tracenorm": return { text: "trace normalization by the trace " + (q.mode === "max" ? "maximum" : "RMS"), refs: [] };
+        case "bandpass": return { text: "zero-phase Butterworth bandpass " + q.f_low + "–" + q.f_high +
+                                  " Hz (order " + q.order + ", applied forward and backward)", refs: ["butterworth"] };
+        case "envelope": return { text: "instantaneous amplitude (envelope)", refs: ["taner"] };
+        case "phase": return { text: "instantaneous phase", refs: ["taner"] };
+        case "cosphase": return { text: "cosine of the instantaneous phase", refs: ["taner"] };
+        case "instfreq": return { text: "instantaneous frequency (envelope-weighted over " + q.smooth_ms + " ms)", refs: ["taner"] };
+        case "coherence": return { text: "semblance coherence of the analytic trace over " + q.traces + " traces × " +
+                                   q.window_ms + " ms, scanning dips up to ±" + q.max_dip + " ms/trace", refs: ["marfurt"] };
+        case "fxdecon": return { text: "f-x prediction filtering (" + q.filter_len + " coefficients, " + q.prewhite +
+                                 " % pre-whitening, " + q.win_ms + " ms × " + q.win_traces + " trace windows, " +
+                                 q.f_low + "–" + q.f_high + " Hz)", refs: ["canales"] };
+        case "fk": return { text: "f-k dip filter rejecting apparent dips of " + q.dip_min + "–" + q.dip_max +
+                            " ms/trace (" + (q.side === "both" ? "both directions" : q.side + " dips") + ", " + q.taper +
+                            " ms/trace taper, " + q.win_traces + "-trace windows)", refs: ["embree"] };
+        case "dip": return { text: "local dip from the structure tensor (σ = " + q.sigma_x + " traces × " + q.sigma_t +
+                             " samples)", refs: ["fehmers"] };
+        case "sof": return { text: "structure-oriented " + (q.mode === "diffusion" ? "anisotropic diffusion (" +
+                             (q.iterations * 10) + " steps)" : q.mode + " filter over " + (2 * q.half_width + 1) +
+                             " traces along the local dip" + (q.iterations > 1 ? ", " + q.iterations + " passes" : "")) +
+                             (q.edge_preserving === "on" ? (q.mode === "diffusion" ? ", slowed at low linearity" :
+                             ", edge-preserving window selection") : "") + " (dip σ = " + q.sigma_x + " traces × " +
+                             q.sigma_t + " samples)",
+                             refs: q.edge_preserving === "on" && q.mode !== "diffusion" ? ["fehmers", "luo"] : ["fehmers"] };
+        case "depth": {
+          let v;
+          if (q.model === "linear") v = "an interval velocity v(t) = " + q.v0 + " + " + q.k + "·t m/s (t in s TWT)";
+          else if (q.model === "table") v = "a table of " + (q.table_kind === "rms" ? "RMS velocities converted to interval velocities" :
+                                                             "interval velocities") + " (" +
+            String(q.table).split(/[\n;]+/).map(x => x.trim()).filter(Boolean).join("; ") + "; ms m/s)";
+          else v = "a constant velocity of " + q.velocity + " m/s";
+          return { text: "time-to-depth conversion with " + v + (q.dz_m > 0 ? ", " + q.dz_m + " m depth step" : "") +
+                         ", datum " + q.datum_m + " m", refs: q.model === "table" && q.table_kind === "rms" ? ["dix"] : [] };
+        }
+      }
+      return { text: st.op, refs: [] };
+    }
+
+    /* Párrafo de métodos (inglés) para un trabajo: pasos básicos en una
+     * frase, avanzados uno por uno con sus parámetros, y referencias. */
+    function methodsText(chain, opts) {
+      opts = opts || {};
+      const steps = normalizeChain(chain).filter(s => s.on);
+      if (!steps.length) return "No processing was applied: the section shows the original amplitudes.";
+      const refs = [];
+      const one = function (st) {
+        const d = describeStep(st);
+        for (const r of d.refs) if (refs.indexOf(r) < 0) refs.push(r);
+        return d.text + (d.refs.length ? " (" + d.refs.map(r => CITE[r]).join("; ") + ")" : "");
+      };
+      const basic = steps.filter(s => OPS[s.op].level !== "advanced");
+      const adv = steps.filter(s => OPS[s.op].level === "advanced");
+      let out = "The post-stack SEG-Y line" + (opts.line ? " " + opts.line : "") + " was processed in " +
+        (opts.app || "StructuralSketcher") + " with the following steps, in this order: " +
+        steps.map(s => OPS[s.op].label.replace(/ \(.*\)$/, "")).join(" → ") + ".";
+      if (basic.length) out += " Basic conditioning and attributes: " + basic.map(one).join("; ") + ".";
+      if (adv.length) out += " Advanced steps, whose parameters can affect the structural interpretation: " +
+        adv.map(one).join("; ") + ".";
+      if (refs.length) out += "\n\nReferences\n" + refs.map(r => REFS[r]).sort().join("\n");
+      return out;
+    }
+
     function defaults(op) {
       const d = {};
       for (const q of (OPS[op] ? OPS[op].params : [])) d[q.key] = q.def;
@@ -14048,10 +14187,10 @@ window.SW = window.SW || {};
 
     /* Aplica la cadena en orden. progress(i, n, label) antes de cada paso
      * y, en los pasos lentos, con i fraccionario (i + avance del paso). */
-    function applyChain(sec, chain, progress) {
+    function applyChain(sec, chain, progress, opts) {
       checkSection(sec);
       const steps = normalizeChain(chain).filter(s => s.on);
-      let cur = sec;
+      let cur = sec, prev = null;
       for (let i = 0; i < steps.length; i++) {
         const label = OPS[steps[i].op].label;
         if (progress) progress(i, steps.length, label);
@@ -14062,8 +14201,12 @@ window.SW = window.SW || {};
           last = now;
           progress(i + Math.max(0, Math.min(0.999, f)), steps.length, label);
         } : null;
+        prev = cur;
         cur = OPS[steps[i].op].run(cur, steps[i].params, tick);
       }
+      // opts.keepPrev: también la entrada del último paso (la amplitud bajo
+      // un atributo, para superponerlos en la vista previa)
+      if (opts && opts.keepPrev && prev && prev !== cur) cur = Object.assign({}, cur, { prev: prev });
       if (progress) progress(steps.length, steps.length, "done");
       return cur;
     }
@@ -14230,7 +14373,8 @@ window.SW = window.SW || {};
              coherence: coherence, fxdecon: fxdecon, fkDip: fkDip,
              structureTensor: structureTensor, localDip: localDip, sof: sof,
              timeToDepth: timeToDepth, dix: dix, parseVelTable: parseVelTable,
-             gaussBlur: gaussBlur, fxBlocks: fxBlocks };
+             gaussBlur: gaussBlur, fxBlocks: fxBlocks,
+             methodsText: methodsText, describeStep: describeStep, REFS: REFS };
   }
 
   SW.seis = seisFactory();
@@ -14297,9 +14441,13 @@ SW.seisRun = (function () {
       "    var sec = { data: m.data, nt: m.nt, ns: m.ns, dt: m.dt, t0: m.t0, domain: m.domain, kind: m.kind };\n" +
       "    var out = SEIS.applyChain(sec, m.chain, function (i, n, label) {\n" +
       "      self.postMessage({ type: 'progress', i: i, n: n, label: label });\n" +
-      "    });\n" +
+      "    }, { keepPrev: true });\n" +
+      "    var pv = out.prev || null, tr = [out.data.buffer];\n" +
+      "    if (pv && pv.data.buffer !== out.data.buffer && pv.data.buffer !== m.data.buffer) tr.push(pv.data.buffer);\n" +
       "    self.postMessage({ type: 'result', data: out.data, nt: out.nt, ns: out.ns, dt: out.dt,\n" +
-      "                       t0: out.t0, domain: out.domain, kind: out.kind }, [out.data.buffer]);\n" +
+      "                       t0: out.t0, domain: out.domain, kind: out.kind,\n" +
+      "                       prev: pv && { data: pv.data, nt: pv.nt, ns: pv.ns, dt: pv.dt, t0: pv.t0,\n" +
+      "                                     domain: pv.domain, kind: pv.kind } }, tr);\n" +
       "  } catch (err) {\n" +
       "    self.postMessage({ type: 'error', message: String(err && err.message || err) });\n" +
       "  }\n" +
@@ -14310,7 +14458,7 @@ SW.seisRun = (function () {
   function onMain(sec, chain, progress) {
     return new Promise(function (ok, bad) {
       setTimeout(function () {
-        try { ok(SW.seis.applyChain(sec, chain, progress)); }
+        try { ok(SW.seis.applyChain(sec, chain, progress, { keepPrev: true })); }
         catch (err) { bad(err); }
       }, 20);
     });
@@ -14334,7 +14482,8 @@ SW.seisRun = (function () {
         if (m.type === "progress") { if (progress) progress(m.i, m.n, m.label); return; }
         w.terminate(); w = null;
         if (m.type === "result")
-          ok({ data: m.data, nt: m.nt, ns: m.ns, dt: m.dt, t0: m.t0, domain: m.domain, kind: m.kind });
+          ok({ data: m.data, nt: m.nt, ns: m.ns, dt: m.dt, t0: m.t0, domain: m.domain, kind: m.kind,
+               prev: m.prev || null });
         else bad(new Error(m.message));
       };
       w.onerror = function (e) { e.preventDefault(); fallback(); };
@@ -14402,62 +14551,175 @@ SW.seisRun = (function () {
     }
   }
 
-  /* Dibuja la sección (índice de paleta) con ejes en un canvas. */
-  function drawPreview(cv, sec, disp, meta) {
-    const ctx = cv.getContext("2d");
-    const W = cv.width, H = cv.height;
-    const L = 56, R = 10, T = 10, B = 34;
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
-    if (!sec) return;
-    const rng = SW.seis.displayRange(sec, disp.clip);
-    const idx = SW.seis.toIndex(sec, rng.lo, rng.hi, disp.gain, false);
-    const png = SW.segy.pngFromIndex(idx, sec.nt, sec.ns, disp.palette);
-    const im = new Image();
-    im.onload = function () {
-      const pw = W - L - R, ph = H - T - B;
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(im, L, T, pw, ph);
-      ctx.strokeStyle = "#52606d"; ctx.fillStyle = "#1f2933";
-      ctx.font = "10px system-ui, sans-serif"; ctx.lineWidth = 1;
-      ctx.strokeRect(L + 0.5, T + 0.5, pw, ph);
-      // eje vertical: tiempo (ms) o profundidad (m)
-      const unit = sec.domain === "depth" ? 1 : 1000;
-      const z0 = (sec.t0 || 0) * unit, z1 = z0 + sec.ns * sec.dt * unit;
-      const tick = niceStep((z1 - z0) / 8);
-      ctx.textAlign = "right"; ctx.textBaseline = "middle";
-      for (let z = Math.ceil(z0 / tick) * tick; z <= z1; z += tick) {
-        const y = T + (z - z0) / (z1 - z0) * ph;
-        ctx.beginPath(); ctx.moveTo(L - 4, y + 0.5); ctx.lineTo(L, y + 0.5); ctx.stroke();
-        ctx.fillText(String(Math.round(z)), L - 6, y);
-      }
-      ctx.save(); ctx.translate(12, T + ph / 2); ctx.rotate(-Math.PI / 2);
-      ctx.textAlign = "center";
-      ctx.fillText(sec.domain === "depth" ? "Depth (m)" : "TWT (ms)", 0, 0); ctx.restore();
-      // eje horizontal: traza, CDP o distancia
-      let x0 = 1, x1 = sec.nt, lab = "Trace";
-      if (disp.axis === "cdp" && meta.cdp_range) {
-        x0 = meta.cdp_range.first; x1 = meta.cdp_range.last; lab = "CDP";
-      } else if (disp.axis === "distance") {
-        x0 = 0; x1 = (meta.s_right - meta.s_left); lab = "Distance (m)";
-      }
-      const xt = niceStep(Math.abs(x1 - x0) / 8) || 1;
-      ctx.textAlign = "center"; ctx.textBaseline = "top";
-      const lo = Math.min(x0, x1), hi = Math.max(x0, x1);
-      for (let v = Math.ceil(lo / xt) * xt; v <= hi; v += xt) {
-        const x = L + (v - x0) / ((x1 - x0) || 1) * pw;
-        ctx.beginPath(); ctx.moveTo(x + 0.5, T + ph); ctx.lineTo(x + 0.5, T + ph + 4); ctx.stroke();
-        ctx.fillText(String(Math.round(v)), x, T + ph + 6);
-      }
-      ctx.fillText(lab + "   (fit to panel, not to scale: the section view applies the vertical exaggeration)",
-                   L + pw / 2, T + ph + 20);
-    };
-    im.src = png.data_url;
-  }
+  /* -- figura: sección con ejes, V.E., barra de color --------------------
+   * Un mismo trazado para la vista previa (canvas), el PNG y el SVG: un
+   * "pintor" abstrae canvas 2D o texto SVG. Las capas son rásters a
+   * resolución completa, ya orientadas como en la sección (izquierda =
+   * s_left: una línea invertida se dibuja de la última a la primera traza). */
+
+  const KIND_LABEL = { amplitude: "Amplitude", envelope: "Envelope", phase: "Instantaneous phase (°)",
+    cosphase: "Cosine of phase", frequency: "Instantaneous frequency (Hz)", coherence: "Coherence",
+    dip: "Local dip (ms/trace)" };
 
   function niceStep(raw) {
     if (!(raw > 0)) return 1;
     const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
     return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  }
+  function fmtNum(v) {
+    const a = Math.abs(v);
+    if (a === 0) return "0";
+    if (a >= 100) return String(Math.round(v));
+    if (a < 0.01) return v.toExponential(1);
+    return String(+v.toPrecision(3));
+  }
+
+  /* Ráster de una sección: {canvas, lo, hi, palette}. */
+  function raster(sec, palette, clip, gain, reverse) {
+    const r = SW.seis.displayRange(sec, clip);
+    const idx = SW.seis.toIndex(sec, r.lo, r.hi, gain, reverse);
+    return { canvas: SW.segy.canvasFromIndex(idx, sec.nt, sec.ns, palette), lo: r.lo, hi: r.hi,
+             palette: palette, index: idx };
+  }
+
+  function canvasPainter(cv) {
+    let ctx = cv.getContext("2d");
+    return {
+      begin: function (W, H) {
+        if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; ctx = cv.getContext("2d"); }
+      },
+      fill: function (x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); },
+      image: function (cv, x, y, w, h, alpha) {
+        ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+        ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x, y, w, h); ctx.restore();
+      },
+      line: function (x1, y1, x2, y2, c, w) {
+        ctx.strokeStyle = c; ctx.lineWidth = w || 1;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      },
+      rect: function (x, y, w, h, c) { ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h); },
+      text: function (str, x, y, o) {
+        o = o || {};
+        ctx.save(); ctx.fillStyle = o.color || "#1f2933";
+        ctx.font = (o.bold ? "600 " : "") + (o.size || 11) + "px system-ui, -apple-system, Segoe UI, sans-serif";
+        ctx.textAlign = o.align || "left"; ctx.textBaseline = o.base || "alphabetic";
+        if (o.rotate) { ctx.translate(x, y); ctx.rotate(o.rotate); ctx.fillText(str, 0, 0); }
+        else ctx.fillText(str, x, y);
+        ctx.restore();
+      },
+    };
+  }
+
+  function svgPainter() {
+    const out = [];
+    let W = 0, H = 0;
+    const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const n = v => +(+v).toFixed(2);
+    const anchor = { left: "start", center: "middle", right: "end" };
+    const base = { top: "hanging", middle: "central", bottom: "alphabetic", alphabetic: "alphabetic" };
+    return {
+      begin: function (w, h) { W = w; H = h; },
+      fill: function (x, y, w, h, c) { out.push('<rect x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) + '" fill="' + c + '"/>'); },
+      image: function (cv, x, y, w, h, alpha) {
+        out.push('<image x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) +
+          '" preserveAspectRatio="none"' + (alpha !== undefined && alpha < 1 ? ' opacity="' + alpha + '"' : "") +
+          ' href="' + cv.toDataURL("image/png") + '"/>');
+      },
+      line: function (x1, y1, x2, y2, c, w) {
+        out.push('<line x1="' + n(x1) + '" y1="' + n(y1) + '" x2="' + n(x2) + '" y2="' + n(y2) + '" stroke="' + c + '" stroke-width="' + (w || 1) + '"/>');
+      },
+      rect: function (x, y, w, h, c) { out.push('<rect x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) + '" fill="none" stroke="' + c + '"/>'); },
+      text: function (str, x, y, o) {
+        o = o || {};
+        out.push('<text x="' + n(x) + '" y="' + n(y) + '" font-family="Helvetica, Arial, sans-serif" font-size="' + (o.size || 11) +
+          '"' + (o.bold ? ' font-weight="600"' : "") + ' fill="' + (o.color || "#1f2933") + '" text-anchor="' + anchor[o.align || "left"] +
+          '" dominant-baseline="' + base[o.base || "alphabetic"] + '"' +
+          (o.rotate ? ' transform="rotate(' + (o.rotate * 180 / Math.PI) + ' ' + n(x) + ' ' + n(y) + ')"' : "") + '>' + esc(str) + '</text>');
+      },
+      svg: function () {
+        return '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
+          '" viewBox="0 0 ' + W + ' ' + H + '">\n' + out.join("\n") + "\n</svg>\n";
+      },
+    };
+  }
+
+  /* Escalas de la figura: eje horizontal (traza, CDP o distancia), eje
+   * vertical (TWT o profundidad), metros de cada eje para la V.E. */
+  function axesOf(sec, meta, axis, vRef) {
+    const nt = sec.nt, rev = !!meta.reversed;
+    let x0 = rev ? nt : 1, x1 = rev ? 1 : nt, xl = "Trace";
+    if (axis === "cdp" && meta.cdp_range) {
+      x0 = rev ? meta.cdp_range.last : meta.cdp_range.first;
+      x1 = rev ? meta.cdp_range.first : meta.cdp_range.last; xl = "CDP";
+    } else if (axis === "distance") {
+      const L = Math.abs(meta.s_right - meta.s_left);
+      const km = L >= 5000;
+      x0 = 0; x1 = km ? L / 1000 : L; xl = "Distance along the line (" + (km ? "km" : "m") + ")";
+    }
+    const depth = sec.domain === "depth";
+    const unit = depth ? 1 : 1000;
+    const z0 = (sec.t0 || 0) * unit, z1 = z0 + sec.ns * sec.dt * unit;
+    const xMeters = Math.abs(meta.s_right - meta.s_left) || nt * 25;
+    const zMeters = depth ? sec.ns * sec.dt : vRef * (sec.ns * sec.dt) / 2;
+    return { x0: x0, x1: x1, xl: xl, z0: z0, z1: z1, zl: depth ? "Depth below datum (m)" : "Two-way time (ms)",
+             xMeters: xMeters, zMeters: zMeters, depth: depth };
+  }
+
+  /* Pinta la figura. layers: [{canvas, alpha}]; o: {W, H (o null: según
+   * ve), ve, vRef, title, colorbar: {palette, lo, hi, kind}, note}. Devuelve
+   * {W, H, ve} (la V.E. real del dibujo). */
+  function paintFigure(P, A, layers, o) {
+    // textos y márgenes crecen con el ancho (una figura de 2400 px se
+    // lee igual que la vista previa de 760)
+    const k = Math.max(1, o.W / 1100), f = v => Math.round(v * k);
+    const L = f(64), R = o.colorbar ? f(96) : f(18), T = o.title ? f(40) : f(22), B = o.note ? f(58) : f(44);
+    const W = o.W, pw = W - L - R;
+    let ph;
+    if (o.H) ph = o.H - T - B;
+    else ph = Math.max(40, pw * (A.zMeters / A.xMeters) * o.ve);
+    const H = o.H || Math.round(ph + T + B);
+    if (P.begin) P.begin(W, H);
+    const ve = (A.xMeters / pw) / (A.zMeters / ph);
+    P.fill(0, 0, W, H, "#ffffff");
+    for (const ly of layers) P.image(ly.canvas, L, T, pw, ph, ly.alpha);
+    P.rect(L + 0.5, T + 0.5, pw, ph, "#52606d");
+    if (o.title) P.text(o.title, L, f(24), { size: f(14), bold: true });
+    // eje vertical
+    const zt = niceStep((A.z1 - A.z0) / Math.max(3, ph / f(60)));
+    for (let z = Math.ceil(A.z0 / zt) * zt; z <= A.z1 + 1e-9; z += zt) {
+      const y = T + (z - A.z0) / (A.z1 - A.z0) * ph;
+      P.line(L - f(5), y, L, y, "#52606d", k);
+      P.text(fmtNum(z), L - f(7), y, { align: "right", base: "middle", size: f(10) });
+    }
+    P.text(A.zl, f(14), T + ph / 2, { align: "center", base: "middle", size: f(11), rotate: -Math.PI / 2 });
+    // eje horizontal
+    const lo = Math.min(A.x0, A.x1), hi = Math.max(A.x0, A.x1);
+    const xt = niceStep((hi - lo) / Math.max(3, pw / f(90))) || 1;
+    for (let v = Math.ceil(lo / xt) * xt; v <= hi + 1e-9; v += xt) {
+      const x = L + (v - A.x0) / ((A.x1 - A.x0) || 1) * pw;
+      P.line(x, T + ph, x, T + ph + f(5), "#52606d", k);
+      P.text(fmtNum(v), x, T + ph + f(8), { align: "center", base: "top", size: f(10) });
+    }
+    P.text(A.xl, L + pw / 2, T + ph + f(26), { align: "center", base: "top", size: f(11) });
+    // V.E. explícita
+    const veTxt = "V.E. " + (ve >= 10 ? ve.toFixed(0) : ve.toFixed(1)) + ":1" +
+      (A.depth ? "" : " (at " + o.vRef + " m/s)");
+    P.text(veTxt, L + pw, T - f(6), { align: "right", base: "alphabetic", size: f(11), bold: true });
+    if (o.note) P.text(o.note, L, T + ph + f(44), { size: f(10), color: "#52606d", base: "top" });
+    // barra de color
+    if (o.colorbar) {
+      const cb = o.colorbar, x = L + pw + f(22), h = Math.min(ph, f(240)), y = T + (ph - h) / 2;
+      const idx = new Uint8Array(256);
+      for (let i = 0; i < 256; i++) idx[i] = 255 - i;
+      P.image(SW.segy.canvasFromIndex(idx, 1, 256, cb.palette), x, y, f(14), h, 1);
+      P.rect(x + 0.5, y + 0.5, f(14), h, "#52606d");
+      P.text(fmtNum(cb.hi), x + f(18), y, { base: "middle", size: f(10) });
+      P.text(fmtNum((cb.hi + cb.lo) / 2), x + f(18), y + h / 2, { base: "middle", size: f(10) });
+      P.text(fmtNum(cb.lo), x + f(18), y + h, { base: "middle", size: f(10) });
+      P.text(KIND_LABEL[cb.kind] || cb.kind, x + f(66), y + h / 2,
+             { align: "center", base: "middle", size: f(10), rotate: -Math.PI / 2 });
+    }
+    return { W: W, H: H, ve: ve };
   }
 
   /* Espectro promedio: original (gris) y procesado (azul), en dB; esquinas
@@ -14614,12 +14876,16 @@ SW.seisRun = (function () {
               : (meta.polarity === -1 ? [{ op: "polarity", params: {}, on: true }] : []);
     const disp = {
       palette: meta.palette || "grayscale", clip: +meta.clip_pct || 98,
-      gain: +meta.gain || 1, axis: "trace",
+      gain: +meta.gain || 1, axis: "trace", overlay: true, alpha: 0.5,
+      vRef: +meta.velocity || 3000,
     };
     let result = null, resultChainJson = null, job = null, timer = null;
     const spOrig = S.meanSpectrum(src);
     let spProc = null;
-    let stepsBox, prevCv, specCv, progEl, palSel, clipInp, gainInp, axisSel, createBtn;
+    let stepsBox, prevCv, specCv, progEl, palSel, clipInp, gainInp, axisSel, vrefInp,
+        ovlBox, ovlChk, alphaInp, createBtn;
+    const baseName = String(meta.segy_name || img.name || "seismic").replace(/\.[^.]+$/, "")
+                       .replace(/[^\w.-]+/g, "_");
 
     const api = UI.modal({
       title: "Seismic processing — " + (img.name || "SEG-Y"),
@@ -14632,16 +14898,32 @@ SW.seisRun = (function () {
         cols.appendChild(left); cols.appendChild(right); body.appendChild(cols);
 
         left.appendChild(UI.el("div", "seis-h", "Processing chain (top to bottom)"));
+        const legend = UI.el("p", "modal-note");
+        legend.appendChild(UI.el("span", "seis-lvl basic", "Basic"));
+        legend.appendChild(document.createTextNode(" conditioning and trace attributes: events do not move, " +
+          "naming them in a paper is enough. "));
+        legend.appendChild(UI.el("span", "seis-lvl advanced", "Advanced"));
+        legend.appendChild(document.createTextNode(" steps mix traces, remove or create continuity or set " +
+          "the geometry: they can change the interpretation, so justify their parameters."));
+        left.appendChild(legend);
         stepsBox = UI.el("div", "seis-steps");
         left.appendChild(stepsBox);
         const add = UI.el("div", "row");
-        const groups = {};
-        for (const op of Object.keys(S.OPS)) (groups[S.OPS[op].group] = groups[S.OPS[op].group] || []).push(op);
         const addSel = UI.el("select", "seis-add");
-        for (const g of Object.keys(groups)) {
-          const og = document.createElement("optgroup"); og.label = g;
-          for (const op of groups[g]) { const o = UI.el("option", null, S.OPS[op].label); o.value = op; og.appendChild(o); }
-          addSel.appendChild(og);
+        for (const lvl of ["basic", "advanced"]) {
+          const groups = {};
+          for (const op of Object.keys(S.OPS))
+            if ((S.OPS[op].level || "basic") === lvl)
+              (groups[S.OPS[op].group] = groups[S.OPS[op].group] || []).push(op);
+          for (const g of Object.keys(groups)) {
+            const og = document.createElement("optgroup");
+            og.label = (lvl === "basic" ? "Basic — " : "Advanced — ") + g;
+            for (const op of groups[g]) {
+              const o = UI.el("option", null, S.OPS[op].label); o.value = op;
+              o.title = S.OPS[op].why || ""; og.appendChild(o);
+            }
+            addSel.appendChild(og);
+          }
         }
         const addBtn = UI.el("button", "mini seis-add-btn", "Add step");
         addBtn.addEventListener("click", function () {
@@ -14650,17 +14932,20 @@ SW.seisRun = (function () {
         });
         add.appendChild(addSel); add.appendChild(addBtn);
         left.appendChild(add);
-        const io = UI.el("div", "row");
-        const saveBtn = UI.el("button", "mini", "Save chain…");
-        saveBtn.title = "Download the chain (steps and parameters) as JSON, to apply it to other lines";
-        saveBtn.addEventListener("click", function () {
-          const doc = { format: "structuralsketcher-seismic-chain", version: 1,
-                        steps: S.normalizeChain(chain) };
-          downloadBlob(new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }),
-                       (img.name || "seismic").replace(/[^\w.-]+/g, "_") + "_chain.json");
-        });
-        const loadBtn = UI.el("button", "mini", "Load chain…");
-        loadBtn.addEventListener("click", function () {
+        const io = UI.el("div", "row seis-io");
+        const mkBtn = (t, title, fn) => {
+          const b = UI.el("button", "mini", t); b.title = title;
+          b.addEventListener("click", fn); io.appendChild(b); return b;
+        };
+        mkBtn("Save chain…", "Download the chain (steps and parameters) as JSON, to apply it to other lines",
+          function () {
+            const doc = { format: "structuralsketcher-seismic-chain", version: 1,
+                          app_version: (SW.APP && SW.APP.version) || "",
+                          steps: S.normalizeChain(chain) };
+            downloadBlob(new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }),
+                         baseName + "_chain.json");
+          });
+        mkBtn("Load chain…", "Load a chain saved from this or another line", function () {
           const inp = document.createElement("input");
           inp.type = "file"; inp.accept = ".json,application/json";
           inp.addEventListener("change", function () {
@@ -14677,7 +14962,8 @@ SW.seisRun = (function () {
           });
           inp.click();
         });
-        io.appendChild(saveBtn); io.appendChild(loadBtn);
+        mkBtn("Methods text…", "A methods paragraph for a paper: basic steps named, advanced steps with their parameters, and the references",
+          showMethods);
         left.appendChild(io);
 
         prevCv = UI.el("canvas", "seis-preview"); prevCv.width = 760; prevCv.height = 400;
@@ -14687,18 +14973,31 @@ SW.seisRun = (function () {
         clipInp = UI.numberInput(disp.clip, 0.5, 50, 100);
         gainInp = UI.numberInput(disp.gain, 0.1, 0.1, 20);
         axisSel = UI.select([{ value: "trace", label: "Trace" }, { value: "cdp", label: "CDP" },
-                             { value: "distance", label: "Distance (m)" }], "trace");
-        const lab = (t, c) => { const l = UI.el("label", null, t); l.appendChild(c); dispRow.appendChild(l); };
+                             { value: "distance", label: "Distance" }], "trace");
+        vrefInp = UI.numberInput(disp.vRef, 100, 500, 10000);
+        vrefInp.title = "Velocity used to state the vertical exaggeration of a time section";
+        const lab = (t, c, parent) => { const l = UI.el("label", null, t); l.appendChild(c); (parent || dispRow).appendChild(l); return l; };
         lab("Palette ", palSel); lab("Clip % ", clipInp); lab("Gain ", gainInp); lab("Axis ", axisSel);
+        lab("V.E. at v (m/s) ", vrefInp);
+        ovlBox = UI.el("span", "seis-ovl");
+        ovlChk = document.createElement("input"); ovlChk.type = "checkbox"; ovlChk.checked = disp.overlay;
+        alphaInp = UI.numberInput(disp.alpha, 0.05, 0.05, 1);
+        lab(" Overlay on amplitude ", ovlChk, ovlBox); lab("opacity ", alphaInp, ovlBox);
+        ovlBox.title = "Show the attribute semi-transparent over the amplitude it was computed from";
+        dispRow.appendChild(ovlBox);
         right.appendChild(dispRow);
         const redisplay = function () {
           disp.palette = palSel.value;
           disp.clip = Math.max(50, Math.min(100, +clipInp.value || 98));
           disp.gain = Math.max(0.1, +gainInp.value || 1);
           disp.axis = axisSel.value;
-          drawPreview(prevCv, result || src, disp, metaForAxes());
+          disp.vRef = Math.max(500, Math.min(10000, +vrefInp.value || 3000));
+          disp.overlay = ovlChk.checked;
+          disp.alpha = Math.max(0.05, Math.min(1, +alphaInp.value || 0.5));
+          drawPreview();
         };
-        for (const c of [palSel, clipInp, gainInp, axisSel]) c.addEventListener("change", redisplay);
+        for (const c of [palSel, clipInp, gainInp, axisSel, vrefInp, ovlChk, alphaInp])
+          c.addEventListener("change", redisplay);
         specCv = UI.el("canvas", "seis-spectrum"); specCv.width = 760; specCv.height = 150;
         right.appendChild(specCv);
         progEl = UI.el("div", "seis-prog", "");
@@ -14707,35 +15006,180 @@ SW.seisRun = (function () {
       onClose: function () { if (job) job.cancel(); clearTimeout(timer); },
       buttons: [
         { label: "Close" },
+        { label: "Export SEG-Y…", keep: true, title: "Write the processed line as SEG-Y with the original " +
+            "text, binary and trace headers (only the sample interval, count and format are updated)",
+          action: function () { withResult(exportSegy); return false; } },
+        { label: "Export figure…", keep: true, title: "PNG or SVG with axes, explicit vertical exaggeration " +
+            "and colour bar", action: function () { withResult(exportFigure); return false; } },
         { label: "Create image", primary: true, keep: true, action: function () {
-          const want = JSON.stringify(S.normalizeChain(chain));
-          const go = function () { createDerived(img, key, S.normalizeChain(chain), result, disp); api.close(); };
-          if (result && resultChainJson === want) go();
-          else runNow().then(function (ok) { if (ok) go(); });
+          withResult(function (sec, norm) { createDerived(img, key, norm, sec, disp); api.close(); });
           return false;
         } },
       ],
     });
     createBtn = api.foot.lastChild;
 
-    function metaForAxes() {
-      return { cdp_range: orig.cdp_range, s_left: img.s_left, s_right: img.s_right };
+    function metaAx() {
+      return { cdp_range: orig.cdp_range, s_left: img.s_left, s_right: img.s_right,
+               reversed: !!meta.reversed };
+    }
+
+    /* Resultado al día con la cadena (si no, la corre) → fn(sección, cadena). */
+    function withResult(fn) {
+      const norm = S.normalizeChain(chain);
+      const want = JSON.stringify(norm);
+      const go = () => fn(result || src, norm);
+      if (resultChainJson === want && (result || !norm.some(s => s.on))) go();
+      else runNow().then(function (ok) { if (ok) go(); });
+    }
+
+    function layersFor(sec, palette) {
+      const rev = !!meta.reversed;
+      const top = raster(sec, palette, disp.clip, disp.gain, rev);
+      const ov = disp.overlay && sec.kind !== "amplitude" && sec.prev && sec.prev.kind === "amplitude" &&
+                 sec.prev.ns === sec.ns;
+      if (!ov) return { layers: [{ canvas: top.canvas, alpha: 1 }], top: top, overlay: false };
+      const base = raster(sec.prev, "grayscale", disp.clip, disp.gain, rev);
+      return { layers: [{ canvas: base.canvas, alpha: 1 }, { canvas: top.canvas, alpha: disp.alpha }],
+               top: top, overlay: true };
+    }
+
+    function drawPreview() {
+      const sec = result || src;
+      ovlBox.style.display = sec.kind !== "amplitude" && sec.prev ? "" : "none";
+      vrefInp.parentNode.style.display = sec.domain === "depth" ? "none" : "";
+      const L = layersFor(sec, disp.palette);
+      paintFigure(canvasPainter(prevCv), axesOf(sec, metaAx(), disp.axis, disp.vRef), L.layers, {
+        W: 760, H: 400, vRef: disp.vRef,
+        colorbar: { palette: disp.palette, lo: L.top.lo, hi: L.top.hi, kind: sec.kind },
+        note: "Preview fitted to the panel: its V.E. is the one printed above; " +
+              "set the V.E. of a figure on export (the section view has its own V.E.).",
+      });
+    }
+
+    function showMethods() {
+      const txt = S.methodsText(chain, { line: meta.segy_name || img.name,
+        app: "StructuralSketcher " + ((SW.APP && SW.APP.version) || "") });
+      UI.modal({
+        title: "Methods text",
+        wide: true,
+        build: function (body) {
+          UI.note(body, "Basic steps are named in one sentence; advanced steps carry their parameters " +
+            "and references, because they can change the structural interpretation. Edit freely.");
+          const ta = UI.el("textarea", "seis-methods");
+          ta.value = txt; ta.rows = 16; ta.readOnly = false;
+          body.appendChild(ta);
+          const b = UI.el("button", "mini", "Copy");
+          b.addEventListener("click", function () {
+            ta.select();
+            const ok = () => SW.view.status("Methods text copied.");
+            if (navigator.clipboard && navigator.clipboard.writeText)
+              navigator.clipboard.writeText(ta.value).then(ok, function () { document.execCommand("copy"); ok(); });
+            else { document.execCommand("copy"); ok(); }
+          });
+          body.appendChild(b);
+        },
+        buttons: [{ label: "Close" }],
+      });
+    }
+
+    function tagOf(norm) {
+      return norm.filter(s => s.on).map(s => SHORT[s.op] || s.op).join("+") || "original";
+    }
+
+    function exportSegy(sec, norm) {
+      let buf;
+      try { buf = SW.segy.write(orig, sec); }
+      catch (err) { SW.view.status("SEG-Y export: " + err.message); return; }
+      downloadBlob(new Blob([buf], { type: "application/octet-stream" }),
+                   baseName + "_" + tagOf(norm).replace(/[^\w+-]+/g, "") + ".sgy");
+      SW.view.status("Exported SEG-Y (" + sec.nt + " traces × " + sec.ns + " samples, " +
+        (orig.sample_format === 1 ? "IBM" : "IEEE") + " float" +
+        (sec.domain === "depth" ? ", depth: " + sec.dt + " m per sample" : "") +
+        ") with the original headers.");
+    }
+
+    function exportFigure(sec, norm) {
+      let fmtSel, wInp, veInp, vInp, axSel, titleInp, cbChk;
+      const depth = sec.domain === "depth";
+      UI.modal({
+        title: "Export figure",
+        build: function (body) {
+          UI.note(body, "The figure keeps the panel's palette, clip, gain and overlay. Its height " +
+            "follows from the width and the vertical exaggeration" +
+            (depth ? "." : ", which for a time section is stated at the velocity you give."));
+          fmtSel = UI.select([{ value: "png", label: "PNG" }, { value: "svg", label: "SVG (vector axes, raster section)" }], "png");
+          UI.row(body, "Format", fmtSel);
+          wInp = UI.numberInput(2400, 100, 400, 12000);
+          UI.row(body, "Width (px)", wInp);
+          veInp = UI.numberInput(2, 0.1, 0.1, 50);
+          UI.row(body, "Vertical exaggeration", veInp);
+          vInp = UI.numberInput(disp.vRef, 100, 500, 10000);
+          if (!depth) UI.row(body, "V.E. stated at v (m/s)", vInp,
+            "Velocity that turns two-way time into metres for the vertical exaggeration.");
+          axSel = UI.select([{ value: "distance", label: "Distance" }, { value: "trace", label: "Trace" },
+                             { value: "cdp", label: "CDP" }], disp.axis === "trace" ? "distance" : disp.axis);
+          UI.row(body, "Horizontal axis", axSel);
+          titleInp = UI.textInput((img.name || baseName) + (norm.some(s => s.on) ? " — " + tagOf(norm) : ""));
+          UI.row(body, "Title", titleInp);
+          cbChk = document.createElement("input"); cbChk.type = "checkbox"; cbChk.checked = true;
+          UI.row(body, "Colour bar", cbChk);
+        },
+        buttons: [
+          { label: "Cancel" },
+          { label: "Export", primary: true, action: function () {
+            const W = Math.round(Math.max(400, Math.min(12000, +wInp.value || 2400)));
+            const ve = Math.max(0.1, Math.min(50, +veInp.value || 2));
+            const vRef = Math.max(500, Math.min(10000, +vInp.value || 3000));
+            const A = axesOf(sec, metaAx(), axSel.value, vRef);
+            const kk = Math.max(1, W / 1100);
+            const ph = (W - Math.round(64 * kk) - Math.round((cbChk.checked ? 96 : 18) * kk)) *
+                       (A.zMeters / A.xMeters) * ve;
+            if (ph > 16000) {
+              SW.view.status("Figure would be " + Math.round(ph) + " px tall: lower the width or the V.E.");
+              return false;
+            }
+            const L = layersFor(sec, disp.palette);
+            const o = { W: W, ve: ve, vRef: vRef, title: titleInp.value.trim(),
+              colorbar: cbChk.checked ? { palette: disp.palette, lo: L.top.lo, hi: L.top.hi, kind: sec.kind } : null,
+              note: (L.overlay ? "Attribute at " + Math.round(disp.alpha * 100) + " % opacity over the amplitude. " : "") +
+                    "Clip " + disp.clip + " %" + (disp.gain !== 1 ? ", gain " + disp.gain : "") +
+                    ". " + (norm.some(s => s.on) ? "Processing: " + tagOf(norm) + "." : "Original amplitudes.") };
+            const name = baseName + "_" + tagOf(norm).replace(/[^\w+-]+/g, "") + "_VE" + ve;
+            if (fmtSel.value === "svg") {
+              const P = svgPainter();
+              const r = paintFigure(P, A, L.layers, o);
+              downloadBlob(new Blob([P.svg(r.W, r.H)], { type: "image/svg+xml" }), name + ".svg");
+            } else {
+              const cv = document.createElement("canvas");
+              paintFigure(canvasPainter(cv), A, L.layers, o);
+              cv.toBlob(function (b) { if (b) downloadBlob(b, name + ".png"); }, "image/png");
+            }
+            SW.view.status("Exported figure " + name + " (" + fmtSel.value.toUpperCase() + ").");
+          } },
+        ],
+      });
     }
 
     function renderSteps() {
       stepsBox.textContent = "";
       if (!chain.length)
         stepsBox.appendChild(UI.el("p", "modal-note", "No steps: the preview shows the original. " +
-          "Suggested order for old lines: gain → bandpass → (noise attenuation) → attributes."));
+          "Suggested order for old lines: QC → gain → bandpass → f-k / FX-decon → (SOF) → " +
+          "attributes (cosine of phase, coherence) → depth conversion."));
       chain.forEach(function (st, i) {
         const def = S.OPS[st.op];
-        const card = UI.el("div", "seis-step" + (st.on === false ? " off" : ""));
+        const lvl = def.level || "basic";
+        const card = UI.el("div", "seis-step " + lvl + (st.on === false ? " off" : ""));
         const head = UI.el("div", "seis-step-head");
         const on = document.createElement("input"); on.type = "checkbox"; on.checked = st.on !== false;
         on.title = "Enable / disable this step";
         on.addEventListener("change", () => { st.on = on.checked; renderSteps(); schedule(); });
         head.appendChild(on);
         head.appendChild(UI.el("span", "seis-step-name", (i + 1) + ". " + def.label));
+        const badge = UI.el("span", "seis-lvl " + lvl, lvl === "advanced" ? "Advanced" : "Basic");
+        badge.title = def.why || "";
+        head.appendChild(badge);
         const mk = (t, title, fn, dis) => {
           const b = UI.el("button", "mini", t); b.title = title; b.disabled = !!dis;
           b.addEventListener("click", fn); head.appendChild(b);
@@ -14744,6 +15188,7 @@ SW.seisRun = (function () {
         mk("▼", "Move down", () => { chain.splice(i + 1, 0, chain.splice(i, 1)[0]); renderSteps(); schedule(); }, i === chain.length - 1);
         mk("✕", "Remove", () => { chain.splice(i, 1); renderSteps(); schedule(); });
         card.appendChild(head);
+        if (lvl === "advanced" && def.why) card.appendChild(UI.el("div", "seis-why", def.why));
         for (const q of def.params) {
           let c;
           if (q.options) {
@@ -14787,23 +15232,24 @@ SW.seisRun = (function () {
       const active = norm.filter(s => s.on);
       if (!active.length) {
         result = null; resultChainJson = want; spProc = null;
-        drawPreview(prevCv, src, disp, metaForAxes());
+        drawPreview();
         drawSpectrum(specCv, spOrig, null, norm);
         progEl.textContent = "Original amplitudes.";
         return Promise.resolve(true);
       }
       const t0 = performance.now();
       progEl.textContent = "Running…";
-      createBtn.disabled = true;
+      for (const b of api.foot.querySelectorAll("button")) if (b.textContent !== "Close") b.disabled = true;
       const my = SW.seisRun(src, norm, function (i, n, label) {
         const k = Math.floor(i), frac = i - k;
         progEl.textContent = i < n ? "Step " + (k + 1) + "/" + n + ": " + label + "…" +
           (frac > 0 ? " " + Math.round(frac * 100) + " %" : "") : "Rendering…";
       });
       job = my;
+      const enable = () => { for (const b of api.foot.querySelectorAll("button")) b.disabled = false; };
       return my.promise.then(function (out) {
         if (job !== my) return false;
-        job = null; createBtn.disabled = false;
+        job = null; enable();
         result = out; resultChainJson = want;
         const prevKind = disp.kindShown;
         disp.kindShown = out.kind;
@@ -14812,13 +15258,15 @@ SW.seisRun = (function () {
           disp.palette = pal; palSel.value = pal;
         }
         spProc = (out.kind === "amplitude" && out.domain !== "depth") ? S.meanSpectrum(out) : null;
-        drawPreview(prevCv, out, disp, metaForAxes());
+        drawPreview();
         drawSpectrum(specCv, spOrig, spProc, norm);
+        const nAdv = active.filter(s => S.OPS[s.op].level === "advanced").length;
         progEl.textContent = "Done in " + ((performance.now() - t0) / 1000).toFixed(1) +
-          " s — " + active.length + " step(s); result: " + out.kind + ".";
+          " s — " + active.length + " step(s)" + (nAdv ? ", " + nAdv + " advanced" : "") +
+          "; result: " + out.kind + (out.domain === "depth" ? " in depth" : "") + ".";
         return true;
       }, function (err) {
-        if (job === my) { job = null; createBtn.disabled = false; }
+        if (job === my) { job = null; enable(); }
         if (err && err.message === "cancelled") return false;
         progEl.textContent = "Error: " + (err && err.message ? err.message : err);
         return false;
@@ -14827,7 +15275,7 @@ SW.seisRun = (function () {
 
     disp.kindShown = meta.kind || "amplitude";
     renderSteps();
-    drawPreview(prevCv, src, disp, metaForAxes());
+    drawPreview();
     drawSpectrum(specCv, spOrig, null, chain);
     progEl.textContent = "Original amplitudes.";
     if (chain.some(s => s.on !== false)) runNow();
