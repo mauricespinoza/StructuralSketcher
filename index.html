@@ -13093,21 +13093,23 @@ window.SW = window.SW || {};
     /* -- traza compleja (Hilbert) ---------------------------------------- */
 
     /* Traza analítica z = x + i·H[x] por FFT (se anulan las frecuencias
-     * negativas y se duplican las positivas), con relleno espejo de 256
-     * muestras (padTrace). Base de los atributos instantáneos de Taner,
+     * negativas y se duplican las positivas), con relleno de ceros (el
+     * espejo, bueno para el pasabanda, sesga la envolvente: el núcleo 1/t
+     * de Hilbert es largo y "ve" el quiebre de la reflexión). Base de los atributos instantáneos de Taner,
      * Koehler & Sheriff (1979), Complex seismic trace analysis, Geophysics
      * 44(6), 1041–1063, doi:10.1190/1.1440994. Dos trazas reales por FFT
      * directa (a + i·b, separadas por simetría hermítica) y una inversa
      * por traza. Llama cb(re, im, t) por traza; re/im se reutilizan. */
     function analyticTraces(sec, cb) {
-      const ns = sec.ns, nt = sec.nt, N = fftLen(ns, 256), H2 = N / 2;
+      const ns = sec.ns, nt = sec.nt, N = fftLen(ns, 128), H2 = N / 2;
       const zr = new Float64Array(N), zi = new Float64Array(N);
       const re = new Float64Array(N), im = new Float64Array(N);
       const br = new Float64Array(H2 + 1), bi = new Float64Array(H2 + 1);
       for (let t = 0; t < nt; t += 2) {
         const two = t + 1 < nt;
-        padTrace(sec.data, t * ns, ns, zr, N);
-        if (two) padTrace(sec.data, (t + 1) * ns, ns, zi, N); else zi.fill(0);
+        zr.fill(0); zi.fill(0);
+        for (let j = 0; j < ns; j++) zr[j] = sec.data[t * ns + j];
+        if (two) for (let j = 0; j < ns; j++) zi[j] = sec.data[(t + 1) * ns + j];
         fft(zr, zi, false);
         // espectros A (traza t) y B (traza t+1) en k = 0…N/2
         re.fill(0); im.fill(0);

@@ -230,6 +230,10 @@ test("Hilbert pairs: odd trace count, no cross-talk between paired traces", () =
   });
   const env = S.envelope(sec(d, 3, ns, dt)).data;
   amps.forEach((A, t) => {
-    for (let j = 100; j < 500; j++) assert.ok(Math.abs(env[t * ns + j] - A) < 0.01 * A, t + ":" + j);
+    // cada traza da lo mismo que procesada sola (sin diafonía del par)
+    const solo = S.envelope(sec(d.slice(t * ns, (t + 1) * ns), 1, ns, dt)).data;
+    for (let j = 0; j < ns; j++) assert.ok(Math.abs(env[t * ns + j] - solo[j]) <= 1e-5 * A, t + ":" + j);
+    // y la envolvente de una sinusoide de 1.2 s se aleja < 4 % lejos de los bordes
+    for (let j = 100; j < 500; j++) assert.ok(Math.abs(env[t * ns + j] - A) < 0.04 * A, t + ":" + j);
   });
 });
