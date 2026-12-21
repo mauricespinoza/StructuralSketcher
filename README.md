@@ -22,7 +22,7 @@ python3 -m http.server 8080   # then open http://localhost:8080
 Oriented for both desktop (mouse + keyboard) and tablet (touch + pencil):
 
 - **Header** — logo, document name, file (new/open/save/save as), image
-  import, data import (shapefile/SEG-Y), section setup, SVG/PNG export, **Versions** (drop-down list of
+  import, data import (shapefile/SEG-Y), section setup, SVG/PNG/JPG export, **Versions** (drop-down list of
   saved snapshots), and toggles for the tool rail, side panels, fullscreen
   and settings.
 - **Second bar** — vertical exaggeration, zoom, zoom-to-extent, icon
@@ -151,6 +151,61 @@ on the canvas:
   trace-header coordinates; if the section has a trace, the line can be
   placed on it by those coordinates. The vertical axis is two-way time,
   depth converted with a constant velocity, or depth.
+
+## Seismic processing (SEG-Y)
+
+For interpretation of 2D post-stack lines, not for re-processing them.
+**Images → Process…** on a SEG-Y image opens a panel that runs a chain of
+steps on the original amplitudes (kept in the browser's IndexedDB; if they
+are missing the panel asks for the `.sgy` again). Every step is a pure
+function: the original is never changed, and **Create image** adds the result
+as a new image in the same place. Slow steps run in a Web Worker with a
+progress bar and can be cancelled. **Synthetic SEG-Y** (Images panel) loads a
+test line with folded layers, a normal and a reverse fault, random noise and a
+dipping coherent noise train.
+
+**Import QC.** The import dialog shows the full text header (EBCDIC or ASCII),
+samples, interval, format, CDP / trace / coordinate ranges and trace spacing,
+lets you choose the coordinate bytes (auto: CDP X/Y 181/185, else source
+73/77; source; group 81/85; or custom bytes, scalar at byte 71) and flip the
+display polarity.
+
+**Levels.** Steps are labelled by how much they can change the
+interpretation:
+
+- **Basic** — polarity, AGC, tⁿ gain, trace normalization, zero-phase
+  Butterworth band-pass, envelope, instantaneous phase, cosine of phase,
+  instantaneous frequency. They act trace by trace and do not move events;
+  stating the step and its parameters in one sentence is enough.
+- **Advanced** — coherence (semblance with a dip scan), FX-decon, f-k dip
+  filter, local dip (structure tensor), structure-oriented filter (mean,
+  median or diffusion along the dip, edge preserving) and time → depth
+  (constant, linear or tabulated interval/RMS velocities, Dix). They mix
+  traces laterally or change the vertical axis, so they can create or erase
+  continuity, faults or dips: report their parameters and, where possible,
+  show the section before and after. Each card in the panel says why.
+
+**Recommended workflow.** QC on import → gain (AGC or tⁿ) → band-pass (check
+the mean spectrum) → f-k and/or FX-decon only if coherent or random noise
+hides the reflectors → structure-oriented filter if needed → attributes
+(cosine of phase for continuity, coherence for faults; coherence can be
+overlaid on the amplitude in the preview) → time → depth with a justified
+velocity model. Compare each Advanced result with the input before
+interpreting it.
+
+**Exports.**
+- **Export SEG-Y…** writes the result with the original text, binary and
+  trace headers; only the sample interval, number of samples and format (IBM
+  if the source was IBM, else IEEE) change. Depth sections store metres ×
+  1000 in the interval field, the convention the importer reads as depth.
+- **Export figure…** writes PNG or SVG with time/depth and trace/CDP/distance
+  axes, a colour bar, a title and the vertical exaggeration written on the
+  figure (V.E. at a chosen velocity for time sections).
+- **Save chain / Load chain** stores the steps and parameters as JSON, so a
+  result can be reproduced.
+
+Tests for the processing code run with `node --test tests/*.test.mjs`
+(Node 20+, no dependencies).
 
 ## Map view (split screen or second window)
 

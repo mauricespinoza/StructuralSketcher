@@ -541,6 +541,43 @@ footer > span { flex: none; }
 /* Diálogos que necesitan más aire que el de Settings (calibración con su
    texto explicativo, configuración de la sección). */
 .modal-wide { width: 620px; }
+/* Procesamiento sísmico: cadena a la izquierda, vista previa a la derecha. */
+.seis-modal { width: 1180px; }
+.seis-modal .modal-body .row label { flex: 0 0 46%; }
+.seis-cols { display: flex; gap: 12px; align-items: flex-start; }
+.seis-left { flex: 0 0 330px; min-width: 0; }
+.seis-right { flex: 1 1 auto; min-width: 0; }
+.seis-right canvas { position: static; inset: auto; cursor: default;
+  touch-action: auto; display: block; width: 100%; height: auto;
+  border: 1px solid var(--grid); border-radius: 4px; margin-bottom: 6px; }
+.seis-h { font-size: 11px; font-weight: 600; color: var(--ink-2); margin: 2px 0 6px; }
+.seis-steps { max-height: 420px; overflow-y: auto; margin-bottom: 6px; }
+.seis-step { border: 1px solid var(--grid-strong); border-radius: 5px;
+  padding: 4px 6px; margin-bottom: 5px; background: var(--surface); }
+.seis-step.off { opacity: .55; }
+.seis-step-head { display: flex; align-items: center; gap: 4px; margin-bottom: 3px; }
+.seis-step-name { flex: 1 1 auto; font-size: 12px; font-weight: 600; }
+.seis-step .seis-param { margin-bottom: 3px; font-size: 11px; }
+.seis-step .seis-param input { width: 80px; }
+.seis-step.advanced { border-left: 3px solid #d97706; }
+.seis-lvl { display: inline-block; font-size: 9.5px; font-weight: 600; letter-spacing: .03em;
+  text-transform: uppercase; padding: 0 5px; border-radius: 3px; line-height: 15px; }
+.seis-lvl.basic { background: var(--accent-soft); color: var(--accent); }
+.seis-lvl.advanced { background: #fdf0e1; color: #b45309; }
+.seis-why { font-size: 10.5px; color: #b45309; margin: 0 0 4px 20px; line-height: 1.35; }
+.seis-io { flex-wrap: wrap; }
+.seis-ovl { display: inline-flex; gap: 6px; align-items: center; }
+.seis-step textarea.seis-text { width: 150px; font: 11px ui-monospace, Consolas, monospace; }
+.seis-disp { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px;
+  color: var(--ink-2); margin-bottom: 6px; align-items: center; }
+.seis-disp input { width: 64px; }
+.seis-prog { font-size: 11px; color: var(--accent); min-height: 15px; }
+.seis-qc { font: 11px/1.35 ui-monospace, Consolas, monospace; margin: 0 0 6px;
+  white-space: pre-wrap; color: var(--ink-2); }
+.seis-hdr summary { cursor: pointer; font-size: 11px; color: var(--ink-2); }
+.seis-hdr pre { font: 10.5px/1.3 ui-monospace, Consolas, monospace; max-height: 260px;
+  overflow: auto; background: var(--ruler-bg); padding: 6px; margin: 4px 0 8px;
+  white-space: pre; }
 .modal-body textarea { font: inherit; }
 .modal-body .row label { flex: 0 0 46%; }
 
@@ -820,6 +857,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   <div class="hgroup">
     <button id="export-svg" title="Export view as SVG"><svg class="ic"><use href="#i-export-img"/></svg>SVG</button>
     <button id="export-png" title="Export view as PNG"><svg class="ic"><use href="#i-export-img"/></svg>PNG</button>
+    <button id="export-jpg" title="Export view as JPG (white background)"><svg class="ic"><use href="#i-export-img"/></svg>JPG</button>
     <button id="add-topo-btn" disabled title="Add topography from a free DEM (Terrarium / Copernicus GLO-30) under the section trace. Available once the section is georeferenced: a 3D shapefile or a SEG-Y with coordinates has been imported."><svg class="ic"><use href="#i-add-topo"/></svg>Topo</button>
     <button id="export-shp3d-btn" disabled title="Export the drawn lines as 3D shapefiles (PolyLineZ, one per type, zipped with .prj). Available once the section is georeferenced: a 3D shapefile or a SEG-Y with coordinates has been imported."><svg class="ic"><use href="#i-export-img"/></svg>SHP 3D</button>
   </div>
@@ -1294,7 +1332,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 window.SW = window.SW || {};
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.39.0",
+  version: "0.41.0",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1306,6 +1344,22 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.41.0", date: "2026-12-21", highlights: [
+      "Seismic processing (Images → Process…): a chain of steps on the " +
+        "original SEG-Y amplitudes, split into Basic (gain, zero-phase " +
+        "band-pass, trace attributes) and Advanced (coherence, FX-decon, " +
+        "f-k dip filter, dip, structure-oriented filter, time → depth) " +
+        "with the reason each Advanced step needs justifying.",
+      "Exports: SEG-Y with the original headers, PNG/SVG figure with axes, " +
+        "colour bar and explicit vertical exaggeration, and the chain as " +
+        "JSON. SEG-Y import now shows " +
+        "the full text header, QC ranges, coordinate bytes and polarity.",
+    ] },
+    { version: "0.40.0", date: "2026-12-12", highlights: [
+      "Export JPG (header, next to PNG): the current view as a JPEG on a " +
+        "white background — handy for SEG-Y lines and other picture-heavy " +
+        "sections, much lighter than PNG.",
+    ] },
     { version: "0.39.0", date: "2026-12-04", highlights: [
       "Zoom in / Zoom out buttons on the canvas, under Delete, and a " +
         "Magnifier: drag a box over any part of the section to zoom into it " +
@@ -7532,7 +7586,28 @@ SW.exporter = (function () {
     });
   }
 
-  return { buildSVG, exportSVG, exportPNG };
+  /* JPG: sin canal alfa, así que el lienzo se compone sobre blanco (las
+   * zonas transparentes saldrían negras). Calidad 0.92. */
+  function exportJPG() {
+    const cv = SW.view.cv;
+    const out = document.createElement("canvas");
+    out.width = cv.width; out.height = cv.height;
+    const ctx = out.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(cv, 0, 0);
+    const data = out.toDataURL("image/jpeg", 0.92);
+    SW.bridge.call("saveExport", {
+      format: "jpg", data: data,
+      suggested_name: SW.model.state.sec.name || "section",
+    }, function (res) {
+      if (res && res.ok === false)
+        SW.view.status("Export failed: " + res.error);
+      else SW.view.status("Exported JPG.");
+    });
+  }
+
+  return { buildSVG, exportSVG, exportPNG, exportJPG };
 })();
 
 /* ==== js/bridge.js ==== */
@@ -7780,7 +7855,7 @@ SW.bridge = (function () {
     saveExport: function (p) {
       const a = document.createElement("a");
       let url = null;
-      if (p.format === "png") {
+      if (p.format === "png" || p.format === "jpg") {
         a.href = p.data;
       } else if (p.format === "zip") {
         url = URL.createObjectURL(new Blob([p.data], { type: "application/zip" }));
@@ -11898,6 +11973,10 @@ SW.actions = SW.actions || {};
     spectral: [
       [0, [40, 40, 140]], [0.25, [20, 130, 180]],
       [0.5, [240, 240, 240]], [0.75, [220, 150, 30]], [1, [160, 20, 20]]],
+    // secuencial perceptual (paradas de viridis) para atributos positivos
+    sequential: [
+      [0, [68, 1, 84]], [0.25, [59, 82, 139]], [0.5, [33, 145, 140]],
+      [0.75, [94, 201, 98]], [1, [253, 231, 37]]],
   };
   function paletteNames() { return Object.keys(PALETTES).sort(); }
   function hasPalette(name) { return Object.prototype.hasOwnProperty
@@ -11936,27 +12015,63 @@ SW.actions = SW.actions || {};
     return sign * mant * Math.pow(16, exp - 64);
   }
 
-  /* Cabecera textual: tradicionalmente EBCDIC, hoy a menudo ASCII. Es
-   * informativa (no alimenta nada), así que se decodifica best-effort. */
-  function decodeText(raw) {
-    let out = "";
-    for (let i = 0; i < Math.min(raw.length, 320); i++) {
-      let c = raw[i];
-      if (c === 0 || c === 0xff) continue;
-      if (c < 0x40) { out += String.fromCharCode(c); continue; }
-      if (c === 0x40) { out += " "; continue; }
-      if (c >= 0x81 && c <= 0x89) { out += String.fromCharCode(0x61 + c - 0x81); continue; }
-      if (c >= 0x91 && c <= 0x99) { out += String.fromCharCode(0x6a + c - 0x91); continue; }
-      if (c >= 0xa2 && c <= 0xa9) { out += String.fromCharCode(0x73 + c - 0xa2); continue; }
-      const P = {
-        0x4b: ".", 0x4c: "<", 0x4d: "(", 0x4e: "+", 0x50: "&",
-        0x5a: "!", 0x5b: "$", 0x5d: ")", 0x61: "/", 0x6a: "|",
-        0x6b: ",", 0x6e: ">", 0x6f: "?", 0x7a: ":", 0x7b: "#",
-        0x7c: "@", 0x7d: "'", 0x7f: '"',
-      };
-      out += P[c] || "·";
+  /* Cabecera textual: tradicionalmente EBCDIC (cp037), hoy a menudo ASCII.
+   * Se elige por qué "espacio" domina (0x40 en EBCDIC, 0x20 en ASCII).
+   * textLines → las 40 líneas de 80 columnas; decodeText → resumen de una
+   * línea (los primeros 320 caracteres, espacios colapsados). */
+  const EBCDIC_PUNCT = {
+    0x40: " ", 0x4a: "[", 0x4b: ".", 0x4c: "<", 0x4d: "(", 0x4e: "+",
+    0x4f: "|", 0x50: "&", 0x5a: "!", 0x5b: "$", 0x5c: "*", 0x5d: ")",
+    0x5e: ";", 0x5f: "^", 0x60: "-", 0x61: "/", 0x6a: "|", 0x6b: ",",
+    0x6c: "%", 0x6d: "_", 0x6e: ">", 0x6f: "?", 0x79: "`", 0x7a: ":",
+    0x7b: "#", 0x7c: "@", 0x7d: "'", 0x7e: "=", 0x7f: '"', 0xa1: "~",
+    0xb0: "^", 0xba: "[", 0xbb: "]", 0xc0: "{", 0xd0: "}", 0xe0: "\\",
+  };
+  function ebcdicChar(c) {
+    if (c >= 0x81 && c <= 0x89) return String.fromCharCode(0x61 + c - 0x81);
+    if (c >= 0x91 && c <= 0x99) return String.fromCharCode(0x6a + c - 0x91);
+    if (c >= 0xa2 && c <= 0xa9) return String.fromCharCode(0x73 + c - 0xa2);
+    if (c >= 0xc1 && c <= 0xc9) return String.fromCharCode(0x41 + c - 0xc1);
+    if (c >= 0xd1 && c <= 0xd9) return String.fromCharCode(0x4a + c - 0xd1);
+    if (c >= 0xe2 && c <= 0xe9) return String.fromCharCode(0x53 + c - 0xe2);
+    if (c >= 0xf0 && c <= 0xf9) return String.fromCharCode(0x30 + c - 0xf0);
+    return EBCDIC_PUNCT[c] || (c === 0 ? " " : "·");
+  }
+  function isEbcdic(raw) {
+    let sp = 0, at = 0;
+    for (let i = 0; i < raw.length; i++) {
+      if (raw[i] === 0x20) sp++; else if (raw[i] === 0x40) at++;
     }
-    return out.replace(/\s+/g, " ").trim();
+    return at > sp;
+  }
+  function textLines(raw) {
+    const ebc = isEbcdic(raw);
+    const lines = [];
+    for (let l = 0; l * 80 < raw.length; l++) {
+      let s = "";
+      for (let i = l * 80; i < Math.min(raw.length, l * 80 + 80); i++) {
+        const c = raw[i];
+        if (ebc) s += ebcdicChar(c);
+        else s += c >= 0x20 && c < 0x7f ? String.fromCharCode(c) : (c === 0 ? " " : "·");
+      }
+      lines.push(s.replace(/\s+$/, ""));
+    }
+    return lines;
+  }
+  function decodeText(raw) {
+    return textLines(raw.subarray(0, Math.min(raw.length, 320))).join(" ")
+      .replace(/\s+/g, " ").trim();
+  }
+  /* Inversa (para escribir la cabecera de un SEG-Y nuevo): ASCII → cp037. */
+  function asciiToEbcdic(s) {
+    const inv = {};
+    for (let c = 0x40; c <= 0xff; c++) {
+      const ch = ebcdicChar(c);
+      if (ch !== "·" && !(ch in inv)) inv[ch] = c;
+    }
+    const out = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) out[i] = inv[s[i]] !== undefined ? inv[s[i]] : 0x40;
+    return out;
   }
 
   /* Bytes por muestra de cada código de formato soportado (rev 1/2):
@@ -11990,18 +12105,91 @@ SW.actions = SW.actions || {};
     return { dt_us, n_samples, sample_format: fmt, ext, le };
   }
 
-  /* Lee un .sgy/.segy. Devuelve {amplitude (Float64Array traces*samples),
-   * dt_ms, n_traces, n_samples, sample_format, text_header, truncated,
-   * little_endian, delay_ms, coords (Float64Array x0,y0,x1,y1… por traza o
-   * null), coord_units, spacing (m, mediana entre trazas o null)}.
-   * Errores → Error con mensaje claro (estilo SegyError del plugin). */
-  function read(file) {
+  /* Coordenadas de cada traza desde las cabeceras crudas (240 B/traza).
+   * cb = { x, y, scalar } en bytes 1-based del estándar (por defecto
+   * "auto": CDP X/Y 181/185 y, en las trazas donde ambos son 0, fuente
+   * 73/77; escalar 71). Escalar > 0 multiplica, < 0 divide, 0 = 1.
+   * Devuelve { coords (Float64Array x0,y0,…), hasXY, spacing, range }. */
+  function coordsFromHeaders(th, n, le, cb, coordUnits) {
+    const dv = new DataView(th.buffer, th.byteOffset, th.byteLength);
+    const auto = !cb || cb.mode === "auto";
+    const xb = auto ? 181 : (cb.x | 0), yb = auto ? 185 : (cb.y | 0);
+    const sb = auto ? 71 : (cb.scalar | 0);
+    const fits = b => b >= 1 && b + 3 <= TRACE_HEADER_SIZE;
+    if (!fits(xb) || !fits(yb) || (sb && !(sb >= 1 && sb + 1 <= TRACE_HEADER_SIZE)))
+      throw new Error("coordinate bytes must be within the 240-byte trace header");
+    const coords = new Float64Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      const h = i * TRACE_HEADER_SIZE;
+      const sc = sb ? dv.getInt16(h + sb - 1, le) : 1;
+      const f = sc > 0 ? sc : (sc < 0 ? -1 / sc : 1);
+      let x = dv.getInt32(h + xb - 1, le), y = dv.getInt32(h + yb - 1, le);
+      if (auto && !x && !y) { x = dv.getInt32(h + 72, le); y = dv.getInt32(h + 76, le); }
+      coords[i * 2] = x * f; coords[i * 2 + 1] = y * f;
+    }
+    let hasXY = false;
+    for (let i = 1; i < n && !hasXY; i++)
+      hasXY = coords[i * 2] !== coords[0] || coords[i * 2 + 1] !== coords[1];
+    if (coordUnits === 2)      // segundos de arco → grados
+      for (let i = 0; i < coords.length; i++) coords[i] /= 3600;
+    let spacing = null;
+    if (hasXY && coordUnits !== 2 && coordUnits !== 3) {
+      const d = [];
+      for (let i = 1; i < n; i++) {
+        const v = Math.hypot(coords[i * 2] - coords[i * 2 - 2],
+                             coords[i * 2 + 1] - coords[i * 2 - 1]);
+        if (v > 0) d.push(v);
+      }
+      d.sort((p, q) => p - q);
+      if (d.length) spacing = d[Math.floor(d.length / 2)];
+    }
+    let range = null;
+    if (hasXY) {
+      range = { xmin: Infinity, xmax: -Infinity, ymin: Infinity, ymax: -Infinity };
+      for (let i = 0; i < n; i++) {
+        const x = coords[i * 2], y = coords[i * 2 + 1];
+        if (x < range.xmin) range.xmin = x; if (x > range.xmax) range.xmax = x;
+        if (y < range.ymin) range.ymin = y; if (y > range.ymax) range.ymax = y;
+      }
+    }
+    return { coords: coords, hasXY: hasXY, spacing: spacing, range: range };
+  }
+
+  /* Rango de un entero de 4 bytes de las cabeceras (CDP: byte 21; número de
+   * traza en la línea: byte 1). null si es constante 0. */
+  function headerIntRange(th, n, le, byte1) {
+    const dv = new DataView(th.buffer, th.byteOffset, th.byteLength);
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const v = dv.getInt32(i * TRACE_HEADER_SIZE + byte1 - 1, le);
+      if (v < lo) lo = v; if (v > hi) hi = v;
+    }
+    return (lo === 0 && hi === 0) ? null : { first: dv.getInt32(byte1 - 1, le),
+      last: dv.getInt32((n - 1) * TRACE_HEADER_SIZE + byte1 - 1, le), min: lo, max: hi };
+  }
+
+  /* Lee un .sgy/.segy. opts.coordBytes = { mode: "auto" } | { x, y,
+   * scalar } (ver coordsFromHeaders). Devuelve {amplitude (Float32Array
+   * traza a traza: amplitude[t*n_samples + j]), dt_ms, n_traces, n_samples,
+   * sample_format, text_header (resumen), text_lines (40×80), truncated,
+   * little_endian, delay_ms, coords (Float64Array x0,y0,x1,y1… o null),
+   * coord_units, coord_bytes, coord_range, spacing (m, mediana entre
+   * trazas o null), cdp_range, trace_range y, para reescribir el archivo
+   * con sus cabeceras originales, text_raw (3200 B), bin_raw (400 B),
+   * ext_raw (cabeceras textuales extendidas) y trace_headers (240 B por
+   * traza)}. Float32 conserva exactamente IBM/IEEE float, int16 e int8;
+   * int32 por encima de 2^24 se redondea. Errores → Error con mensaje
+   * claro (estilo SegyError del plugin). */
+  function read(file, opts) {
+    opts = opts || {};
     return file.slice(0, TEXT_HEADER_SIZE + BINARY_HEADER_SIZE)
       .arrayBuffer().then(function (headBuf) {
-      const hdr = new DataView(headBuf);
-      const textRaw = new Uint8Array(headBuf, 0, TEXT_HEADER_SIZE);
       if (headBuf.byteLength < TEXT_HEADER_SIZE + BINARY_HEADER_SIZE)
         throw new Error("File too small to be a SEG-Y (no binary header).");
+      const hdr = new DataView(headBuf);
+      const textRaw = new Uint8Array(headBuf.slice(0, TEXT_HEADER_SIZE));
+      const binRaw = new Uint8Array(headBuf.slice(TEXT_HEADER_SIZE,
+                                                  TEXT_HEADER_SIZE + BINARY_HEADER_SIZE));
       const g = binaryGeometry(hdr, false) || binaryGeometry(hdr, true);
       if (!g) {
         const fmt = hdr.getInt16(TEXT_HEADER_SIZE + 24, false);
@@ -12015,8 +12203,8 @@ SW.actions = SW.actions || {};
       const BPS_F = FORMAT_BPS[sample_format];
       const sample = sampleReader(sample_format, le);
       const perTrace = TRACE_HEADER_SIZE + n_samples * BPS_F;
-      const dataStart = TEXT_HEADER_SIZE + BINARY_HEADER_SIZE +
-                        g.ext * TEXT_HEADER_SIZE;
+      const extStart = TEXT_HEADER_SIZE + BINARY_HEADER_SIZE;
+      const dataStart = extStart + g.ext * TEXT_HEADER_SIZE;
       const maxReadable = Math.max(0,
         Math.floor((file.size - dataStart) / perTrace));
       const n_traces = Math.min(maxReadable,
@@ -12024,30 +12212,25 @@ SW.actions = SW.actions || {};
       if (n_traces <= 0)
         throw new Error("No complete traces found (file too small or a " +
                         "trace geometry that doesn't divide the data).");
-      const amplitude = new Float64Array(n_traces * n_samples);
-      const coords = new Float64Array(n_traces * 2);
-      let delay_ms = 0, coord_units = 1;
+      const amplitude = new Float32Array(n_traces * n_samples);
+      const traceHeaders = new Uint8Array(n_traces * TRACE_HEADER_SIZE);
+      let ext_raw = null;
       // de a bloques: miles de slices de 1 traza cada uno ahogan al navegador
       const CHUNK = Math.max(1, Math.floor(8 * 1048576 / perTrace));
       const reads = [];
+      if (g.ext > 0)
+        reads.push(file.slice(extStart, dataStart).arrayBuffer().then(
+          function (buf) { ext_raw = new Uint8Array(buf); }));
       for (let i0 = 0; i0 < n_traces; i0 += CHUNK) {
         const nT = Math.min(CHUNK, n_traces - i0);
         const off = dataStart + i0 * perTrace;
         reads.push(file.slice(off, off + nT * perTrace).arrayBuffer().then(
           function (buf) {
-            const dv = new DataView(buf);
+            const dv = new DataView(buf), u8 = new Uint8Array(buf);
             for (let t = 0; t < nT; t++) {
               const i = i0 + t, h = t * perTrace;
-              // escalar de coordenadas (bytes 71-72): >0 multiplica, <0 divide
-              const sc = dv.getInt16(h + 70, le);
-              const f = sc > 0 ? sc : (sc < 0 ? -1 / sc : 1);
-              let x = dv.getInt32(h + 180, le), y = dv.getInt32(h + 184, le);
-              if (!x && !y) { x = dv.getInt32(h + 72, le); y = dv.getInt32(h + 76, le); }
-              coords[i * 2] = x * f; coords[i * 2 + 1] = y * f;
-              if (i === 0) {
-                delay_ms = dv.getInt16(h + 108, le);
-                coord_units = dv.getInt16(h + 88, le) || 1;
-              }
+              traceHeaders.set(u8.subarray(h, h + TRACE_HEADER_SIZE),
+                               i * TRACE_HEADER_SIZE);
               const base = i * n_samples;
               for (let j = 0; j < n_samples; j++)
                 amplitude[base + j] = sample(dv, h + TRACE_HEADER_SIZE + j * BPS_F);
@@ -12055,33 +12238,152 @@ SW.actions = SW.actions || {};
           }));
       }
       return Promise.all(reads).then(function () {
-        // coordenadas útiles sólo si varían entre trazas
-        let hasXY = false;
-        for (let i = 1; i < n_traces && !hasXY; i++)
-          hasXY = coords[i * 2] !== coords[0] || coords[i * 2 + 1] !== coords[1];
-        if (coord_units === 2)      // segundos de arco → grados
-          for (let i = 0; i < coords.length; i++) coords[i] /= 3600;
-        let spacing = null;
-        if (hasXY && coord_units !== 2 && coord_units !== 3) {
-          const d = [];
-          for (let i = 1; i < n_traces; i++) {
-            const v = Math.hypot(coords[i * 2] - coords[i * 2 - 2],
-                                 coords[i * 2 + 1] - coords[i * 2 - 1]);
-            if (v > 0) d.push(v);
-          }
-          d.sort((p, q) => p - q);
-          if (d.length) spacing = d[Math.floor(d.length / 2)];
-        }
+        const thv = new DataView(traceHeaders.buffer);
+        const delay_ms = thv.getInt16(108, le);
+        const coord_units = thv.getInt16(88, le) || 1;
+        const cbytes = opts.coordBytes || { mode: "auto" };
+        const C = coordsFromHeaders(traceHeaders, n_traces, le, cbytes, coord_units);
         return { amplitude: amplitude, dt_ms: g.dt_us / 1000,
                  n_traces: n_traces, n_samples: n_samples,
                  sample_format: sample_format,
                  text_header: decodeText(textRaw),
+                 text_lines: textLines(textRaw),
                  truncated: maxReadable > n_traces,
                  little_endian: le, delay_ms: delay_ms,
-                 coords: hasXY ? coords : null, coord_units: coord_units,
-                 spacing: spacing };
+                 coords: C.hasXY ? C.coords : null, coord_units: coord_units,
+                 coord_bytes: cbytes, coord_range: C.range,
+                 spacing: C.spacing,
+                 cdp_range: headerIntRange(traceHeaders, n_traces, le, 21),
+                 trace_range: headerIntRange(traceHeaders, n_traces, le, 1),
+                 text_raw: textRaw, bin_raw: binRaw, ext_raw: ext_raw,
+                 trace_headers: traceHeaders };
       });
     });
+  }
+
+  /* Recalcula coords/spacing/coord_range de un SEG-Y ya leído con otros
+   * bytes de coordenadas (sin releer el archivo). Modifica `data`. */
+  function setCoordBytes(data, cb) {
+    const C = coordsFromHeaders(data.trace_headers, data.n_traces,
+                                data.little_endian, cb, data.coord_units);
+    data.coords = C.hasXY ? C.coords : null;
+    data.spacing = C.spacing; data.coord_range = C.range; data.coord_bytes = cb;
+    return data;
+  }
+
+  /* float de JS → palabra IBM de 32 bits (signo, exponente base 16 con
+   * exceso 64, mantisa de 24 bits normalizada a [1/16, 1)). */
+  function floatToIbm(f) {
+    if (!isFinite(f) || f === 0) return 0;
+    const sign = f < 0 ? 0x80000000 : 0;
+    f = Math.abs(f);
+    let exp = Math.floor(Math.log(f) / Math.log(16)) + 1;
+    let m = f / Math.pow(16, exp);
+    while (m >= 1) { m /= 16; exp++; }
+    while (m < 1 / 16) { m *= 16; exp--; }
+    let mant = Math.round(m * 16777216);
+    if (mant >= 16777216) { mant = Math.round(mant / 16); exp++; }
+    exp += 64;
+    if (exp > 127) return (sign | 0x7fffffff) >>> 0;     // satura
+    if (exp < 0) return 0;                                // subflujo
+    return (sign | (exp << 24) | mant) >>> 0;
+  }
+
+  /* SEG-Y nuevo con las cabeceras de `src` (un resultado de read()) y las
+   * muestras de `sec` ({data Float32Array traza a traza, nt, ns, dt (s, o
+   * m en profundidad)}). Copia tal cual la cabecera textual, la binaria,
+   * las extendidas y las 240 B de cada traza; sólo reescribe intervalo de
+   * muestreo (bytes 3217–18 y 117–18), número de muestras (3221–22 y
+   * 115–16) y formato (3225–26): IBM si el original era IBM, si no IEEE
+   * float (5). Mismo orden de bytes que el original. → ArrayBuffer. */
+  function write(src, sec, opts) {
+    opts = opts || {};
+    const nt = sec.nt, ns = sec.ns;
+    if (nt !== src.n_traces)
+      throw new Error("SEG-Y export: " + nt + " traces but the original has " + src.n_traces);
+    if (!(ns > 0 && ns <= 65535)) throw new Error("SEG-Y export: samples per trace out of range");
+    const le = !!src.little_endian;
+    const fmt = opts.format || (src.sample_format === 1 ? 1 : 5);
+    if (fmt !== 1 && fmt !== 5) throw new Error("SEG-Y export: format must be 1 (IBM) or 5 (IEEE)");
+    // tiempo: µs; profundidad: la convención que lee el importador (dominio
+    // "Depth"): el intervalo del encabezado / 1000 = metros por muestra
+    const dtUs = Math.round(sec.domain === "depth" ? sec.dt * 1000 : sec.dt * 1e6);
+    if (!(dtUs > 0 && dtUs <= 32767))
+      throw new Error("SEG-Y export: sample interval " + dtUs + " µs does not fit the header");
+    const ext = src.ext_raw ? src.ext_raw.length : 0;
+    const perTrace = TRACE_HEADER_SIZE + ns * 4;
+    const buf = new ArrayBuffer(TEXT_HEADER_SIZE + BINARY_HEADER_SIZE + ext + nt * perTrace);
+    const u8 = new Uint8Array(buf), dv = new DataView(buf);
+    u8.set(src.text_raw.subarray(0, TEXT_HEADER_SIZE), 0);
+    u8.set(src.bin_raw.subarray(0, BINARY_HEADER_SIZE), TEXT_HEADER_SIZE);
+    const H = TEXT_HEADER_SIZE;
+    dv.setInt16(H + 16, dtUs, le);
+    dv.setUint16(H + 20, ns, le);
+    dv.setInt16(H + 24, fmt, le);
+    if (ext) u8.set(src.ext_raw, H + BINARY_HEADER_SIZE);
+    let off = H + BINARY_HEADER_SIZE + ext;
+    const d = sec.data;
+    for (let t = 0; t < nt; t++, off += perTrace) {
+      u8.set(src.trace_headers.subarray(t * TRACE_HEADER_SIZE, (t + 1) * TRACE_HEADER_SIZE), off);
+      dv.setUint16(off + 114, ns, le);
+      dv.setUint16(off + 116, dtUs, le);
+      const b = off + TRACE_HEADER_SIZE, o = t * ns;
+      if (fmt === 1) for (let j = 0; j < ns; j++) dv.setUint32(b + j * 4, floatToIbm(d[o + j]), le);
+      else for (let j = 0; j < ns; j++) dv.setFloat32(b + j * 4, d[o + j], le);
+    }
+    return buf;
+  }
+
+  /* SEG-Y desde cero (dato sintético, pruebas): big-endian rev 1. opts =
+   * { data Float32Array, nt, ns, dt (s), format 1|5, text (string, se
+   * escribe en EBCDIC), coords [x0,y0,…] (m, CDP 181/185), srcCoords
+   * (73/77), scalar (byte 71, p. ej. -100), cdp0 (byte 21), line }. */
+  function build(o) {
+    const nt = o.nt, ns = o.ns, sc = o.scalar || 1;
+    const textRaw = new Uint8Array(TEXT_HEADER_SIZE).fill(0x40);
+    const lines = String(o.text || "").split("\n");
+    for (let l = 0; l < 40; l++) {
+      const s = ("C" + String(l + 1).padStart(2, " ") + " " + (lines[l] || "")).slice(0, 80);
+      textRaw.set(asciiToEbcdic(s), l * 80);
+    }
+    const binRaw = new Uint8Array(BINARY_HEADER_SIZE);
+    const bv = new DataView(binRaw.buffer);
+    bv.setInt32(4, o.line || 1, false);
+    bv.setInt16(12, 1, false);                    // trazas por ensamble
+    bv.setInt16(16, Math.round(o.dt * 1e6), false);
+    bv.setUint16(20, ns, false);
+    bv.setInt16(24, o.format || 5, false);
+    bv.setInt16(26, 1, false);                    // CDP fold
+    bv.setInt16(28, 4, false);                    // trace sorting: CDP ensemble
+    bv.setInt16(54, 1, false);                    // unidades: metros
+    bv.setUint16(300, 0x0100, false);             // revisión 1.0
+    bv.setInt16(302, 1, false);                   // largo de traza fijo
+    const th = new Uint8Array(nt * TRACE_HEADER_SIZE);
+    const tv = new DataView(th.buffer);
+    const f = sc > 0 ? 1 / sc : -sc;              // valor real → entero
+    for (let i = 0; i < nt; i++) {
+      const h = i * TRACE_HEADER_SIZE;
+      tv.setInt32(h, i + 1, false);               // n.º de traza en la línea
+      tv.setInt32(h + 4, i + 1, false);
+      tv.setInt32(h + 20, (o.cdp0 || 1) + i, false);
+      tv.setInt16(h + 28, 1, false);              // trace id: sísmica
+      tv.setInt16(h + 70, sc, false);
+      if (o.srcCoords) {
+        tv.setInt32(h + 72, Math.round(o.srcCoords[2 * i] * f), false);
+        tv.setInt32(h + 76, Math.round(o.srcCoords[2 * i + 1] * f), false);
+      }
+      tv.setInt16(h + 88, 1, false);              // unidades: longitud
+      tv.setUint16(h + 114, ns, false);
+      tv.setUint16(h + 116, Math.round(o.dt * 1e6), false);
+      if (o.coords) {
+        tv.setInt32(h + 180, Math.round(o.coords[2 * i] * f), false);
+        tv.setInt32(h + 184, Math.round(o.coords[2 * i + 1] * f), false);
+      }
+    }
+    return write({ n_traces: nt, little_endian: false, sample_format: o.format || 5,
+                   text_raw: textRaw, bin_raw: binRaw, ext_raw: null,
+                   trace_headers: th },
+                 { data: o.data, nt: nt, ns: ns, dt: o.dt }, { format: o.format || 5 });
   }
 
   /* PNG + índice de paleta de una amplitud ya cargada. Devolver
@@ -12124,7 +12426,8 @@ SW.actions = SW.actions || {};
   /* Renderiza un índice (0..255 px de amplitud ya clipada) con una paleta:
    * ImagenData full-res → canvas → PNG a resolución acotada. Sirve tanto a
    * la importación como al recoloreo, que no necesita la amplitud cruda. */
-  function pngFromIndex(index, w, h, palette) {
+  /* Índice → canvas a resolución completa (w × h) con la paleta. */
+  function canvasFromIndex(index, w, h, palette) {
     const total = index.length;
     const lut = lutFor(palette);
     const big = document.createElement("canvas");
@@ -12138,6 +12441,11 @@ SW.actions = SW.actions || {};
       px[i * 4 + 2] = lut[k + 2]; px[i * 4 + 3] = 255;
     }
     bctx.putImageData(img, 0, 0);
+    return big;
+  }
+
+  function pngFromIndex(index, w, h, palette) {
+    const big = canvasFromIndex(index, w, h, palette);
     if (w <= MAX_PX && h <= MAX_PX)
       return { data_url: big.toDataURL("image/png"), w: w, h: h };
     const k = MAX_PX / Math.max(w, h);
@@ -12261,8 +12569,19 @@ SW.actions = SW.actions || {};
         placement: cfg.placement, reversed: !!cfg.reverse,
         layout: "rows",
         index: indexToBase64(index),
+        // el original (amplitudes + cabeceras) queda en SW.seisStore con
+        // esta clave; el procesamiento parte siempre de él
+        original_key: null, polarity: cfg.polarity === -1 ? -1 : 1,
+        coord_bytes: data.coord_bytes || { mode: "auto" },
       },
     };
+    img.calibration_meta.original_key = img.id;
+    if (SW.seisStore)
+      SW.seisStore.put(img.id, data, f.name).then(function (saved) {
+        if (!saved) SW.view.status("SEG-Y: the original amplitudes are kept for " +
+          "this session only (browser storage unavailable or full); " +
+          "processing after reopening will ask for the .sgy again.");
+      });
     // No-undoable, igual que el plugin (importar crea una sección nueva sin
     // pila de undo); se borra con Delete image.
     if (cfg.new_trace) SW.model.state.sec.geo_trace = cfg.new_trace;
@@ -12280,8 +12599,10 @@ SW.actions = SW.actions || {};
       (cfg.s_left / 1000).toFixed(2) + " to " + (cfg.s_right / 1000).toFixed(2) +
       " km" + (cfg.placement === "trace" ? " (on the section trace)" : "") +
       " — vertical axis: " + vText + "." +
+      (cfg.polarity === -1 ? " Polarity reversed." : "") +
       (data.truncated ? "  ⚠ Read only the first " + data.n_traces +
-        " traces (16M-sample read guard)." : ""));
+        " traces (16M-sample read guard)." : "") +
+      " Process it from the Images panel (Process…).");
   }
 
   function doRender(f, data, cfg) {
@@ -12289,7 +12610,12 @@ SW.actions = SW.actions || {};
     // un frame para pintar el mensaje antes del cálculo largo
     setTimeout(function () {
       try {
-        const png = renderAmplitude(data.amplitude, data.n_traces,
+        let amp = data.amplitude;
+        if (cfg.polarity === -1) {       // sólo para el display: el original queda igual
+          amp = new Float32Array(amp.length);
+          for (let i = 0; i < amp.length; i++) amp[i] = -data.amplitude[i];
+        }
+        const png = renderAmplitude(amp, data.n_traces,
                                     data.n_samples, cfg.palette,
                                     cfg.clip_pct, cfg.gain, cfg.reverse);
         placeSegy(f, data, png.data_url, png.w, png.h, png.index, cfg);
@@ -12305,11 +12631,11 @@ SW.actions = SW.actions || {};
     const totalMs = data.n_samples * data.dt_ms;
     const onTrace = placeOnTrace(data);
     let paletteSel, clipInp, gainInp, spaceInp, placeSel, domSel, velInp,
-        datumInp, delayChk, crsSel, zoneInp, hemiSel, wktInp, syncCrs;
+        datumInp, delayChk, crsSel, zoneInp, hemiSel, wktInp, syncCrs, polChk;
     const names = paletteNames();
     U.modal({
       title: "Import SEG-Y — " + String(f.name || "seismic line"),
-      build: function (body) {
+      build: function (body, api) {
         U.note(body, "Read " + data.n_traces + " traces × " +
           data.n_samples + " samples (" + FORMAT_NAME[data.sample_format] +
           (data.little_endian ? ", little-endian" : "") + "), " +
@@ -12325,6 +12651,74 @@ SW.actions = SW.actions || {};
         if (data.text_header)
           U.note(body, "Header: " + data.text_header.slice(0, 240) +
                        (data.text_header.length > 240 ? "…" : ""));
+        // QC: rangos de CDP y coordenadas + cabecera textual completa
+        const qc = [];
+        if (data.cdp_range) qc.push("CDP (byte 21): " + data.cdp_range.first +
+                                    " → " + data.cdp_range.last);
+        if (data.trace_range) qc.push("Trace number (byte 1): " +
+          data.trace_range.first + " → " + data.trace_range.last);
+        if (data.coord_range) qc.push("X " + data.coord_range.xmin.toFixed(1) +
+          " … " + data.coord_range.xmax.toFixed(1) + ", Y " +
+          data.coord_range.ymin.toFixed(1) + " … " + data.coord_range.ymax.toFixed(1));
+        if (qc.length) U.note(body, qc.join(" · "));
+        if (data.text_lines) {
+          const det = U.el("details", "seis-hdr");
+          det.appendChild(U.el("summary", null, "Text header (40 × 80)"));
+          det.appendChild(U.el("pre", null, data.text_lines.join("\n")));
+          body.appendChild(det);
+        }
+        // bytes de coordenadas: auto o definidos por el usuario
+        const cb = data.coord_bytes || { mode: "auto" };
+        const PRESET = { cdp: [181, 185, 71], source: [73, 77, 71], group: [81, 85, 71] };
+        const cur = cb.mode === "auto" ? "auto" :
+          (Object.keys(PRESET).find(k => PRESET[k][0] === cb.x && PRESET[k][1] === cb.y &&
+                                         PRESET[k][2] === cb.scalar) || "custom");
+        const cbSel = U.select([
+          { value: "auto", label: "Auto: CDP 181/185, else source 73/77" },
+          { value: "cdp", label: "CDP X/Y (181/185)" },
+          { value: "source", label: "Source X/Y (73/77)" },
+          { value: "group", label: "Group X/Y (81/85)" },
+          { value: "custom", label: "Custom bytes…" }], cur);
+        U.row(body, "Coordinate bytes", cbSel,
+              "Trace-header bytes (1-based) of the X and Y coordinates and of " +
+              "their scalar (byte 71 in the standard: > 0 multiplies, < 0 divides).");
+        const xbI = U.numberInput(cb.x || 181, 1, 1, 237);
+        const ybI = U.numberInput(cb.y || 185, 1, 1, 237);
+        const sbI = U.numberInput(cb.scalar === undefined ? 71 : cb.scalar, 1, 0, 239);
+        for (const i of [xbI, ybI, sbI]) i.style.width = "60px";
+        const cbRow = U.el("div", "row");
+        cbRow.appendChild(U.el("label", null, "X / Y / scalar byte (0 = none)"));
+        cbRow.appendChild(xbI); cbRow.appendChild(ybI); cbRow.appendChild(sbI);
+        const cbBtn = U.el("button", "mini", "Re-read");
+        cbBtn.title = "Recompute the coordinates with these bytes (the file is not read again)";
+        cbRow.appendChild(cbBtn);
+        body.appendChild(cbRow);
+        const syncCb = function () {
+          const p = PRESET[cbSel.value];
+          if (p) { xbI.value = p[0]; ybI.value = p[1]; sbI.value = p[2]; }
+          const custom = cbSel.value === "custom";
+          xbI.disabled = ybI.disabled = sbI.disabled = !custom;
+        };
+        cbSel.addEventListener("change", syncCb);
+        syncCb();
+        cbBtn.addEventListener("click", function () {
+          const want = cbSel.value === "auto" ? { mode: "auto" } :
+            { x: Math.round(+xbI.value), y: Math.round(+ybI.value),
+              scalar: Math.round(+sbI.value) };
+          try { setCoordBytes(data, want); }
+          catch (err) { SW.view.status("SEG-Y: " + err.message); return; }
+          api.close();
+          importDialog(f, data);
+          SW.view.status("SEG-Y: coordinates re-read from bytes " +
+            (want.mode === "auto" ? "auto" : want.x + "/" + want.y + " (scalar " +
+              (want.scalar || "none") + ")") +
+            (data.coords ? "." : " — they do not vary between traces."));
+        });
+        polChk = document.createElement("input");
+        polChk.type = "checkbox"; polChk.checked = false;
+        U.row(body, "Reverse polarity", polChk,
+              "Display the line with the opposite sign. The original amplitudes " +
+              "are kept unchanged; processing starts with a polarity step.");
         paletteSel = U.select(names.map(p => ({ value: p, label: p })),
                               names.indexOf("seismic_rwb") >= 0
                                 ? "seismic_rwb" : names[0]);
@@ -12454,6 +12848,7 @@ SW.actions = SW.actions || {};
             velocity: Math.max(1, +velInp.value || 3000),
             datum: +datumInp.value || 0,
             delay: delayChk.checked,
+            polarity: polChk.checked ? -1 : 1,
           });
         } },
       ],
@@ -12543,7 +12938,2338 @@ SW.actions = SW.actions || {};
     });
   };
 
-  SW.segy = { read, renderAmplitude, paletteNames, hasPalette };
+  SW.segy = { read, write, build, setCoordBytes, coordsFromHeaders,
+              floatToIbm, ibmToFloat, textLines, renderAmplitude,
+              pngFromIndex, canvasFromIndex, lutFor, indexToBase64, base64ToIndex, paletteNames,
+              hasPalette, FORMAT_NAME };
+})();
+
+/* ==== js/seismic/enhance.js ====
+ * Procesamiento post-stack de líneas sísmicas 2D (SEG-Y apilado o migrado)
+ * para mejorar la lectura de reflectores, fallas y geometrías.
+ *
+ * Todo es puro: cada operación recibe una sección y devuelve OTRA (nunca
+ * toca la de entrada), así el dato original queda intacto y la cadena de
+ * pasos se puede repetir sobre otra línea. Sin DOM ni `window` dentro de
+ * `seisFactory`: el mismo código corre en el hilo principal y, copiado a
+ * un Blob, en un Web Worker (ver SW.seisRun).
+ *
+ * Sección: { data: Float32Array(nt*ns) traza a traza (data[t*ns + j]),
+ *            nt, ns, dt (s por muestra, o m si domain = "depth"),
+ *            t0 (s o m de la primera muestra), domain: "time" | "depth",
+ *            kind: "amplitude" | "envelope" | "phase" | "cosphase" |
+ *                  "frequency" | "coherence" }
+ *
+ * Cadena: [{ op: "agc", params: { window_ms: 500 }, on: true }, …]; ver
+ * OPS para los nombres y parámetros. */
+"use strict";
+window.SW = window.SW || {};
+
+(function () {
+  function seisFactory() {
+    "use strict";
+
+    /* -- utilidades ------------------------------------------------------ */
+
+    function makeSection(src, data, kind) {
+      return { data: data, nt: src.nt, ns: src.ns, dt: src.dt, t0: src.t0 || 0,
+               domain: src.domain || "time", kind: kind || src.kind || "amplitude" };
+    }
+
+    function checkSection(sec) {
+      // por la etiqueta y no instanceof: un Float32Array de otro reino
+      // (Worker, iframe) también vale
+      if (!sec || Object.prototype.toString.call(sec.data) !== "[object Float32Array]")
+        throw new Error("section data must be a Float32Array");
+      if (!(sec.nt > 0) || !(sec.ns > 0) || sec.data.length !== sec.nt * sec.ns)
+        throw new Error("section size does not match nt × ns");
+      if (!(sec.dt > 0)) throw new Error("sample interval must be > 0");
+    }
+
+    function nextPow2(n) { let p = 1; while (p < n) p <<= 1; return p; }
+
+    /* Largo de FFT para una traza de ns muestras con `pad` muestras de
+     * relleno espejo a cada lado (acotado a ns): potencia de 2. */
+    function fftLen(ns, pad) {
+      return nextPow2(ns + 2 * Math.max(16, Math.min(ns, Math.ceil(pad))));
+    }
+
+    function num(v, def, lo, hi) {
+      let x = +v;
+      if (!isFinite(x)) x = def;
+      if (lo !== undefined && x < lo) x = lo;
+      if (hi !== undefined && x > hi) x = hi;
+      return x;
+    }
+
+    /* -- FFT complejo radix-2 (in situ) ---------------------------------- */
+
+    const fftCache = {};
+    function fftTables(n) {
+      if (fftCache[n]) return fftCache[n];
+      if (n & (n - 1)) throw new Error("FFT size must be a power of two");
+      const rev = new Uint32Array(n);
+      let bits = 0; while ((1 << bits) < n) bits++;
+      for (let i = 0; i < n; i++) {
+        let r = 0;
+        for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b);
+        rev[i] = r;
+      }
+      const cos = new Float64Array(n >> 1), sin = new Float64Array(n >> 1);
+      for (let i = 0; i < (n >> 1); i++) {
+        cos[i] = Math.cos(2 * Math.PI * i / n);
+        sin[i] = Math.sin(2 * Math.PI * i / n);
+      }
+      return (fftCache[n] = { rev: rev, cos: cos, sin: sin });
+    }
+
+    /* Transformada directa (e^{-i2πkn/N}) o inversa (con 1/N). */
+    function fft(re, im, inverse) {
+      const n = re.length;
+      if (n <= 1) return;
+      const T = fftTables(n), rev = T.rev;
+      for (let i = 0; i < n; i++) {
+        const j = rev[i];
+        if (j > i) {
+          let t = re[i]; re[i] = re[j]; re[j] = t;
+          t = im[i]; im[i] = im[j]; im[j] = t;
+        }
+      }
+      const sgn = inverse ? 1 : -1;
+      for (let size = 2; size <= n; size <<= 1) {
+        const half = size >> 1, step = n / size;
+        for (let i = 0; i < n; i += size) {
+          for (let k = 0; k < half; k++) {
+            const wr = T.cos[k * step], wi = sgn * T.sin[k * step];
+            const a = i + k, b = a + half;
+            const xr = re[b] * wr - im[b] * wi;
+            const xi = re[b] * wi + im[b] * wr;
+            re[b] = re[a] - xr; im[b] = im[a] - xi;
+            re[a] += xr; im[a] += xi;
+          }
+        }
+      }
+      if (inverse) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+    }
+
+    /* Copia una traza a un búfer de largo N (potencia de 2, ver fftLen) con
+     * extensión par (espejo) atenuada con un coseno: la extensión periódica
+     * que asume la FFT queda continua y no se mezcla el final de la traza
+     * con su comienzo (lo que haría el filtrado circular sin relleno). */
+    function padTrace(src, off, ns, buf, N) {
+      buf.fill(0);
+      for (let j = 0; j < ns; j++) buf[j] = src[off + j];
+      const m = Math.min(ns - 1, Math.floor((N - ns) / 2));
+      for (let k = 1; k <= m; k++) {
+        const w = 0.5 * (1 + Math.cos(Math.PI * k / (m + 1)));
+        buf[ns - 1 + k] = src[off + ns - 1 - k] * w;    // cola reflejada
+        buf[N - k] = src[off + k] * w;                  // cabeza reflejada (al final)
+      }
+    }
+
+    /* -- operaciones de traza -------------------------------------------- */
+
+    /* Inversión de polaridad (cambio de signo). */
+    function polarity(sec) {
+      checkSection(sec);
+      const out = new Float32Array(sec.data.length);
+      for (let i = 0; i < out.length; i++) out[i] = -sec.data[i];
+      return makeSection(sec, out);
+    }
+
+    /* AGC: divide cada muestra por el valor RMS (o la media del valor
+     * absoluto) en una ventana deslizante centrada de `window_ms`; cerca
+     * de los bordes la ventana se acorta. Ganancia clásica de display; ver
+     * Yilmaz (2001), Seismic Data Analysis, SEG, cap. 1 (gain). */
+    function agc(sec, p) {
+      checkSection(sec);
+      p = p || {};
+      const ns = sec.ns, nt = sec.nt, x = sec.data;
+      const unitMs = sec.domain === "depth" ? 1 : 1000;   // ventana en ms o m
+      const L = Math.max(1, Math.round(num(p.window_ms, 500, 1) / (sec.dt * unitMs)));
+      const h = Math.floor(L / 2);
+      const useAbs = p.mode === "mean_abs";
+      const out = new Float32Array(x.length);
+      const cs = new Float64Array(ns + 1);
+      // piso para no amplificar ceros: 1e-6 del RMS global
+      let g = 0;
+      for (let i = 0; i < x.length; i++) g += x[i] * x[i];
+      g = Math.sqrt(g / x.length);
+      const eps = (g > 0 ? g : 1) * 1e-6;
+      for (let t = 0; t < nt; t++) {
+        const o = t * ns;
+        cs[0] = 0;
+        for (let j = 0; j < ns; j++) {
+          const v = x[o + j];
+          cs[j + 1] = cs[j] + (useAbs ? Math.abs(v) : v * v);
+        }
+        for (let j = 0; j < ns; j++) {
+          const a = Math.max(0, j - h), b = Math.min(ns, j + h + 1);
+          const m = (cs[b] - cs[a]) / (b - a);
+          const s = useAbs ? m : Math.sqrt(Math.max(0, m));
+          out[o + j] = x[o + j] / (s + eps);
+        }
+      }
+      return makeSection(sec, out);
+    }
+
+    /* Ganancia tⁿ (divergencia esférica aproximada): x·t^n con t en s desde
+     * el cero de tiempo (t0 incluido); la primera muestra usa t = dt/2
+     * para no anularla. */
+    function tpow(sec, p) {
+      checkSection(sec);
+      const n = num(p && p.power, 2, -5, 5);
+      const ns = sec.ns, out = new Float32Array(sec.data.length);
+      const w = new Float64Array(ns);
+      for (let j = 0; j < ns; j++) {
+        const t = Math.max(sec.dt / 2, (sec.t0 || 0) + j * sec.dt);
+        w[j] = Math.pow(t, n);
+      }
+      for (let t = 0; t < sec.nt; t++) {
+        const o = t * ns;
+        for (let j = 0; j < ns; j++) out[o + j] = sec.data[o + j] * w[j];
+      }
+      return makeSection(sec, out);
+    }
+
+    /* Normalización por traza: cada traza dividida por su RMS o su máximo
+     * absoluto (una traza muerta queda en cero). */
+    function traceNorm(sec, p) {
+      checkSection(sec);
+      const useMax = p && p.mode === "max";
+      const ns = sec.ns, x = sec.data, out = new Float32Array(x.length);
+      for (let t = 0; t < sec.nt; t++) {
+        const o = t * ns;
+        let s = 0;
+        for (let j = 0; j < ns; j++) {
+          const v = x[o + j];
+          if (useMax) { if (Math.abs(v) > s) s = Math.abs(v); } else s += v * v;
+        }
+        if (!useMax) s = Math.sqrt(s / ns);
+        if (s > 0) for (let j = 0; j < ns; j++) out[o + j] = x[o + j] / s;
+      }
+      return makeSection(sec, out);
+    }
+
+    /* Respuesta de amplitud del pasabanda: pasaaltos × pasabajos de
+     * Butterworth analógicos de orden n (Butterworth, 1930, Wireless
+     * Engineer 7, 536–541), |H| = [1+(fl/f)^2n]^-½ · [1+(f/fh)^2n]^-½.
+     * Aplicada dos veces (ida y vuelta, como filtfilt) queda |H|², real y
+     * par: el filtro es de FASE CERO exacta y su orden efectivo es 2n.
+     * fl ≤ 0 → sólo pasabajos; fh ≥ Nyquist → sólo pasaaltos. */
+    function bandpassResponse(f, fl, fh, order, nyq) {
+      let h2 = 1;
+      if (fl > 0) h2 *= f <= 0 ? 0 : 1 / (1 + Math.pow(fl / f, 2 * order));
+      if (fh > 0 && fh < nyq) h2 *= 1 / (1 + Math.pow(f / fh, 2 * order));
+      return h2;   // |H|² = respuesta del par ida-vuelta
+    }
+
+    function bandpass(sec, p) {
+      checkSection(sec);
+      if (sec.domain === "depth")
+        throw new Error("bandpass in Hz needs a time section (apply it before depth conversion)");
+      p = p || {};
+      const nyq = 0.5 / sec.dt;
+      const fl = num(p.f_low, 8, 0, nyq);
+      const fh = num(p.f_high, 60, 0, nyq);
+      const order = Math.round(num(p.order, 4, 1, 12));
+      if (fl > 0 && fh > 0 && fh < nyq && fh <= fl)
+        throw new Error("bandpass: f_high must be greater than f_low");
+      // relleno ≥ 3 períodos de la frecuencia de corte más baja: cubre la
+      // respuesta al impulso del filtro sin pagar FFTs del doble de largo
+      const fmin = fl > 0 ? fl : (fh > 0 && fh < nyq ? fh : nyq);
+      const ns = sec.ns, nt = sec.nt, N = fftLen(ns, Math.max(128, 3 / (fmin * sec.dt)));
+      const H = new Float64Array(N);
+      for (let k = 0; k < N; k++) {
+        const f = (k <= N / 2 ? k : N - k) / (N * sec.dt);
+        H[k] = bandpassResponse(f, fl, fh, order, nyq);
+      }
+      const out = new Float32Array(sec.data.length);
+      const re = new Float64Array(N), im = new Float64Array(N);
+      // dos trazas reales por FFT compleja: el filtro es real y par, así
+      // que la parte real del resultado es la traza a y la imaginaria la b
+      for (let t = 0; t < nt; t += 2) {
+        padTrace(sec.data, t * ns, ns, re, N);
+        if (t + 1 < nt) padTrace(sec.data, (t + 1) * ns, ns, im, N);
+        else im.fill(0);
+        fft(re, im, false);
+        for (let k = 0; k < N; k++) { re[k] *= H[k]; im[k] *= H[k]; }
+        fft(re, im, true);
+        for (let j = 0; j < ns; j++) out[t * ns + j] = re[j];
+        if (t + 1 < nt) for (let j = 0; j < ns; j++) out[(t + 1) * ns + j] = im[j];
+      }
+      return makeSection(sec, out);
+    }
+
+    /* Espectro de amplitud promedio de la sección (para elegir el
+     * pasabanda): media sobre trazas de |FFT| con ventana de Hann.
+     * Devuelve { freq: Float64Array (Hz), amp: Float64Array, db (dB re
+     * máx.) }. maxTraces acota el costo tomando trazas espaciadas. */
+    function meanSpectrum(sec, maxTraces) {
+      checkSection(sec);
+      const ns = sec.ns, nt = sec.nt, N = nextPow2(ns);
+      const step = Math.max(1, Math.floor(nt / (maxTraces || 400)));
+      const re = new Float64Array(N), im = new Float64Array(N);
+      const acc = new Float64Array(N / 2 + 1);
+      const win = new Float64Array(ns);
+      for (let j = 0; j < ns; j++)
+        win[j] = ns > 1 ? 0.5 - 0.5 * Math.cos(2 * Math.PI * j / (ns - 1)) : 1;
+      let count = 0;
+      for (let t = 0; t < nt; t += step) {
+        re.fill(0); im.fill(0);
+        for (let j = 0; j < ns; j++) re[j] = sec.data[t * ns + j] * win[j];
+        fft(re, im, false);
+        for (let k = 0; k <= N / 2; k++) acc[k] += Math.hypot(re[k], im[k]);
+        count++;
+      }
+      const freq = new Float64Array(N / 2 + 1), db = new Float64Array(N / 2 + 1);
+      let mx = 0;
+      for (let k = 0; k <= N / 2; k++) {
+        acc[k] /= count; freq[k] = k / (N * sec.dt);
+        if (acc[k] > mx) mx = acc[k];
+      }
+      for (let k = 0; k <= N / 2; k++)
+        db[k] = mx > 0 && acc[k] > 0 ? 20 * Math.log10(acc[k] / mx) : -120;
+      return { freq: freq, amp: acc, db: db };
+    }
+
+    /* -- traza compleja (Hilbert) ---------------------------------------- */
+
+    /* Traza analítica z = x + i·H[x] por FFT (se anulan las frecuencias
+     * negativas y se duplican las positivas), con relleno de ceros (el
+     * espejo, bueno para el pasabanda, sesga la envolvente: el núcleo 1/t
+     * de Hilbert es largo y "ve" el quiebre de la reflexión). Base de los atributos instantáneos de Taner,
+     * Koehler & Sheriff (1979), Complex seismic trace analysis, Geophysics
+     * 44(6), 1041–1063, doi:10.1190/1.1440994. Dos trazas reales por FFT
+     * directa (a + i·b, separadas por simetría hermítica) y una inversa
+     * por traza. Llama cb(re, im, t) por traza; re/im se reutilizan. */
+    function analyticTraces(sec, cb) {
+      const ns = sec.ns, nt = sec.nt, N = fftLen(ns, 128), H2 = N / 2;
+      const zr = new Float64Array(N), zi = new Float64Array(N);
+      const re = new Float64Array(N), im = new Float64Array(N);
+      const br = new Float64Array(H2 + 1), bi = new Float64Array(H2 + 1);
+      for (let t = 0; t < nt; t += 2) {
+        const two = t + 1 < nt;
+        zr.fill(0); zi.fill(0);
+        for (let j = 0; j < ns; j++) zr[j] = sec.data[t * ns + j];
+        if (two) for (let j = 0; j < ns; j++) zi[j] = sec.data[(t + 1) * ns + j];
+        fft(zr, zi, false);
+        // espectros A (traza t) y B (traza t+1) en k = 0…N/2
+        re.fill(0); im.fill(0);
+        for (let k = 0; k <= H2; k++) {
+          const m = (N - k) % N;
+          const w = (k === 0 || k === H2) ? 1 : 2;   // traza analítica
+          re[k] = w * (zr[k] + zr[m]) / 2; im[k] = w * (zi[k] - zi[m]) / 2;
+          br[k] = w * (zi[k] + zi[m]) / 2; bi[k] = -w * (zr[k] - zr[m]) / 2;
+        }
+        fft(re, im, true);
+        cb(re, im, t);
+        if (two) {
+          re.fill(0); im.fill(0);
+          for (let k = 0; k <= H2; k++) { re[k] = br[k]; im[k] = bi[k]; }
+          fft(re, im, true);
+          cb(re, im, t + 1);
+        }
+      }
+    }
+
+    function needTime(sec, what) {
+      if (sec.domain === "depth")
+        throw new Error(what + " needs a time section (compute it before depth conversion)");
+    }
+
+    /* Envolvente (amplitud instantánea, "reflection strength"): |z|. */
+    function envelope(sec) {
+      checkSection(sec);
+      const ns = sec.ns, out = new Float32Array(sec.data.length);
+      analyticTraces(sec, function (re, im, t) {
+        for (let j = 0; j < ns; j++) out[t * ns + j] = Math.hypot(re[j], im[j]);
+      });
+      return makeSection(sec, out, "envelope");
+    }
+
+    /* Fase instantánea en grados (−180…180]: atan2(H[x], x). */
+    function instPhase(sec) {
+      checkSection(sec);
+      const ns = sec.ns, out = new Float32Array(sec.data.length);
+      analyticTraces(sec, function (re, im, t) {
+        for (let j = 0; j < ns; j++)
+          out[t * ns + j] = Math.atan2(im[j], re[j]) * 180 / Math.PI;
+      });
+      return makeSection(sec, out, "phase");
+    }
+
+    /* Coseno de la fase instantánea: x/|z|, en [−1, 1]; independiente de
+     * la amplitud, resalta la continuidad de los reflectores débiles. Donde
+     * la envolvente es despreciable (< 1e-7 del máximo) vale 0. */
+    function cosPhase(sec) {
+      checkSection(sec);
+      const ns = sec.ns, out = new Float32Array(sec.data.length);
+      let mx = 0;
+      for (let i = 0; i < sec.data.length; i++) {
+        const a = Math.abs(sec.data[i]); if (a > mx) mx = a;
+      }
+      const floor = mx * 1e-7;
+      analyticTraces(sec, function (re, im, t) {
+        for (let j = 0; j < ns; j++) {
+          const e = Math.hypot(re[j], im[j]);
+          let c = e > floor ? re[j] / e : 0;
+          out[t * ns + j] = c > 1 ? 1 : (c < -1 ? -1 : c);
+        }
+      });
+      return makeSection(sec, out, "cosphase");
+    }
+
+    /* Frecuencia instantánea (Hz): derivada temporal de la fase, como el
+     * promedio de los incrementos de fase hacia adelante y hacia atrás,
+     * arg(z[j+1]·conj z[j]) / (2π·dt) — sin desenrollar la fase, en
+     * [−Nyquist, Nyquist]. Opcionalmente suavizada con pesos de la
+     * envolvente al cuadrado en una ventana de `smooth_ms`, lo que atenúa
+     * los picos espurios en los mínimos de envolvente (Taner et al., 1979). */
+    function instFreq(sec, p) {
+      checkSection(sec);
+      needTime(sec, "instantaneous frequency");
+      const ns = sec.ns, dt = sec.dt, out = new Float32Array(sec.data.length);
+      const L = Math.round(num(p && p.smooth_ms, 20, 0, 1000) / 1000 / dt);
+      const h = Math.floor(L / 2);
+      const f = new Float64Array(ns), w = new Float64Array(ns);
+      const cf = new Float64Array(ns + 1), cw = new Float64Array(ns + 1);
+      const k = 1 / (2 * Math.PI * dt);
+      analyticTraces(sec, function (re, im, t) {
+        for (let j = 0; j < ns; j++) {
+          let s = 0, c = 0;
+          if (j + 1 < ns) {   // arg(z[j+1]·conj z[j])
+            s += Math.atan2(im[j + 1] * re[j] - re[j + 1] * im[j],
+                            re[j + 1] * re[j] + im[j + 1] * im[j]); c++;
+          }
+          if (j > 0) {
+            s += Math.atan2(im[j] * re[j - 1] - re[j] * im[j - 1],
+                            re[j] * re[j - 1] + im[j] * im[j - 1]); c++;
+          }
+          f[j] = c ? s / c * k : 0;
+          w[j] = re[j] * re[j] + im[j] * im[j];
+        }
+        if (h > 0) {
+          cf[0] = 0; cw[0] = 0;
+          for (let j = 0; j < ns; j++) { cf[j + 1] = cf[j] + f[j] * w[j]; cw[j + 1] = cw[j] + w[j]; }
+          for (let j = 0; j < ns; j++) {
+            const a = Math.max(0, j - h), b = Math.min(ns, j + h + 1);
+            const sw = cw[b] - cw[a];
+            out[t * ns + j] = sw > 0 ? (cf[b] - cf[a]) / sw : f[j];
+          }
+        } else for (let j = 0; j < ns; j++) out[t * ns + j] = f[j];
+      });
+      return makeSection(sec, out, "frequency");
+    }
+
+    /* -- utilidades 2D ---------------------------------------------------- */
+
+    /* Muestra de la traza t en el tiempo fraccionario j (interpolación
+     * lineal); fuera de la traza → 0 y `inside` falso. */
+    function sampleAt(x, ns, t, j) {
+      if (j < 0 || j > ns - 1) return 0;
+      const j0 = Math.floor(j), f = j - j0, o = t * ns + j0;
+      return f > 0 && j0 + 1 < ns ? x[o] * (1 - f) + x[o + 1] * f : x[o];
+    }
+
+    /* Interpolación cúbica de Keys (a = −½, 4 puntos): repetida muchas
+     * veces (difusión) suaviza mucho menos que la lineal. */
+    function sampleCubic(x, ns, t, j) {
+      if (j < 0 || j > ns - 1) return 0;
+      const j0 = Math.floor(j), f = j - j0, o = t * ns;
+      if (f === 0) return x[o + j0];
+      const at = k => x[o + (k < 0 ? 0 : (k > ns - 1 ? ns - 1 : k))];
+      const p0 = at(j0 - 1), p1 = at(j0), p2 = at(j0 + 1), p3 = at(j0 + 2);
+      return p1 + 0.5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 +
+                                            f * (3 * (p1 - p2) + p3 - p0)));
+    }
+
+    /* Suavizado de caja (media móvil centrada de 2r+1, acortada en los
+     * bordes) a lo largo de las muestras (axis "t") o de las trazas ("x"),
+     * en el lugar. Tres pasadas ≈ gaussiana de σ² = 3·((2r+1)²−1)/12. */
+    function boxBlur(a, nt, ns, r, axis) {
+      if (r < 1) return;
+      const byT = axis === "t";
+      const len = byT ? ns : nt, cnt = byT ? nt : ns, stride = byT ? 1 : ns;
+      const buf = new Float64Array(len + 1);
+      for (let c = 0; c < cnt; c++) {
+        const base = byT ? c * ns : c;
+        buf[0] = 0;
+        for (let i = 0, o = base; i < len; i++, o += stride) buf[i + 1] = buf[i] + a[o];
+        for (let i = 0, o = base; i < len; i++, o += stride) {
+          const lo = i - r < 0 ? 0 : i - r, hi = i + r + 1 > len ? len : i + r + 1;
+          a[o] = (buf[hi] - buf[lo]) / (hi - lo);
+        }
+      }
+    }
+    /* Gaussiana aproximada por 3 cajas: radio de caja para un σ dado. */
+    function gaussBlur(a, nt, ns, sigma, axis) {
+      if (!(sigma > 0.3)) return;
+      const r = Math.max(1, Math.round((Math.sqrt(4 * sigma * sigma + 1) - 1) / 2));
+      for (let k = 0; k < 3; k++) boxBlur(a, nt, ns, r, axis);
+    }
+
+    /* Procesa la sección por bloques solapados en el dominio f-x: ventanas
+     * de `wt` muestras (todas si wt ≥ ns) y `wx` trazas, 50 % de solape y
+     * pesos sen² (que suman 1 en el solape; los bordes de la sección no se
+     * atenúan porque el resultado se divide por el peso acumulado). Cada
+     * bloque se pasa por FFT temporal a fn(re, im, nx, N, dt), que modifica
+     * las frecuencias 0…N/2 (la mitad negativa se rehace por simetría
+     * hermítica, así la salida es real). tick(fracción) informa avance. */
+    function fxBlocks(sec, wt, wx, padT, fn, tick) {
+      const nt = sec.nt, ns = sec.ns, x = sec.data;
+      wt = Math.min(ns, Math.max(8, Math.round(wt)));
+      wx = Math.min(nt, Math.max(2, Math.round(wx)));
+      const starts = (n, w) => {
+        if (w >= n) return [0];
+        const st = Math.max(1, Math.floor(w / 2)), out = [];
+        for (let s = 0; s + w < n; s += st) out.push(s);
+        out.push(n - w);
+        return out;
+      };
+      const taper = (w, first, last) => {
+        const t = new Float64Array(w);
+        for (let i = 0; i < w; i++) {
+          let v = Math.pow(Math.sin(Math.PI * (i + 0.5) / w), 2);
+          if ((first && i < w / 2) || (last && i >= w / 2)) v = 1;
+          t[i] = v;
+        }
+        return t;
+      };
+      const tS = starts(ns, wt), xS = starts(nt, wx);
+      const N = nextPow2(wt + padT);
+      const re = new Float64Array(wx * N), im = new Float64Array(wx * N);
+      const cr = new Float64Array(N), ci = new Float64Array(N);
+      const acc = new Float64Array(nt * ns), wsum = new Float64Array(nt * ns);
+      const total = tS.length * xS.length;
+      let done = 0;
+      for (let a = 0; a < tS.length; a++) {
+        const t0 = tS[a], twin = taper(wt, a === 0 || tS.length === 1, a === tS.length - 1);
+        for (let b = 0; b < xS.length; b++) {
+          const x0 = xS[b], xwin = taper(wx, b === 0 || xS.length === 1, b === xS.length - 1);
+          // FFT temporal de cada traza del bloque
+          for (let i = 0; i < wx; i++) {
+            cr.fill(0); ci.fill(0);
+            const o = (x0 + i) * ns + t0;
+            for (let j = 0; j < wt; j++) cr[j] = x[o + j];
+            fft(cr, ci, false);
+            re.set(cr, i * N); im.set(ci, i * N);
+          }
+          fn(re, im, wx, N, sec.dt);
+          for (let i = 0; i < wx; i++) {
+            const o = i * N;
+            for (let f = 1; f < N / 2; f++) {
+              re[o + N - f] = re[o + f]; im[o + N - f] = -im[o + f];
+            }
+            im[o] = 0; im[o + N / 2] = 0;
+            for (let k = 0; k < N; k++) { cr[k] = re[o + k]; ci[k] = im[o + k]; }
+            fft(cr, ci, true);
+            const p = (x0 + i) * ns + t0;
+            for (let j = 0; j < wt; j++) {
+              const w = twin[j] * xwin[i];
+              acc[p + j] += cr[j] * w; wsum[p + j] += w;
+            }
+          }
+          done++;
+          if (tick) tick(done / total);
+        }
+      }
+      const out = new Float32Array(nt * ns);
+      for (let i = 0; i < out.length; i++) out[i] = wsum[i] > 0 ? acc[i] / wsum[i] : x[i];
+      return out;
+    }
+
+    /* -- coherencia ------------------------------------------------------- */
+
+    /* Coherencia por semblanza (Marfurt, Kirlin, Farmer & Bahorich, 1998,
+     * 3-D seismic attributes using a semblance-based coherency algorithm,
+     * Geophysics 63(4), 1150–1165, doi:10.1190/1.1444415), versión 2D: en
+     * una ventana de `traces` trazas × `window_ms`, semblanza de la traza
+     * analítica (real + Hilbert, que evita los ceros en los cruces por
+     * cero) a lo largo de buzamientos de prueba −max_dip…+max_dip
+     * (ms/traza); se queda la máxima. 1 = reflectores continuos; bajo en
+     * fallas, terminaciones y zonas caóticas. */
+    function coherence(sec, p, tick) {
+      checkSection(sec);
+      p = p || {};
+      const nt = sec.nt, ns = sec.ns;
+      const unitMs = sec.domain === "depth" ? 1 : 1000;
+      const J = Math.max(3, Math.round(num(p.traces, 5, 3, 21)) | 1);   // impar
+      const half = (J - 1) / 2;
+      const K = Math.max(1, Math.round(num(p.window_ms, 24, 1, 500) / (sec.dt * unitMs)));
+      const kh = Math.floor(K / 2);
+      const maxDip = num(p.max_dip, 8, 0, 100) / (sec.dt * unitMs);     // muestras/traza
+      const nd = maxDip > 0 ? Math.max(1, Math.ceil(maxDip / 0.5)) : 0;
+      const dips = [];
+      for (let d = -nd; d <= nd; d++) dips.push(nd ? d * maxDip / nd : 0);
+      // traza analítica
+      const xr = sec.data, xi = new Float32Array(nt * ns);
+      analyticTraces(sec, function (re, im, t) {
+        for (let j = 0; j < ns; j++) xi[t * ns + j] = im[j];
+      });
+      const out = new Float32Array(nt * ns);
+      const num2 = new Float64Array(ns), den = new Float64Array(ns);
+      const cn = new Float64Array(ns + 1), cd = new Float64Array(ns + 1);
+      const sR = new Float64Array(ns), sI = new Float64Array(ns), sE = new Float64Array(ns);
+      for (let t = 0; t < nt; t++) {
+        const a = Math.max(0, t - half), b = Math.min(nt - 1, t + half), m = b - a + 1;
+        const best = out.subarray(t * ns, (t + 1) * ns);
+        for (const d of dips) {
+          // el corrimiento de cada traza vecina es constante en j: parte
+          // entera + fracción, interpolación lineal vectorizada por traza
+          sR.fill(0); sI.fill(0); sE.fill(0);
+          for (let u = a; u <= b; u++) {
+            const sh = d * (u - t), s0 = Math.floor(sh), f = sh - s0, g = 1 - f, o = u * ns;
+            const jA = Math.max(0, -s0), jB = Math.min(ns, ns - 1 - s0);   // jj = j+s0 ∈ [0, ns-1)
+            for (let j = jA; j < jB; j++) {
+              const q = o + j + s0;
+              const vr = xr[q] * g + xr[q + 1] * f, vi = xi[q] * g + xi[q + 1] * f;
+              sR[j] += vr; sI[j] += vi; sE[j] += vr * vr + vi * vi;
+            }
+            if (f === 0) {                    // jj = ns−1 sólo cae exacto sin fracción
+              const j = ns - 1 - s0, q = o + ns - 1;
+              if (j >= 0 && j < ns) { sR[j] += xr[q]; sI[j] += xi[q]; sE[j] += xr[q] * xr[q] + xi[q] * xi[q]; }
+            }
+          }
+          for (let j = 0; j < ns; j++) { num2[j] = sR[j] * sR[j] + sI[j] * sI[j]; den[j] = m * sE[j]; }
+          cn[0] = 0; cd[0] = 0;
+          for (let j = 0; j < ns; j++) { cn[j + 1] = cn[j] + num2[j]; cd[j + 1] = cd[j] + den[j]; }
+          for (let j = 0; j < ns; j++) {
+            const lo = Math.max(0, j - kh), hi = Math.min(ns, j + kh + 1);
+            const dd = cd[hi] - cd[lo];
+            const c = dd > 0 ? (cn[hi] - cn[lo]) / dd : 0;
+            if (c > best[j]) best[j] = c > 1 ? 1 : c;
+          }
+        }
+        if (tick && (t & 15) === 0) tick(t / nt);
+      }
+      return makeSection(sec, out, "coherence");
+    }
+
+    /* -- FX-decon ---------------------------------------------------------- */
+
+    /* Resuelve (A + μ·tr/L·I)·a = r (hermítica L×L) por eliminación
+     * gaussiana con pivoteo parcial; A y r complejos en pares re/im. */
+    function solveComplex(Ar, Ai, br, bi, L) {
+      const M = L;
+      for (let c = 0; c < M; c++) {
+        let piv = c, best = -1;
+        for (let r = c; r < M; r++) {
+          const v = Ar[r * M + c] * Ar[r * M + c] + Ai[r * M + c] * Ai[r * M + c];
+          if (v > best) { best = v; piv = r; }
+        }
+        if (!(best > 0)) return false;
+        if (piv !== c) {
+          for (let k = 0; k < M; k++) {
+            let t = Ar[c * M + k]; Ar[c * M + k] = Ar[piv * M + k]; Ar[piv * M + k] = t;
+            t = Ai[c * M + k]; Ai[c * M + k] = Ai[piv * M + k]; Ai[piv * M + k] = t;
+          }
+          let t = br[c]; br[c] = br[piv]; br[piv] = t;
+          t = bi[c]; bi[c] = bi[piv]; bi[piv] = t;
+        }
+        const pr = Ar[c * M + c], pi = Ai[c * M + c], pd = pr * pr + pi * pi;
+        for (let r = c + 1; r < M; r++) {
+          // f = A[r][c] / A[c][c]
+          const qr = Ar[r * M + c], qi = Ai[r * M + c];
+          const fr = (qr * pr + qi * pi) / pd, fi = (qi * pr - qr * pi) / pd;
+          for (let k = c; k < M; k++) {
+            const ar = Ar[c * M + k], ai = Ai[c * M + k];
+            Ar[r * M + k] -= fr * ar - fi * ai; Ai[r * M + k] -= fr * ai + fi * ar;
+          }
+          br[r] -= fr * br[c] - fi * bi[c]; bi[r] -= fr * bi[c] + fi * br[c];
+        }
+      }
+      for (let c = M - 1; c >= 0; c--) {
+        let sr = br[c], si = bi[c];
+        for (let k = c + 1; k < M; k++) {
+          sr -= Ar[c * M + k] * br[k] - Ai[c * M + k] * bi[k];
+          si -= Ar[c * M + k] * bi[k] + Ai[c * M + k] * br[k];
+        }
+        const pr = Ar[c * M + c], pi = Ai[c * M + c], pd = pr * pr + pi * pi;
+        br[c] = (sr * pr + si * pi) / pd; bi[c] = (si * pr - sr * pi) / pd;
+      }
+      return true;
+    }
+
+    /* Deconvolución f-x (Canales, 1984, Random noise reduction, SEG
+     * Expanded Abstracts, 525–527, doi:10.1190/1.1894168): en ventanas de
+     * tiempo × trazas, cada frecuencia de la banda es una serie espacial
+     * compleja que, para eventos lineales, es predecible; se ajusta por
+     * mínimos cuadrados un filtro de predicción de `filter_len` coeficientes
+     * (pre-blanqueo `prewhite` %) y la salida es el promedio de las
+     * predicciones hacia adelante y hacia atrás (filtro conjugado). Lo
+     * impredecible —el ruido aleatorio— se atenúa. Fuera de [f_low, f_high]
+     * el dato pasa sin cambios. */
+    function fxdecon(sec, p, tick) {
+      checkSection(sec);
+      needTime(sec, "FX-decon");
+      p = p || {};
+      const L = Math.round(num(p.filter_len, 4, 1, 12));
+      const wx = Math.round(num(p.win_traces, 30, 2 * L + 2, 400));
+      const wt = Math.round(num(p.win_ms, 500, 40, 5000) / 1000 / sec.dt);
+      const mu = num(p.prewhite, 1, 0, 100) / 100;
+      const nyq = 0.5 / sec.dt;
+      const fl = num(p.f_low, 3, 0, nyq), fh = num(p.f_high, 80, 0, nyq);
+      const Ar = new Float64Array(L * L), Ai = new Float64Array(L * L);
+      const br = new Float64Array(L), bi = new Float64Array(L);
+      const out = fxBlocks(sec, wt, wx, 32, function (re, im, nx, N, dt) {
+        const dr = new Float64Array(nx), di = new Float64Array(nx);
+        const yr = new Float64Array(nx), yi = new Float64Array(nx), cnt = new Float64Array(nx);
+        if (nx < 2 * L + 1) return;
+        for (let f = 0; f <= N / 2; f++) {
+          const hz = f / (N * dt);
+          if (hz < fl || hz > fh) continue;
+          for (let i = 0; i < nx; i++) { dr[i] = re[i * N + f]; di[i] = im[i * N + f]; }
+          // normal equations: Σ_n conj(d[n-k]) d[n-l] a_l = Σ_n conj(d[n-k]) d[n]
+          Ar.fill(0); Ai.fill(0); br.fill(0); bi.fill(0);
+          for (let n = L; n < nx; n++) {
+            for (let k = 0; k < L; k++) {
+              const ur = dr[n - 1 - k], ui = -di[n - 1 - k];          // conj(d[n-1-k])
+              br[k] += ur * dr[n] - ui * di[n]; bi[k] += ur * di[n] + ui * dr[n];
+              for (let l = 0; l < L; l++) {
+                const vr = dr[n - 1 - l], vi = di[n - 1 - l];
+                Ar[k * L + l] += ur * vr - ui * vi; Ai[k * L + l] += ur * vi + ui * vr;
+              }
+            }
+          }
+          let tr = 0;
+          for (let k = 0; k < L; k++) tr += Ar[k * L + k];
+          if (!(tr > 0)) continue;
+          for (let k = 0; k < L; k++) Ar[k * L + k] += mu * tr / L;
+          if (!solveComplex(Ar, Ai, br, bi, L)) continue;
+          yr.fill(0); yi.fill(0); cnt.fill(0);
+          for (let n = 0; n < nx; n++) {
+            if (n >= L) {            // hacia adelante: Σ a_k d[n-1-k]
+              let sr = 0, si = 0;
+              for (let k = 0; k < L; k++) {
+                const vr = dr[n - 1 - k], vi = di[n - 1 - k];
+                sr += br[k] * vr - bi[k] * vi; si += br[k] * vi + bi[k] * vr;
+              }
+              yr[n] += sr; yi[n] += si; cnt[n]++;
+            }
+            if (n + L < nx) {        // hacia atrás: Σ conj(a_k) d[n+1+k]
+              let sr = 0, si = 0;
+              for (let k = 0; k < L; k++) {
+                const vr = dr[n + 1 + k], vi = di[n + 1 + k];
+                sr += br[k] * vr + bi[k] * vi; si += br[k] * vi - bi[k] * vr;
+              }
+              yr[n] += sr; yi[n] += si; cnt[n]++;
+            }
+          }
+          for (let i = 0; i < nx; i++) {
+            if (cnt[i] > 0) { re[i * N + f] = yr[i] / cnt[i]; im[i * N + f] = yi[i] / cnt[i]; }
+          }
+        }
+      }, tick);
+      return makeSection(sec, out);
+    }
+
+    /* -- f-k -------------------------------------------------------------- */
+
+    /* Filtro de buzamiento f-k ("pie-slice": Embree, Burg & Backus, 1963,
+     * Wide-band velocity filtering — the pie-slice process, Geophysics
+     * 28(6), 948–974, doi:10.1190/1.1439310): en ventanas de `win_traces`
+     * trazas, 2D-FFT y rechazo de los buzamientos aparentes p = −k/f entre
+     * dip_min y dip_max (ms/traza; signo + = el tiempo crece con el número
+     * de traza), con bordes coseno de `taper` ms/traza. side = "both"
+     * rechaza también los buzamientos opuestos. */
+    function fkDip(sec, p, tick) {
+      checkSection(sec);
+      p = p || {};
+      const unitMs = sec.domain === "depth" ? 1 : 1000;
+      const d1 = num(p.dip_min, 10, 0, 1000), d2 = num(p.dip_max, 25, 0, 1000);
+      if (!(d2 > d1)) throw new Error("f-k: dip max must be greater than dip min");
+      const tp = num(p.taper, 2, 0, 100);
+      const side = p.side === "negative" ? -1 : (p.side === "both" ? 0 : 1);
+      const wx = Math.round(num(p.win_traces, 128, 16, 2048));
+      const lo = d1 / (sec.dt * unitMs) * sec.dt, hi = d2 / (sec.dt * unitMs) * sec.dt;  // s (o m)/traza
+      const tpu = tp / (sec.dt * unitMs) * sec.dt;
+      const reject = function (pa) {          // 0…1 cuánto se rechaza un buzamiento |pa|
+        const r1 = tpu > 0 ? Math.min(1, Math.max(0, (pa - (lo - tpu)) / tpu)) : (pa >= lo ? 1 : 0);
+        const r2 = tpu > 0 ? Math.min(1, Math.max(0, ((hi + tpu) - pa) / tpu)) : (pa <= hi ? 1 : 0);
+        const r = Math.min(r1, r2);
+        return 0.5 - 0.5 * Math.cos(Math.PI * r);
+      };
+      const out = fxBlocks(sec, sec.ns, wx, Math.min(256, sec.ns), function (re, im, nx, N, dt) {
+        const M = nextPow2(Math.ceil(nx * 1.5));
+        const vr = new Float64Array(M), vi = new Float64Array(M);
+        for (let f = 1; f <= N / 2; f++) {
+          const hz = f / (N * dt);
+          vr.fill(0); vi.fill(0);
+          for (let i = 0; i < nx; i++) { vr[i] = re[i * N + f]; vi[i] = im[i * N + f]; }
+          fft(vr, vi, false);
+          for (let k = 0; k < M; k++) {
+            const kk = (k <= M / 2 ? k : k - M) / M;     // ciclos/traza
+            const pa = -kk / hz;                          // s (o m) por traza
+            let g = 0;
+            if (side === 0) g = reject(Math.abs(pa));
+            else if (pa * side > 0) g = reject(Math.abs(pa));
+            if (g > 0) { vr[k] *= 1 - g; vi[k] *= 1 - g; }
+          }
+          fft(vr, vi, true);
+          for (let i = 0; i < nx; i++) { re[i * N + f] = vr[i]; im[i * N + f] = vi[i]; }
+        }
+      }, tick);
+      return makeSection(sec, out);
+    }
+
+    /* -- buzamiento local y filtrado orientado ---------------------------- */
+
+    /* Buzamiento local por tensor de estructura (Fehmers & Höcker, 2003,
+     * Fast structural interpretation with structure-oriented filtering,
+     * Geophysics 68(4), 1286–1293, doi:10.1190/1.1598121). Los gradientes
+     * son los de la FASE de la traza analítica, φ_x y φ_t (incrementos de
+     * fase entre trazas y entre muestras, promedio adelante/atrás, como en
+     * instFreq), ponderados por la energía |z|²: para una onda plana son
+     * exactos a cualquier frecuencia (las diferencias finitas de la
+     * amplitud subestiman la derivada espacial y sesgan el buzamiento),
+     * mientras |p|·ω < π. Componentes suavizadas con una gaussiana de
+     * sigma_x trazas × sigma_t muestras. p = −⟨φ_x φ_t⟩/⟨φ_t²⟩ (muestras por
+     * traza; mínimos cuadrados de φ_x + p·φ_t = 0) y linealidad
+     * (λ1−λ2)/(λ1+λ2) ∈ [0, 1], baja donde no hay una orientación única
+     * (fallas, ruido). */
+    function structureTensor(sec, sx, st) {
+      const nt = sec.nt, ns = sec.ns, n = nt * ns;
+      const zr = new Float32Array(n), zi = new Float32Array(n);
+      analyticTraces(sec, function (re, im, t) {
+        for (let j = 0; j < ns; j++) { zr[t * ns + j] = re[j]; zi[t * ns + j] = im[j]; }
+      });
+      // arg(z_a · conj z_b)
+      const dphi = (a, b) => Math.atan2(zi[a] * zr[b] - zr[a] * zi[b], zr[a] * zr[b] + zi[a] * zi[b]);
+      const gxx = new Float64Array(n), gxt = new Float64Array(n), gtt = new Float64Array(n);
+      for (let t = 0; t < nt; t++) {
+        for (let j = 0; j < ns; j++) {
+          const i = t * ns + j;
+          let px = 0, cx = 0, pt = 0, ct = 0;
+          if (t + 1 < nt) { px += dphi(i + ns, i); cx++; }
+          if (t > 0) { px += dphi(i, i - ns); cx++; }
+          if (j + 1 < ns) { pt += dphi(i + 1, i); ct++; }
+          if (j > 0) { pt += dphi(i, i - 1); ct++; }
+          const gx = cx ? px / cx : 0, gt = ct ? pt / ct : 0;
+          const w = zr[i] * zr[i] + zi[i] * zi[i];
+          gxx[i] = w * gx * gx; gxt[i] = w * gx * gt; gtt[i] = w * gt * gt;
+        }
+      }
+      for (const a of [gxx, gxt, gtt]) { gaussBlur(a, nt, ns, sx, "x"); gaussBlur(a, nt, ns, st, "t"); }
+      const dip = new Float32Array(n), lin = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const a = gxx[i], b = gxt[i], c = gtt[i];
+        dip[i] = c > 0 ? -b / c : 0;
+        const tr = a + c, det = Math.sqrt((a - c) * (a - c) + 4 * b * b);
+        lin[i] = tr > 0 ? det / tr : 0;
+      }
+      return { dip: dip, linearity: lin };
+    }
+
+    function localDip(sec, p) {
+      checkSection(sec);
+      p = p || {};
+      const T = structureTensor(sec, num(p.sigma_x, 3, 0, 50), num(p.sigma_t, 3, 0, 50));
+      const unitMs = sec.domain === "depth" ? 1 : 1000;
+      const k = sec.dt * unitMs, out = new Float32Array(T.dip.length);
+      for (let i = 0; i < out.length; i++) out[i] = T.dip[i] * k;   // ms (o m) por traza
+      return makeSection(sec, out, "dip");
+    }
+
+    /* Filtrado orientado a la estructura (Fehmers & Höcker, 2003): cada
+     * muestra se reemplaza por la media o la mediana de 2·half+1 muestras
+     * tomadas a lo largo del buzamiento local (interpolación lineal), con
+     * `iterations` pasadas. Con edge_preserving, además de la ventana
+     * centrada se prueban la desplazada a la izquierda y a la derecha (cada
+     * una de 2·half+1 trazas) y se usa la de menor varianza a lo largo del
+     * buzamiento: cerca de una falla gana la ventana que no la cruza
+     * (selección de ventana de Luo, Marhoon, Al Dossary & Alfaraj, 2002,
+     * Edge-preserving smoothing and applications, The Leading Edge 21(2),
+     * 136–158, doi:10.1190/1.1452603). mode = "diffusion": difusión
+     * anisótropa explícita sólo a lo largo del buzamiento, u ← u +
+     * λ·ε·(u₊ − 2u + u₋) con interpolación cúbica, ε = linealidad del
+     * tensor (baja en los bordes; 1 sin edge_preserving), λ = 0.25, 10
+     * pasos por iteración. */
+    function sof(sec, p, tick) {
+      checkSection(sec);
+      p = p || {};
+      const nt = sec.nt, ns = sec.ns;
+      const mode = p.mode === "median" ? "median" : (p.mode === "diffusion" ? "diffusion" : "mean");
+      const h = Math.round(num(p.half_width, 3, 1, 20));
+      const iters = Math.round(num(p.iterations, 1, 1, 100)) * (mode === "diffusion" ? 10 : 1);
+      const edgeOn = p.edge_preserving !== "off";
+      const T = structureTensor(sec, num(p.sigma_x, 3, 0, 50), num(p.sigma_t, 3, 0, 50));
+      let cur = sec.data, nxt = new Float32Array(nt * ns);
+      const W = edgeOn ? 2 * h : h;                  // alcance a cada lado
+      const vals = new Float64Array(2 * W + 1), ok = new Uint8Array(2 * W + 1);
+      const win = new Float64Array(2 * h + 1);
+      const centers = edgeOn ? [0, -h, h] : [0];
+      for (let it = 0; it < iters; it++) {
+        for (let t = 0; t < nt; t++) {
+          for (let j = 0; j < ns; j++) {
+            const i = t * ns + j, pd = T.dip[i];
+            if (mode === "diffusion") {
+              const e = edgeOn ? T.linearity[i] : 1;
+              let up = cur[i], um = cur[i];
+              if (t + 1 < nt) up = sampleCubic(cur, ns, t + 1, j + pd);
+              if (t > 0) um = sampleCubic(cur, ns, t - 1, j - pd);
+              nxt[i] = cur[i] + 0.25 * e * (up - 2 * cur[i] + um);
+              continue;
+            }
+            // muestras a lo largo del buzamiento, offsets −W…W
+            for (let k = -W; k <= W; k++) {
+              const u = t + k, jj = j + pd * k;
+              const inside = u >= 0 && u < nt && jj >= 0 && jj <= ns - 1;
+              ok[k + W] = inside ? 1 : 0;
+              vals[k + W] = inside ? sampleAt(cur, ns, u, jj) : 0;
+            }
+            let bestC = 0, bestVar = Infinity;
+            for (const c of centers) {
+              let n = 0, s1 = 0, s2 = 0;
+              for (let k = c - h; k <= c + h; k++)
+                if (ok[k + W]) { n++; s1 += vals[k + W]; s2 += vals[k + W] * vals[k + W]; }
+              if (n < h + 1) continue;
+              const v = s2 / n - (s1 / n) * (s1 / n);
+              if (v < bestVar) { bestVar = v; bestC = c; }   // empate: gana la centrada (va primero)
+            }
+            let n = 0;
+            for (let k = bestC - h; k <= bestC + h; k++) if (ok[k + W]) win[n++] = vals[k + W];
+            if (!n) { nxt[i] = cur[i]; continue; }
+            if (mode === "mean") {
+              let sm = 0; for (let k = 0; k < n; k++) sm += win[k];
+              nxt[i] = sm / n;
+            } else {
+              const v = Array.prototype.slice.call(win, 0, n).sort((x, y) => x - y);
+              nxt[i] = n & 1 ? v[(n - 1) / 2] : 0.5 * (v[n / 2 - 1] + v[n / 2]);
+            }
+          }
+          if (tick && (t & 31) === 0) tick((it + t / nt) / iters);
+        }
+        if (cur === sec.data) { cur = nxt; nxt = new Float32Array(nt * ns); }
+        else { const tmp = cur; cur = nxt; nxt = tmp; }
+      }
+      return makeSection(sec, cur);
+    }
+
+    /* -- tiempo → profundidad --------------------------------------------- */
+
+    /* Tabla "t v" (un par por línea o separados por ';'; t en ms TWT). */
+    function parseVelTable(text) {
+      const rows = String(text || "").split(/[\n;]+/).map(s => s.trim()).filter(Boolean)
+        .map(function (s) {
+          const v = s.split(/[\s,:]+/).map(Number);
+          if (v.length < 2 || !isFinite(v[0]) || !isFinite(v[1]))
+            throw new Error("velocity table: cannot read \"" + s + "\" (expected: time_ms velocity)");
+          return [v[0] / 1000, v[1]];
+        });
+      rows.sort((a, b) => a[0] - b[0]);
+      for (let i = 0; i < rows.length; i++) {
+        if (!(rows[i][1] > 0)) throw new Error("velocity table: velocities must be > 0");
+        if (i && !(rows[i][0] > rows[i - 1][0])) throw new Error("velocity table: repeated time " + rows[i][0] * 1000 + " ms");
+      }
+      if (!rows.length) throw new Error("velocity table is empty");
+      return rows;
+    }
+
+    /* Velocidades de intervalo desde RMS (Dix, 1955, Seismic velocities
+     * from surface measurements, Geophysics 20(1), 68–86,
+     * doi:10.1190/1.1438126): v_int,n² = (V_n² t_n − V_{n−1}² t_{n−1}) /
+     * (t_n − t_{n−1}); la primera capa (desde t = 0) toma V_1. */
+    function dix(rms) {
+      const out = [];
+      for (let i = 0; i < rms.length; i++) {
+        const t = rms[i][0], V = rms[i][1];
+        if (i === 0) { out.push([t, V]); continue; }
+        const t0 = rms[i - 1][0], V0 = rms[i - 1][1];
+        const v2 = (V * V * t - V0 * V0 * t0) / (t - t0);
+        if (!(v2 > 0)) throw new Error("Dix: RMS velocities give a negative interval velocity² between " +
+                                       (t0 * 1000) + " and " + (t * 1000) + " ms");
+        out.push([t, Math.sqrt(v2)]);
+      }
+      return out;
+    }
+
+    /* Velocidad de intervalo en el tiempo TWT t (s) según el modelo. Tabla:
+     * cada fila (t_i, v_i) vale para (t_{i−1}, t_i]; después de la última,
+     * su velocidad. */
+    function velModel(p) {
+      const m = p.model || "constant";
+      if (m === "linear") {
+        const v0 = num(p.v0, 2000, 100, 10000), k = num(p.k, 500, -5000, 5000);
+        return t => Math.max(100, v0 + k * t);
+      }
+      if (m === "table") {
+        let rows = parseVelTable(p.table);
+        if (p.table_kind === "rms") rows = dix(rows);
+        return function (t) {
+          for (let i = 0; i < rows.length; i++) if (t <= rows[i][0]) return rows[i][1];
+          return rows[rows.length - 1][1];
+        };
+      }
+      const v = num(p.velocity, 3000, 100, 10000);
+      return () => v;
+    }
+
+    /* Conversión a profundidad: z(t) = Σ v_int(t)·dt/2 (integral de la
+     * velocidad de intervalo en tiempo doble) y remuestreo lineal de cada
+     * traza a una malla regular de `dz_m` (0 = automático: v_mín·dt/2, sin
+     * pérdida de muestreo). Salida: domain "depth", dt = dz (m), t0 = z
+     * de la primera muestra (bajo el datum). */
+    function timeToDepth(sec, p, tick) {
+      checkSection(sec);
+      needTime(sec, "time-to-depth conversion");
+      p = p || {};
+      const vAt = velModel(p);
+      const ns = sec.ns, nt = sec.nt, dt = sec.dt, t0 = sec.t0 || 0;
+      // profundidad de cada muestra (integración por el punto medio)
+      const z = new Float64Array(ns);
+      let zz = 0, tPrev = 0, vmin = Infinity;
+      // desde t = 0 hasta t0
+      const sub = 0.001;
+      for (let t = 0; t < t0; t += sub) zz += vAt(t + sub / 2) * Math.min(sub, t0 - t) / 2;
+      for (let j = 0; j < ns; j++) {
+        const t = t0 + j * dt;
+        if (j > 0) zz += vAt((tPrev + t) / 2) * (t - tPrev) / 2;
+        z[j] = zz; tPrev = t;
+        vmin = Math.min(vmin, vAt(t));
+      }
+      let dz = num(p.dz_m, 0, 0, 1000);
+      if (!(dz > 0)) dz = vmin * dt / 2;
+      const z0 = z[0], nz = Math.max(2, Math.floor((z[ns - 1] - z0) / dz) + 1);
+      if (nz > 65535) throw new Error("depth conversion: " + nz + " samples per trace; increase dz");
+      // índice fraccionario de tiempo para cada profundidad (z monótona)
+      const jIdx = new Float64Array(nz);
+      let j = 0;
+      for (let k = 0; k < nz; k++) {
+        const zk = z0 + k * dz;
+        while (j < ns - 2 && z[j + 1] < zk) j++;
+        const span = z[j + 1] - z[j];
+        jIdx[k] = Math.min(ns - 1, j + (span > 0 ? (zk - z[j]) / span : 0));
+      }
+      const out = new Float32Array(nt * nz);
+      for (let t = 0; t < nt; t++) {
+        for (let k = 0; k < nz; k++) out[t * nz + k] = sampleAt(sec.data, ns, t, jIdx[k]);
+        if (tick && (t & 63) === 0) tick(t / nt);
+      }
+      return { data: out, nt: nt, ns: nz, dt: dz, t0: z0, domain: "depth", kind: sec.kind };
+    }
+
+    /* -- registro de operaciones ----------------------------------------- */
+
+    /* Cada paramétro: { key, label, def, min, max, step } numérico o
+     * { key, label, def, options: [[valor, etiqueta]…] }. `slow`: muestra
+     * progreso. `output`: tipo del resultado si cambia (atributos). */
+    const OPS = {
+      polarity: { label: "Invert polarity", group: "Gain", params: [], run: polarity },
+      agc: { label: "AGC", group: "Gain", run: agc, params: [
+        { key: "window_ms", label: "Window (ms)", def: 500, min: 4, max: 5000, step: 10,
+          title: "Length of the sliding window; short windows equalize strongly." },
+        { key: "mode", label: "Measure", def: "rms",
+          options: [["rms", "RMS"], ["mean_abs", "Mean |a|"]] }] },
+      tpow: { label: "Gain tⁿ", group: "Gain", run: tpow, params: [
+        { key: "power", label: "Power n", def: 2, min: -5, max: 5, step: 0.1,
+          title: "Multiplies by t^n (t in s): compensates spherical divergence." }] },
+      tracenorm: { label: "Trace normalization", group: "Gain", run: traceNorm, params: [
+        { key: "mode", label: "Divide by", def: "rms",
+          options: [["rms", "Trace RMS"], ["max", "Trace max |a|"]] }] },
+      bandpass: { label: "Bandpass (Butterworth, zero phase)", group: "Filter",
+        run: bandpass, params: [
+        { key: "f_low", label: "Low cut (Hz)", def: 8, min: 0, max: 500, step: 1,
+          title: "Corner of the high-pass (−6 dB after the zero-phase pass); 0 = no low cut." },
+        { key: "f_high", label: "High cut (Hz)", def: 60, min: 0, max: 1000, step: 1,
+          title: "Corner of the low-pass (−6 dB after the zero-phase pass); at or above Nyquist = no high cut." },
+        { key: "order", label: "Order", def: 4, min: 1, max: 12, step: 1,
+          title: "Butterworth order of each side; zero phase doubles it (forward–backward)." }] },
+      envelope: { label: "Envelope", group: "Attributes", run: envelope, params: [],
+                  output: "envelope" },
+      phase: { label: "Instantaneous phase", group: "Attributes", run: instPhase,
+               params: [], output: "phase" },
+      cosphase: { label: "Cosine of instantaneous phase", group: "Attributes",
+                  run: cosPhase, params: [], output: "cosphase" },
+      instfreq: { label: "Instantaneous frequency", group: "Attributes", run: instFreq,
+                  output: "frequency", params: [
+        { key: "smooth_ms", label: "Smoothing (ms)", def: 20, min: 0, max: 1000, step: 4,
+          title: "Envelope-weighted average window; 0 = raw." }] },
+      coherence: { label: "Coherence (semblance)", group: "Faults & structure",
+        run: coherence, output: "coherence", slow: true, params: [
+        { key: "traces", label: "Traces", def: 5, min: 3, max: 21, step: 2,
+          title: "Traces in the semblance window (odd)." },
+        { key: "window_ms", label: "Window (ms)", def: 24, min: 1, max: 500, step: 4,
+          title: "Vertical window of the semblance." },
+        { key: "max_dip", label: "Max dip (ms/trace)", def: 6, min: 0, max: 100, step: 0.5,
+          title: "Dips scanned between −max and +max (0 = flat window only, fastest)." }] },
+      fxdecon: { label: "FX-decon (random noise)", group: "Noise", run: fxdecon, slow: true,
+        params: [
+        { key: "win_ms", label: "Time window (ms)", def: 500, min: 40, max: 5000, step: 10 },
+        { key: "win_traces", label: "Window (traces)", def: 30, min: 10, max: 400, step: 1 },
+        { key: "filter_len", label: "Filter length", def: 4, min: 1, max: 12, step: 1,
+          title: "Prediction filter coefficients: how many dips per window it can keep." },
+        { key: "prewhite", label: "Pre-whitening (%)", def: 1, min: 0, max: 100, step: 0.5 },
+        { key: "f_low", label: "From (Hz)", def: 3, min: 0, max: 500, step: 1 },
+        { key: "f_high", label: "To (Hz)", def: 80, min: 0, max: 1000, step: 1 }] },
+      fk: { label: "f-k dip filter (reject dips)", group: "Noise", run: fkDip, slow: true,
+        params: [
+        { key: "dip_min", label: "Reject from (ms/trace)", def: 10, min: 0, max: 1000, step: 0.5 },
+        { key: "dip_max", label: "Reject to (ms/trace)", def: 25, min: 0, max: 1000, step: 0.5 },
+        { key: "side", label: "Dip direction", def: "positive", options: [
+          ["positive", "+ (time grows with trace no.)"], ["negative", "− (time decreases)"],
+          ["both", "Both"]] },
+        { key: "taper", label: "Taper (ms/trace)", def: 2, min: 0, max: 100, step: 0.5 },
+        { key: "win_traces", label: "Window (traces)", def: 128, min: 16, max: 2048, step: 16 }] },
+      dip: { label: "Local dip (structure tensor)", group: "Faults & structure", run: localDip,
+        output: "dip", params: [
+        { key: "sigma_x", label: "Smoothing σ (traces)", def: 3, min: 0, max: 50, step: 0.5 },
+        { key: "sigma_t", label: "Smoothing σ (samples)", def: 3, min: 0, max: 50, step: 0.5 }] },
+      sof: { label: "Structure-oriented filter", group: "Faults & structure", run: sof, slow: true,
+        params: [
+        { key: "mode", label: "Filter", def: "mean", options: [
+          ["median", "Median along dip"], ["mean", "Mean along dip"],
+          ["diffusion", "Anisotropic diffusion"]] },
+        { key: "half_width", label: "Half width (traces)", def: 3, min: 1, max: 20, step: 1 },
+        { key: "iterations", label: "Iterations", def: 1, min: 1, max: 100, step: 1,
+          title: "Passes of the filter (diffusion: 10 explicit steps per iteration)." },
+        { key: "edge_preserving", label: "Preserve edges", def: "on", options: [["on", "Yes"], ["off", "No"]],
+          title: "Median/mean: use the centred, left or right window with the lowest variance, " +
+                 "so faults are not smeared. Diffusion: slow it down where the dip is not unique." },
+        { key: "sigma_x", label: "Dip σ (traces)", def: 3, min: 0, max: 50, step: 0.5 },
+        { key: "sigma_t", label: "Dip σ (samples)", def: 3, min: 0, max: 50, step: 0.5 }] },
+      depth: { label: "Time → depth", group: "Depth", run: timeToDepth, params: [
+        { key: "model", label: "Velocity model", def: "constant", options: [
+          ["constant", "Constant"], ["linear", "Linear v(t) = v0 + k·t"],
+          ["table", "Table"]] },
+        { key: "velocity", label: "Velocity (m/s)", def: 3000, min: 100, max: 10000, step: 50,
+          title: "Constant model: interval = average velocity." },
+        { key: "v0", label: "v0 (m/s)", def: 2000, min: 100, max: 10000, step: 50,
+          title: "Linear model: interval velocity at t = 0." },
+        { key: "k", label: "k (m/s per s TWT)", def: 500, min: -5000, max: 5000, step: 10,
+          title: "Linear model: increase of interval velocity per second of two-way time." },
+        { key: "table", label: "Table (ms m/s per line)", def: "", type: "text",
+          title: "Table model: one 'time_ms velocity' pair per line; each velocity holds down to its time." },
+        { key: "table_kind", label: "Table velocities", def: "interval", options: [
+          ["interval", "Interval"], ["rms", "RMS (→ interval by Dix)"]] },
+        { key: "dz_m", label: "Depth step (m)", def: 0, min: 0, max: 1000, step: 1,
+          title: "0 = automatic (slowest velocity × dt / 2)." },
+        { key: "datum_m", label: "Datum elevation (m)", def: 0, min: -10000, max: 10000, step: 10,
+          title: "Elevation of time zero: places the depth image (z = datum − depth)." }] },
+    };
+
+    /* -- niveles y texto de métodos ---------------------------------------
+     * "basic": acondicionamiento y atributos traza a traza que no mueven
+     * eventos ni mezclan trazas (o sólo para el display): en un trabajo
+     * basta con nombrarlos. "advanced": mezclan trazas, quitan o fabrican
+     * continuidad, o fijan la geometría (velocidades): pueden cambiar la
+     * interpretación estructural y sus parámetros hay que justificarlos. */
+    const LEVELS = {
+      polarity: ["basic", "Sign change only."],
+      agc: ["basic", "Display gain; relative amplitudes are no longer true — say so if amplitudes are discussed."],
+      tpow: ["basic", "Smooth time-variant gain; events do not move."],
+      tracenorm: ["basic", "Per-trace scaling; events do not move."],
+      bandpass: ["basic", "Zero phase: events stay in place; give the band."],
+      envelope: ["basic", "Trace-by-trace attribute; no lateral mixing."],
+      phase: ["basic", "Trace-by-trace attribute; no lateral mixing."],
+      cosphase: ["basic", "Trace-by-trace attribute; equalizes weak and strong reflectors, so it also shows noise as continuity."],
+      instfreq: ["basic", "Trace-by-trace attribute; no lateral mixing."],
+      coherence: ["advanced", "Fault and edge picks depend on the window and dip scan."],
+      fxdecon: ["advanced", "Lateral prediction: can smear faults, invent continuity and weaken steep or curved events."],
+      fk: ["advanced", "Removes a band of dips: can delete real steep reflections or fault-plane events and leave linear artifacts."],
+      dip: ["advanced", "Dips depend on the smoothing scale."],
+      sof: ["advanced", "Averages along the local dip: raises continuity and can blur or hide small faults."],
+      depth: ["advanced", "The velocity model sets depths, thicknesses and dips: justify it."],
+    };
+    for (const k of Object.keys(LEVELS)) if (OPS[k]) { OPS[k].level = LEVELS[k][0]; OPS[k].why = LEVELS[k][1]; }
+
+    const REFS = {
+      butterworth: "Butterworth, S., 1930. On the theory of filter amplifiers. Wireless Engineer 7, 536–541.",
+      taner: "Taner, M.T., Koehler, F., Sheriff, R.E., 1979. Complex seismic trace analysis. Geophysics 44(6), 1041–1063. doi:10.1190/1.1440994",
+      marfurt: "Marfurt, K.J., Kirlin, R.L., Farmer, S.L., Bahorich, M.S., 1998. 3-D seismic attributes using a semblance-based coherency algorithm. Geophysics 63(4), 1150–1165. doi:10.1190/1.1444415",
+      canales: "Canales, L.L., 1984. Random noise reduction. SEG Technical Program Expanded Abstracts, 525–527. doi:10.1190/1.1894168",
+      embree: "Embree, P., Burg, J.P., Backus, M.M., 1963. Wide-band velocity filtering — the pie-slice process. Geophysics 28(6), 948–974. doi:10.1190/1.1439310",
+      fehmers: "Fehmers, G.C., Höcker, C.F.W., 2003. Fast structural interpretation with structure-oriented filtering. Geophysics 68(4), 1286–1293. doi:10.1190/1.1598121",
+      luo: "Luo, Y., Marhoon, M., Al Dossary, S., Alfaraj, M., 2002. Edge-preserving smoothing and applications. The Leading Edge 21(2), 136–158. doi:10.1190/1.1452603",
+      dix: "Dix, C.H., 1955. Seismic velocities from surface measurements. Geophysics 20(1), 68–86. doi:10.1190/1.1438126",
+      yilmaz: "Yilmaz, Ö., 2001. Seismic Data Analysis: Processing, Inversion, and Interpretation of Seismic Data. Investigations in Geophysics 10, Society of Exploration Geophysicists, Tulsa.",
+    };
+    const CITE = { butterworth: "Butterworth, 1930", taner: "Taner et al., 1979",
+      marfurt: "Marfurt et al., 1998", canales: "Canales, 1984", embree: "Embree et al., 1963",
+      fehmers: "Fehmers and Höcker, 2003", luo: "Luo et al., 2002", dix: "Dix, 1955",
+      yilmaz: "Yilmaz, 2001" };
+
+    /* Frase de métodos de un paso normalizado → { text, refs: [claves] }. */
+    function describeStep(st) {
+      const q = st.params;
+      switch (st.op) {
+        case "polarity": return { text: "polarity reversal", refs: [] };
+        case "agc": return { text: "automatic gain control (" + (q.mode === "mean_abs" ? "mean absolute" : "RMS") +
+                             ", " + q.window_ms + " ms window)", refs: ["yilmaz"] };
+        case "tpow": return { text: "t^" + q.power + " gain", refs: [] };
+        case "tracenorm": return { text: "trace normalization by the trace " + (q.mode === "max" ? "maximum" : "RMS"), refs: [] };
+        case "bandpass": return { text: "zero-phase Butterworth bandpass " + q.f_low + "–" + q.f_high +
+                                  " Hz (order " + q.order + ", applied forward and backward)", refs: ["butterworth"] };
+        case "envelope": return { text: "instantaneous amplitude (envelope)", refs: ["taner"] };
+        case "phase": return { text: "instantaneous phase", refs: ["taner"] };
+        case "cosphase": return { text: "cosine of the instantaneous phase", refs: ["taner"] };
+        case "instfreq": return { text: "instantaneous frequency (envelope-weighted over " + q.smooth_ms + " ms)", refs: ["taner"] };
+        case "coherence": return { text: "semblance coherence of the analytic trace over " + q.traces + " traces × " +
+                                   q.window_ms + " ms, scanning dips up to ±" + q.max_dip + " ms/trace", refs: ["marfurt"] };
+        case "fxdecon": return { text: "f-x prediction filtering (" + q.filter_len + " coefficients, " + q.prewhite +
+                                 " % pre-whitening, " + q.win_ms + " ms × " + q.win_traces + " trace windows, " +
+                                 q.f_low + "–" + q.f_high + " Hz)", refs: ["canales"] };
+        case "fk": return { text: "f-k dip filter rejecting apparent dips of " + q.dip_min + "–" + q.dip_max +
+                            " ms/trace (" + (q.side === "both" ? "both directions" : q.side + " dips") + ", " + q.taper +
+                            " ms/trace taper, " + q.win_traces + "-trace windows)", refs: ["embree"] };
+        case "dip": return { text: "local dip from the structure tensor (σ = " + q.sigma_x + " traces × " + q.sigma_t +
+                             " samples)", refs: ["fehmers"] };
+        case "sof": return { text: "structure-oriented " + (q.mode === "diffusion" ? "anisotropic diffusion (" +
+                             (q.iterations * 10) + " steps)" : q.mode + " filter over " + (2 * q.half_width + 1) +
+                             " traces along the local dip" + (q.iterations > 1 ? ", " + q.iterations + " passes" : "")) +
+                             (q.edge_preserving === "on" ? (q.mode === "diffusion" ? ", slowed at low linearity" :
+                             ", edge-preserving window selection") : "") + " (dip σ = " + q.sigma_x + " traces × " +
+                             q.sigma_t + " samples)",
+                             refs: q.edge_preserving === "on" && q.mode !== "diffusion" ? ["fehmers", "luo"] : ["fehmers"] };
+        case "depth": {
+          let v;
+          if (q.model === "linear") v = "an interval velocity v(t) = " + q.v0 + " + " + q.k + "·t m/s (t in s TWT)";
+          else if (q.model === "table") v = "a table of " + (q.table_kind === "rms" ? "RMS velocities converted to interval velocities" :
+                                                             "interval velocities") + " (" +
+            String(q.table).split(/[\n;]+/).map(x => x.trim()).filter(Boolean).join("; ") + "; ms m/s)";
+          else v = "a constant velocity of " + q.velocity + " m/s";
+          return { text: "time-to-depth conversion with " + v + (q.dz_m > 0 ? ", " + q.dz_m + " m depth step" : "") +
+                         ", datum " + q.datum_m + " m", refs: q.model === "table" && q.table_kind === "rms" ? ["dix"] : [] };
+        }
+      }
+      return { text: st.op, refs: [] };
+    }
+
+    /* Párrafo de métodos (inglés) para un trabajo: pasos básicos en una
+     * frase, avanzados uno por uno con sus parámetros, y referencias. */
+    function methodsText(chain, opts) {
+      opts = opts || {};
+      const steps = normalizeChain(chain).filter(s => s.on);
+      if (!steps.length) return "No processing was applied: the section shows the original amplitudes.";
+      const refs = [];
+      const one = function (st) {
+        const d = describeStep(st);
+        for (const r of d.refs) if (refs.indexOf(r) < 0) refs.push(r);
+        return d.text + (d.refs.length ? " (" + d.refs.map(r => CITE[r]).join("; ") + ")" : "");
+      };
+      const basic = steps.filter(s => OPS[s.op].level !== "advanced");
+      const adv = steps.filter(s => OPS[s.op].level === "advanced");
+      let out = "The post-stack SEG-Y line" + (opts.line ? " " + opts.line : "") + " was processed in " +
+        (opts.app || "StructuralSketcher") + " with the following steps, in this order: " +
+        steps.map(s => OPS[s.op].label.replace(/ \(.*\)$/, "")).join(" → ") + ".";
+      if (basic.length) out += " Basic conditioning and attributes: " + basic.map(one).join("; ") + ".";
+      if (adv.length) out += " Advanced steps, whose parameters can affect the structural interpretation: " +
+        adv.map(one).join("; ") + ".";
+      if (refs.length) out += "\n\nReferences\n" + refs.map(r => REFS[r]).sort().join("\n");
+      return out;
+    }
+
+    function defaults(op) {
+      const d = {};
+      for (const q of (OPS[op] ? OPS[op].params : [])) d[q.key] = q.def;
+      return d;
+    }
+
+    /* Cadena válida: pasos conocidos, parámetros completados con los
+     * defaults y recortados a sus rangos. Un paso desconocido es error. */
+    function normalizeChain(chain) {
+      if (!Array.isArray(chain)) throw new Error("processing chain must be a list of steps");
+      return chain.map(function (s, i) {
+        if (!s || !OPS[s.op]) throw new Error("step " + (i + 1) + ": unknown operation \"" +
+                                              (s && s.op) + "\"");
+        const p = defaults(s.op), given = s.params || {};
+        for (const q of OPS[s.op].params) {
+          if (!(q.key in given)) continue;
+          if (q.options) {
+            if (q.options.some(o => o[0] === given[q.key])) p[q.key] = given[q.key];
+          } else if (q.type === "text") p[q.key] = String(given[q.key] == null ? "" : given[q.key]).slice(0, 20000);
+          else p[q.key] = num(given[q.key], q.def, q.min, q.max);
+        }
+        return { op: s.op, params: p, on: s.on !== false };
+      });
+    }
+
+    /* Aplica la cadena en orden. progress(i, n, label) antes de cada paso
+     * y, en los pasos lentos, con i fraccionario (i + avance del paso). */
+    function applyChain(sec, chain, progress, opts) {
+      checkSection(sec);
+      const steps = normalizeChain(chain).filter(s => s.on);
+      let cur = sec, prev = null;
+      for (let i = 0; i < steps.length; i++) {
+        const label = OPS[steps[i].op].label;
+        if (progress) progress(i, steps.length, label);
+        let last = 0;
+        const tick = progress ? function (f) {
+          const now = Date.now();
+          if (now - last < 150) return;           // ≤ ~7 mensajes por segundo
+          last = now;
+          progress(i + Math.max(0, Math.min(0.999, f)), steps.length, label);
+        } : null;
+        prev = cur;
+        cur = OPS[steps[i].op].run(cur, steps[i].params, tick);
+      }
+      // opts.keepPrev: también la entrada del último paso (la amplitud bajo
+      // un atributo, para superponerlos en la vista previa)
+      if (opts && opts.keepPrev && prev && prev !== cur) cur = Object.assign({}, cur, { prev: prev });
+      if (progress) progress(steps.length, steps.length, "done");
+      return cur;
+    }
+
+    /* -- escala de display ----------------------------------------------- */
+
+    /* Rango de color: amplitud y coseno → simétrico en torno a 0 con el
+     * percentil `clipPct` de |x|; fase → ±180 fijo; atributos positivos →
+     * percentiles (100−clip, clip). Percentiles sobre ≤ 200 000 muestras
+     * espaciadas (exacto para secciones chicas, estable para las grandes). */
+    function displayRange(sec, clipPct) {
+      const c = num(clipPct, 98, 50, 100);
+      if (sec.kind === "phase") return { lo: -180, hi: 180 };
+      if (sec.kind === "cosphase" && c >= 100) return { lo: -1, hi: 1 };
+      const x = sec.data, n = x.length;
+      const step = Math.max(1, Math.floor(n / 200000));
+      const v = [];
+      const sym = sec.kind === "amplitude" || sec.kind === "cosphase" || sec.kind === "dip";
+      for (let i = 0; i < n; i += step) {
+        const a = x[i];
+        if (isFinite(a)) v.push(sym ? Math.abs(a) : a);
+      }
+      if (!v.length) return { lo: -1, hi: 1 };
+      v.sort((a, b) => a - b);
+      const at = q => v[Math.max(0, Math.min(v.length - 1, Math.floor(q / 100 * (v.length - 1) + 0.5)))];
+      if (sym) {
+        const m = at(c) || v[v.length - 1] || 1;
+        return { lo: -m, hi: m };
+      }
+      let lo = at(100 - c), hi = at(c);
+      if (!(hi > lo)) hi = lo + 1;
+      return { lo: lo, hi: hi };
+    }
+
+    /* Índice de paleta 0..255 por filas de imagen (index[j*nt + col]),
+     * el formato de SW.segy (recoloreo, PNG). gain > 1 satura antes. */
+    function toIndex(sec, lo, hi, gain, reverse) {
+      const nt = sec.nt, ns = sec.ns, x = sec.data;
+      const g = num(gain, 1, 0.01, 100);
+      const mid = (lo + hi) / 2, half = (hi - lo) / 2 || 1;
+      const idx = new Uint8Array(nt * ns);
+      for (let t = 0; t < nt; t++) {
+        const col = reverse ? nt - 1 - t : t;
+        for (let j = 0; j < ns; j++) {
+          const a = x[t * ns + j];
+          let v = isFinite(a) ? ((a - mid) / half * g + 1) * 127.5 : 127.5;
+          idx[j * nt + col] = v < 0 ? 0 : (v > 255 ? 255 : (v | 0));
+        }
+      }
+      return idx;
+    }
+
+    /* -- sintético ------------------------------------------------------- */
+
+    /* PRNG reproducible (mulberry32) y normal por Box–Muller. */
+    function rng(seed) {
+      let a = seed >>> 0;
+      const u = function () {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      u.normal = function () {
+        let r = 0, s = 0;
+        while (r === 0) r = u();
+        s = u();
+        return Math.sqrt(-2 * Math.log(r)) * Math.cos(2 * Math.PI * s);
+      };
+      return u;
+    }
+
+    function ricker(t, f) {
+      const a = Math.PI * Math.PI * f * f * t * t;
+      return (1 - 2 * a) * Math.exp(-a);
+    }
+
+    /* Línea sintética en tiempo: capas plegadas (anticlinal-sinclinal) con
+     * una falla normal y una inversa, ondícula de Ricker, ruido aleatorio
+     * gaussiano y una banda de ruido coherente inclinado (tren lineal de
+     * baja frecuencia). Devuelve { clean, noisy, faults, … } con secciones
+     * de igual geometría. Por defecto 300 trazas × 751 muestras a 4 ms
+     * (3 s), 25 m entre trazas. Determinístico (seed). */
+    function synthetic(opts) {
+      opts = opts || {};
+      const nt = opts.nt || 300, ns = opts.ns || 751, dt = opts.dt || 0.004;
+      const dx = opts.dx || 25, f0 = opts.f0 || 25;
+      const R = rng(opts.seed === undefined ? 1979 : opts.seed);
+      const snr = opts.snr === undefined ? 2 : opts.snr;
+      const L = nt * dx;
+      // horizontes (tiempo en s en x) + coeficientes de reflexión
+      const nLayers = opts.layers || 16;
+      const layers = [];
+      for (let k = 0; k < nLayers; k++)
+        layers.push({ t: 0.3 + k * (2.3 / nLayers) + 0.03 * (R() - 0.5),
+                      rc: (R() < 0.5 ? -1 : 1) * (0.4 + 0.6 * R()) });
+      // fallas: posición en x del corte con t = 0 y rumbo dt/dx (s/m)
+      const faults = [
+        { type: "normal", x0: 0.33 * L, slope: 0.0016, throw_s: 0.08 },
+        { type: "reverse", x0: 0.70 * L, slope: -0.0016, throw_s: 0.07 },
+      ];
+      // fallas planas: punto (x, t) en la falla ↔ x = x0 + t/slope
+      // (normal buza hacia +x, inversa hacia −x: el bloque colgante
+      // queda a la derecha / izquierda respectivamente)
+      const faultX = (F, t) => F.x0 + t / F.slope;
+      const fold = (x, t) => 0.12 * Math.sin(2 * Math.PI * x / (0.6 * L)) * (0.5 + t / 3);
+      function horizonTime(x, base) {
+        let t = base + fold(x, base);
+        for (const F of faults) {
+          const hanging = F.slope > 0 ? x > faultX(F, t) : x < faultX(F, t);
+          if (hanging) t += F.type === "normal" ? F.throw_s : -F.throw_s;
+        }
+        return t;
+      }
+      const clean = new Float32Array(nt * ns);
+      const half = 1.5 / f0;                 // soporte de la Ricker
+      for (let i = 0; i < nt; i++) {
+        const x = (i + 0.5) * dx;
+        for (const lay of layers) {
+          const th = horizonTime(x, lay.t);
+          const j0 = Math.max(0, Math.floor((th - half) / dt));
+          const j1 = Math.min(ns - 1, Math.ceil((th + half) / dt));
+          for (let j = j0; j <= j1; j++) clean[i * ns + j] += lay.rc * ricker(j * dt - th, f0);
+        }
+      }
+      let rms = 0;
+      for (let i = 0; i < clean.length; i++) rms += clean[i] * clean[i];
+      rms = Math.sqrt(rms / clean.length) || 1;
+      const randomNoise = new Float32Array(nt * ns);
+      for (let i = 0; i < randomNoise.length; i++) randomNoise[i] = R.normal() * rms / snr;
+      // ruido coherente inclinado: tren de 12 Hz con lentitud 0.6 ms/m
+      // entre 1.2 y 2.0 s (inclinación aparente ~37° con 25 m y 4 ms)
+      const coherent = new Float32Array(nt * ns);
+      const p = 0.0006, fc = 12, tA = 1.2, tB = 2.0;
+      for (let i = 0; i < nt; i++) {
+        const x = (i + 0.5) * dx;
+        for (let j = 0; j < ns; j++) {
+          const t = j * dt;
+          if (t < tA || t > tB) continue;
+          const w = Math.sin(Math.PI * (t - tA) / (tB - tA));
+          coherent[i * ns + j] = 0.8 * rms * w * Math.sin(2 * Math.PI * fc * (t - p * x));
+        }
+      }
+      const noisy = new Float32Array(nt * ns);
+      for (let i = 0; i < noisy.length; i++) noisy[i] = clean[i] + randomNoise[i] + coherent[i];
+      const sec = d => ({ data: d, nt: nt, ns: ns, dt: dt, t0: 0, domain: "time",
+                          kind: "amplitude" });
+      return { clean: sec(clean), noisy: sec(noisy), random: sec(randomNoise),
+               coherent: sec(coherent), dx: dx, f0: f0,
+               faults: faults.map(F => ({ type: F.type, x0: F.x0, slope: F.slope,
+                                           throw_s: F.throw_s })),
+               faultTraceAt: function (F, t) { return faultX(F, t) / dx - 0.5; } };
+    }
+
+    return { OPS: OPS, defaults: defaults, normalizeChain: normalizeChain,
+             applyChain: applyChain, fft: fft, nextPow2: nextPow2,
+             polarity: polarity, agc: agc, tpow: tpow, traceNorm: traceNorm,
+             bandpass: bandpass, bandpassResponse: bandpassResponse,
+             meanSpectrum: meanSpectrum, envelope: envelope, instPhase: instPhase,
+             cosPhase: cosPhase, instFreq: instFreq,
+             displayRange: displayRange, toIndex: toIndex,
+             synthetic: synthetic, rng: rng, ricker: ricker,
+             coherence: coherence, fxdecon: fxdecon, fkDip: fkDip,
+             structureTensor: structureTensor, localDip: localDip, sof: sof,
+             timeToDepth: timeToDepth, dix: dix, parseVelTable: parseVelTable,
+             gaussBlur: gaussBlur, fxBlocks: fxBlocks,
+             methodsText: methodsText, describeStep: describeStep, REFS: REFS };
+  }
+
+  SW.seis = seisFactory();
+  SW.seis.factorySource = seisFactory.toString();
+})();
+
+/* ==== js/panels/seismic_process.js ====
+ * Procesamiento de una imagen SEG-Y: el dato original (amplitudes +
+ * cabeceras) se guarda al importar en IndexedDB (SW.seisStore) y desde acá
+ * se le aplica una cadena de pasos de SW.seis, con vista previa, espectro
+ * y QC; "Create image" agrega a la sección una imagen DERIVADA (la original
+ * no se toca). Los cálculos corren en un Web Worker (SW.seisRun) armado con
+ * el mismo código de SW.seis; si el navegador no lo permite, en el hilo
+ * principal. */
+"use strict";
+window.SW = window.SW || {};
+SW.actions = SW.actions || {};
+
+/* -- dato original ------------------------------------------------------- */
+SW.seisStore = (function () {
+  const mem = new Map();          // clave → original (los últimos 3)
+  const STORE = "seismic";
+  function remember(key, v) {
+    mem.delete(key); mem.set(key, v);
+    while (mem.size > 3) mem.delete(mem.keys().next().value);
+  }
+  /* Original desde un resultado de SW.segy.read. → Promise<true si quedó
+   * también en IndexedDB, false si sólo en memoria (sesión)>. */
+  function put(key, data, name) {
+    const v = {
+      name: name || "", n_traces: data.n_traces, n_samples: data.n_samples,
+      dt_ms: data.dt_ms, delay_ms: data.delay_ms, sample_format: data.sample_format,
+      little_endian: data.little_endian, coord_units: data.coord_units,
+      amplitude: data.amplitude, text_raw: data.text_raw, bin_raw: data.bin_raw,
+      ext_raw: data.ext_raw || null, trace_headers: data.trace_headers,
+      text_lines: data.text_lines || null, cdp_range: data.cdp_range || null,
+      coord_range: data.coord_range || null, spacing: data.spacing || null,
+    };
+    remember(key, v);
+    if (!SW.kv) return Promise.resolve(false);
+    return SW.kv.put(STORE, key, v).then(() => true, () => false);
+  }
+  function get(key) {
+    if (!key) return Promise.resolve(null);
+    if (mem.has(key)) return Promise.resolve(mem.get(key));
+    if (!SW.kv) return Promise.resolve(null);
+    return SW.kv.get(STORE, key).then(function (v) {
+      if (v) remember(key, v);
+      return v || null;
+    }, () => null);
+  }
+  return { put: put, get: get };
+})();
+
+/* -- ejecución en Web Worker -------------------------------------------- */
+SW.seisRun = (function () {
+  let url = null, workerBroken = false;
+  function workerUrl() {
+    if (url) return url;
+    const src = '"use strict";\nvar SEIS = (' + SW.seis.factorySource + ')();\n' +
+      "self.onmessage = function (e) {\n" +
+      "  var m = e.data;\n" +
+      "  try {\n" +
+      "    var sec = { data: m.data, nt: m.nt, ns: m.ns, dt: m.dt, t0: m.t0, domain: m.domain, kind: m.kind };\n" +
+      "    var out = SEIS.applyChain(sec, m.chain, function (i, n, label) {\n" +
+      "      self.postMessage({ type: 'progress', i: i, n: n, label: label });\n" +
+      "    }, { keepPrev: true });\n" +
+      "    var pv = out.prev || null, tr = [out.data.buffer];\n" +
+      "    if (pv && pv.data.buffer !== out.data.buffer && pv.data.buffer !== m.data.buffer) tr.push(pv.data.buffer);\n" +
+      "    self.postMessage({ type: 'result', data: out.data, nt: out.nt, ns: out.ns, dt: out.dt,\n" +
+      "                       t0: out.t0, domain: out.domain, kind: out.kind,\n" +
+      "                       prev: pv && { data: pv.data, nt: pv.nt, ns: pv.ns, dt: pv.dt, t0: pv.t0,\n" +
+      "                                     domain: pv.domain, kind: pv.kind } }, tr);\n" +
+      "  } catch (err) {\n" +
+      "    self.postMessage({ type: 'error', message: String(err && err.message || err) });\n" +
+      "  }\n" +
+      "};\n";
+    url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
+    return url;
+  }
+  function onMain(sec, chain, progress) {
+    return new Promise(function (ok, bad) {
+      setTimeout(function () {
+        try { ok(SW.seis.applyChain(sec, chain, progress, { keepPrev: true })); }
+        catch (err) { bad(err); }
+      }, 20);
+    });
+  }
+  /* → { promise (sección resultado), cancel() }. La sección de entrada se
+   * copia al Worker: el original no se transfiere ni se modifica. */
+  function run(sec, chain, progress) {
+    let w = null, cancelled = false, rejectFn = null;
+    const promise = new Promise(function (ok, bad) {
+      rejectFn = bad;
+      const fallback = function () {
+        workerBroken = true;
+        if (w) { w.terminate(); w = null; }
+        if (!cancelled) onMain(sec, chain, progress).then(ok, bad);
+      };
+      if (workerBroken || typeof Worker === "undefined") { fallback(); return; }
+      try { w = new Worker(workerUrl()); }
+      catch (e) { fallback(); return; }
+      w.onmessage = function (e) {
+        const m = e.data;
+        if (m.type === "progress") { if (progress) progress(m.i, m.n, m.label); return; }
+        w.terminate(); w = null;
+        if (m.type === "result")
+          ok({ data: m.data, nt: m.nt, ns: m.ns, dt: m.dt, t0: m.t0, domain: m.domain, kind: m.kind,
+               prev: m.prev || null });
+        else bad(new Error(m.message));
+      };
+      w.onerror = function (e) { e.preventDefault(); fallback(); };
+      w.postMessage({ data: sec.data, nt: sec.nt, ns: sec.ns, dt: sec.dt, t0: sec.t0 || 0,
+                      domain: sec.domain || "time", kind: sec.kind || "amplitude",
+                      chain: chain });
+    });
+    return {
+      promise: promise,
+      cancel: function () {
+        cancelled = true;
+        if (w) { w.terminate(); w = null; }
+        if (rejectFn) rejectFn(new Error("cancelled"));
+      },
+    };
+  }
+  return run;
+})();
+
+(function () {
+  const U = () => SW.ui;
+  const PALETTE_FOR = { amplitude: null, cosphase: null, phase: "seismic_rwb",
+                        envelope: "sequential", frequency: "sequential",
+                        coherence: "sequential", dip: "seismic_rwb" };
+  const SHORT = { polarity: "pol", agc: "agc", tpow: "tpow", tracenorm: "norm",
+                  bandpass: "bp", envelope: "env", phase: "phase",
+                  cosphase: "cosφ", instfreq: "freq", coherence: "coh",
+                  fxdecon: "fx", fk: "fk", dip: "dip", sof: "sof", depth: "z" };
+
+  function downloadBlob(blob, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  function sectionOf(orig) {
+    return { data: orig.amplitude, nt: orig.n_traces, ns: orig.n_samples,
+             dt: orig.dt_ms / 1000, t0: 0, domain: "time", kind: "amplitude" };
+  }
+
+  /* QC: header textual completo y resumen de geometría. */
+  function qcBlock(parent, orig) {
+    const fmt = (SW.segy.FORMAT_NAME || {})[orig.sample_format] || ("format " + orig.sample_format);
+    const lines = ["Traces: " + orig.n_traces + "   Samples: " + orig.n_samples +
+      "   Interval: " + orig.dt_ms + " ms   Length: " +
+      (orig.n_samples * orig.dt_ms).toFixed(0) + " ms   Format: " + fmt +
+      (orig.little_endian ? " (little-endian)" : "")];
+    if (orig.cdp_range) lines.push("CDP (byte 21): " + orig.cdp_range.first + " → " +
+                                   orig.cdp_range.last);
+    if (orig.coord_range) {
+      const r = orig.coord_range;
+      lines.push("X: " + r.xmin.toFixed(1) + " … " + r.xmax.toFixed(1) + "   Y: " +
+                 r.ymin.toFixed(1) + " … " + r.ymax.toFixed(1) +
+                 (orig.spacing ? "   spacing " + orig.spacing.toFixed(2) + " m" : ""));
+    }
+    const p = U().el("pre", "seis-qc", lines.join("\n"));
+    parent.appendChild(p);
+    if (orig.text_lines && orig.text_lines.length) {
+      const det = U().el("details", "seis-hdr");
+      det.appendChild(U().el("summary", null, "Text header (40 × 80)"));
+      det.appendChild(U().el("pre", null, orig.text_lines.join("\n")));
+      parent.appendChild(det);
+    }
+  }
+
+  /* -- figura: sección con ejes, V.E., barra de color --------------------
+   * Un mismo trazado para la vista previa (canvas), el PNG y el SVG: un
+   * "pintor" abstrae canvas 2D o texto SVG. Las capas son rásters a
+   * resolución completa, ya orientadas como en la sección (izquierda =
+   * s_left: una línea invertida se dibuja de la última a la primera traza). */
+
+  const KIND_LABEL = { amplitude: "Amplitude", envelope: "Envelope", phase: "Instantaneous phase (°)",
+    cosphase: "Cosine of phase", frequency: "Instantaneous frequency (Hz)", coherence: "Coherence",
+    dip: "Local dip (ms/trace)" };
+
+  function niceStep(raw) {
+    if (!(raw > 0)) return 1;
+    const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  }
+  function fmtNum(v) {
+    const a = Math.abs(v);
+    if (a === 0) return "0";
+    if (a >= 100) return String(Math.round(v));
+    if (a < 0.01) return v.toExponential(1);
+    return String(+v.toPrecision(3));
+  }
+
+  /* Ráster de una sección: {canvas, lo, hi, palette}. */
+  function raster(sec, palette, clip, gain, reverse) {
+    const r = SW.seis.displayRange(sec, clip);
+    const idx = SW.seis.toIndex(sec, r.lo, r.hi, gain, reverse);
+    return { canvas: SW.segy.canvasFromIndex(idx, sec.nt, sec.ns, palette), lo: r.lo, hi: r.hi,
+             palette: palette, index: idx };
+  }
+
+  function canvasPainter(cv) {
+    let ctx = cv.getContext("2d");
+    return {
+      begin: function (W, H) {
+        if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; ctx = cv.getContext("2d"); }
+      },
+      fill: function (x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); },
+      image: function (cv, x, y, w, h, alpha) {
+        ctx.save(); ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+        ctx.imageSmoothingEnabled = true; ctx.drawImage(cv, x, y, w, h); ctx.restore();
+      },
+      line: function (x1, y1, x2, y2, c, w) {
+        ctx.strokeStyle = c; ctx.lineWidth = w || 1;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      },
+      rect: function (x, y, w, h, c) { ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h); },
+      text: function (str, x, y, o) {
+        o = o || {};
+        ctx.save(); ctx.fillStyle = o.color || "#1f2933";
+        ctx.font = (o.bold ? "600 " : "") + (o.size || 11) + "px system-ui, -apple-system, Segoe UI, sans-serif";
+        ctx.textAlign = o.align || "left"; ctx.textBaseline = o.base || "alphabetic";
+        if (o.rotate) { ctx.translate(x, y); ctx.rotate(o.rotate); ctx.fillText(str, 0, 0); }
+        else ctx.fillText(str, x, y);
+        ctx.restore();
+      },
+    };
+  }
+
+  function svgPainter() {
+    const out = [];
+    let W = 0, H = 0;
+    const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const n = v => +(+v).toFixed(2);
+    const anchor = { left: "start", center: "middle", right: "end" };
+    const base = { top: "hanging", middle: "central", bottom: "alphabetic", alphabetic: "alphabetic" };
+    return {
+      begin: function (w, h) { W = w; H = h; },
+      fill: function (x, y, w, h, c) { out.push('<rect x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) + '" fill="' + c + '"/>'); },
+      image: function (cv, x, y, w, h, alpha) {
+        out.push('<image x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) +
+          '" preserveAspectRatio="none"' + (alpha !== undefined && alpha < 1 ? ' opacity="' + alpha + '"' : "") +
+          ' href="' + cv.toDataURL("image/png") + '"/>');
+      },
+      line: function (x1, y1, x2, y2, c, w) {
+        out.push('<line x1="' + n(x1) + '" y1="' + n(y1) + '" x2="' + n(x2) + '" y2="' + n(y2) + '" stroke="' + c + '" stroke-width="' + (w || 1) + '"/>');
+      },
+      rect: function (x, y, w, h, c) { out.push('<rect x="' + n(x) + '" y="' + n(y) + '" width="' + n(w) + '" height="' + n(h) + '" fill="none" stroke="' + c + '"/>'); },
+      text: function (str, x, y, o) {
+        o = o || {};
+        out.push('<text x="' + n(x) + '" y="' + n(y) + '" font-family="Helvetica, Arial, sans-serif" font-size="' + (o.size || 11) +
+          '"' + (o.bold ? ' font-weight="600"' : "") + ' fill="' + (o.color || "#1f2933") + '" text-anchor="' + anchor[o.align || "left"] +
+          '" dominant-baseline="' + base[o.base || "alphabetic"] + '"' +
+          (o.rotate ? ' transform="rotate(' + (o.rotate * 180 / Math.PI) + ' ' + n(x) + ' ' + n(y) + ')"' : "") + '>' + esc(str) + '</text>');
+      },
+      svg: function () {
+        return '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H +
+          '" viewBox="0 0 ' + W + ' ' + H + '">\n' + out.join("\n") + "\n</svg>\n";
+      },
+    };
+  }
+
+  /* Escalas de la figura: eje horizontal (traza, CDP o distancia), eje
+   * vertical (TWT o profundidad), metros de cada eje para la V.E. */
+  function axesOf(sec, meta, axis, vRef) {
+    const nt = sec.nt, rev = !!meta.reversed;
+    let x0 = rev ? nt : 1, x1 = rev ? 1 : nt, xl = "Trace";
+    if (axis === "cdp" && meta.cdp_range) {
+      x0 = rev ? meta.cdp_range.last : meta.cdp_range.first;
+      x1 = rev ? meta.cdp_range.first : meta.cdp_range.last; xl = "CDP";
+    } else if (axis === "distance") {
+      const L = Math.abs(meta.s_right - meta.s_left);
+      const km = L >= 5000;
+      x0 = 0; x1 = km ? L / 1000 : L; xl = "Distance along the line (" + (km ? "km" : "m") + ")";
+    }
+    const depth = sec.domain === "depth";
+    const unit = depth ? 1 : 1000;
+    const z0 = (sec.t0 || 0) * unit, z1 = z0 + sec.ns * sec.dt * unit;
+    const xMeters = Math.abs(meta.s_right - meta.s_left) || nt * 25;
+    const zMeters = depth ? sec.ns * sec.dt : vRef * (sec.ns * sec.dt) / 2;
+    return { x0: x0, x1: x1, xl: xl, z0: z0, z1: z1, zl: depth ? "Depth below datum (m)" : "Two-way time (ms)",
+             xMeters: xMeters, zMeters: zMeters, depth: depth };
+  }
+
+  /* Pinta la figura. layers: [{canvas, alpha}]; o: {W, H (o null: según
+   * ve), ve, vRef, title, colorbar: {palette, lo, hi, kind}, note}. Devuelve
+   * {W, H, ve} (la V.E. real del dibujo). */
+  function paintFigure(P, A, layers, o) {
+    // textos y márgenes crecen con el ancho (una figura de 2400 px se
+    // lee igual que la vista previa de 760)
+    const k = Math.max(1, o.W / 1100), f = v => Math.round(v * k);
+    const L = f(64), R = o.colorbar ? f(96) : f(18), T = o.title ? f(40) : f(22), B = o.note ? f(58) : f(44);
+    const W = o.W, pw = W - L - R;
+    let ph;
+    if (o.H) ph = o.H - T - B;
+    else ph = Math.max(40, pw * (A.zMeters / A.xMeters) * o.ve);
+    const H = o.H || Math.round(ph + T + B);
+    if (P.begin) P.begin(W, H);
+    const ve = (A.xMeters / pw) / (A.zMeters / ph);
+    P.fill(0, 0, W, H, "#ffffff");
+    for (const ly of layers) P.image(ly.canvas, L, T, pw, ph, ly.alpha);
+    P.rect(L + 0.5, T + 0.5, pw, ph, "#52606d");
+    if (o.title) P.text(o.title, L, f(24), { size: f(14), bold: true });
+    // eje vertical
+    const zt = niceStep((A.z1 - A.z0) / Math.max(3, ph / f(60)));
+    for (let z = Math.ceil(A.z0 / zt) * zt; z <= A.z1 + 1e-9; z += zt) {
+      const y = T + (z - A.z0) / (A.z1 - A.z0) * ph;
+      P.line(L - f(5), y, L, y, "#52606d", k);
+      P.text(fmtNum(z), L - f(7), y, { align: "right", base: "middle", size: f(10) });
+    }
+    P.text(A.zl, f(14), T + ph / 2, { align: "center", base: "middle", size: f(11), rotate: -Math.PI / 2 });
+    // eje horizontal
+    const lo = Math.min(A.x0, A.x1), hi = Math.max(A.x0, A.x1);
+    const xt = niceStep((hi - lo) / Math.max(3, pw / f(90))) || 1;
+    for (let v = Math.ceil(lo / xt) * xt; v <= hi + 1e-9; v += xt) {
+      const x = L + (v - A.x0) / ((A.x1 - A.x0) || 1) * pw;
+      P.line(x, T + ph, x, T + ph + f(5), "#52606d", k);
+      P.text(fmtNum(v), x, T + ph + f(8), { align: "center", base: "top", size: f(10) });
+    }
+    P.text(A.xl, L + pw / 2, T + ph + f(26), { align: "center", base: "top", size: f(11) });
+    // V.E. explícita
+    const veTxt = "V.E. " + (ve >= 10 ? ve.toFixed(0) : ve.toFixed(1)) + ":1" +
+      (A.depth ? "" : " (at " + o.vRef + " m/s)");
+    P.text(veTxt, L + pw, T - f(6), { align: "right", base: "alphabetic", size: f(11), bold: true });
+    if (o.note) P.text(o.note, L, T + ph + f(44), { size: f(10), color: "#52606d", base: "top" });
+    // barra de color
+    if (o.colorbar) {
+      const cb = o.colorbar, x = L + pw + f(22), h = Math.min(ph, f(240)), y = T + (ph - h) / 2;
+      const idx = new Uint8Array(256);
+      for (let i = 0; i < 256; i++) idx[i] = 255 - i;
+      P.image(SW.segy.canvasFromIndex(idx, 1, 256, cb.palette), x, y, f(14), h, 1);
+      P.rect(x + 0.5, y + 0.5, f(14), h, "#52606d");
+      P.text(fmtNum(cb.hi), x + f(18), y, { base: "middle", size: f(10) });
+      P.text(fmtNum((cb.hi + cb.lo) / 2), x + f(18), y + h / 2, { base: "middle", size: f(10) });
+      P.text(fmtNum(cb.lo), x + f(18), y + h, { base: "middle", size: f(10) });
+      P.text(KIND_LABEL[cb.kind] || cb.kind, x + f(66), y + h / 2,
+             { align: "center", base: "middle", size: f(10), rotate: -Math.PI / 2 });
+    }
+    return { W: W, H: H, ve: ve };
+  }
+
+  /* Espectro promedio: original (gris) y procesado (azul), en dB; esquinas
+   * del primer pasabanda activo en trazos. */
+  function drawSpectrum(cv, spOrig, spProc, chain) {
+    const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const L = 40, R = 10, T = 8, B = 22;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+    if (!spOrig) return;
+    const fmax = spOrig.freq[spOrig.freq.length - 1];
+    const pw = W - L - R, ph = H - T - B, dbMin = -60;
+    const X = f => L + f / fmax * pw, Y = d => T + Math.min(1, -Math.max(dbMin, d) / -dbMin) * ph;
+    ctx.strokeStyle = "#cfd5dc"; ctx.lineWidth = 1;
+    ctx.font = "10px system-ui, sans-serif"; ctx.fillStyle = "#52606d";
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    const ft = niceStep(fmax / 8);
+    for (let f = 0; f <= fmax + 1e-9; f += ft) {
+      ctx.beginPath(); ctx.moveTo(X(f) + 0.5, T); ctx.lineTo(X(f) + 0.5, T + ph); ctx.stroke();
+      ctx.fillText(String(Math.round(f)), X(f), T + ph + 3);
+    }
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let d = 0; d >= dbMin; d -= 20) {
+      ctx.beginPath(); ctx.moveTo(L, Y(d) + 0.5); ctx.lineTo(L + pw, Y(d) + 0.5); ctx.stroke();
+      ctx.fillText(d + " dB", L - 3, Y(d));
+    }
+    const line = function (sp, color) {
+      ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let k = 0; k < sp.freq.length; k++) {
+        const x = X(sp.freq[k]), y = Y(sp.db[k]);
+        if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+      }
+      ctx.stroke();
+    };
+    line(spOrig, "#8a96a3");
+    if (spProc) line(spProc, "#2563eb");
+    const bp = (chain || []).find(s => s.op === "bandpass" && s.on !== false);
+    if (bp) {
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d97706"; ctx.lineWidth = 1;
+      for (const f of [bp.params.f_low, bp.params.f_high])
+        if (f > 0 && f < fmax) { ctx.beginPath(); ctx.moveTo(X(f) + 0.5, T); ctx.lineTo(X(f) + 0.5, T + ph); ctx.stroke(); }
+      ctx.setLineDash([]);
+    }
+    ctx.fillStyle = "#52606d"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Hz — grey: original, blue: processed (attributes excluded)", L + 4, T + 2);
+  }
+
+  /* -- imagen derivada ----------------------------------------------------- */
+
+  function createDerived(srcImg, key, chain, sec, disp) {
+    const meta0 = srcImg.calibration_meta || {};
+    const rng = SW.seis.displayRange(sec, disp.clip);
+    const idx = SW.seis.toIndex(sec, rng.lo, rng.hi, disp.gain, !!meta0.reversed);
+    const png = SW.segy.pngFromIndex(idx, sec.nt, sec.ns, disp.palette);
+    const tag = chain.filter(s => s.on !== false).map(s => SHORT[s.op] || s.op).join("+") || "copy";
+    const base = String(meta0.segy_name || srcImg.name || "segy").replace(/\.[^.]+$/, "");
+    const meta = Object.assign({}, meta0, {
+      palette: disp.palette, clip_pct: disp.clip, gain: disp.gain,
+      layout: "rows", index: SW.segy.indexToBase64(idx),
+      original_key: key, derived_from: srcImg.id,
+      chain: JSON.parse(JSON.stringify(chain)), kind: sec.kind,
+      display_lo: rng.lo, display_hi: rng.hi, n_samples: sec.ns,
+    });
+    let zTop = srcImg.z_top, zBottom = srcImg.z_bottom;
+    if (sec.domain === "depth") {
+      // convertida a profundidad: z = datum − profundidad, en metros
+      const dstep = chain.filter(s => s.on !== false && s.op === "depth").pop();
+      const datum = dstep ? +dstep.params.datum_m || 0 : 0;
+      zTop = datum - (sec.t0 || 0); zBottom = zTop - sec.ns * sec.dt;
+      Object.assign(meta, { domain: "depth", dz_m: sec.dt, datum: datum,
+                            total_depth_m: sec.ns * sec.dt });
+    }
+    const img = {
+      id: SW.model.genId(), name: base + " · " + tag,
+      data_url: png.data_url, natural_w: png.w, natural_h: png.h,
+      s_left: srcImg.s_left, s_right: srcImg.s_right,
+      z_top: zTop, z_bottom: zBottom,
+      // la coherencia va semitransparente, para verla sobre la amplitud
+      opacity: sec.kind === "coherence" ? 0.5 : 1,
+      visible: true, locked: !!srcImg.locked,
+      calibration_meta: meta,
+    };
+    SW.model.state.sec.images.push(img);
+    if (SW.panels.images) SW.panels.images.render();
+    SW.view.setSelection([{ type: "image", id: img.id }]);
+    SW.view.requestDraw();
+    if (SW.project) SW.project.touch();
+    SW.view.status("Created \"" + img.name + "\" from the original SEG-Y (" +
+                   tag + "); the original image is unchanged." +
+                   (sec.kind === "coherence" ? " Shown at 50 % opacity over the amplitude " +
+                     "(Opacity in Properties)." : "") +
+                   (sec.domain === "depth" ? " Vertical axis: depth in metres (" +
+                     zTop.toFixed(0) + " to " + zBottom.toFixed(0) + " m)." : ""));
+    return img;
+  }
+
+  /* -- volver a enlazar el .sgy cuando el original no está ------------------ */
+
+  function relink(img, key, then) {
+    const meta = img.calibration_meta || {};
+    U().modal({
+      title: "Original SEG-Y not available",
+      build: function (body) {
+        U().note(body, "Processing works on the original amplitudes, which this " +
+          "browser keeps (IndexedDB) for lines imported with version 0.41 or " +
+          "later. They are not here for \"" + (img.name || "this image") + "\" " +
+          "(older import, another browser or cleared storage). Select the same " +
+          ".sgy (" + (meta.segy_name || "?") + ", " + meta.n_traces + " traces × " +
+          meta.n_samples + " samples) to continue.");
+      },
+      buttons: [
+        { label: "Cancel" },
+        { label: "Select the .sgy…", primary: true, action: function () {
+          const inp = document.createElement("input");
+          inp.type = "file"; inp.accept = ".sgy,.segy";
+          inp.addEventListener("change", function () {
+            const f = inp.files && inp.files[0];
+            if (!f) return;
+            SW.view.status("SEG-Y: reading " + f.name + "…");
+            SW.segy.read(f, { coordBytes: meta.coord_bytes }).then(function (data) {
+              if (data.n_traces !== meta.n_traces || data.n_samples !== meta.n_samples) {
+                SW.view.status("That file has " + data.n_traces + " × " + data.n_samples +
+                  " samples; the image was made from " + meta.n_traces + " × " +
+                  meta.n_samples + ". Not the same line.");
+                return;
+              }
+              return SW.seisStore.put(key, data, f.name).then(function () { then(); });
+            }).catch(function (err) {
+              SW.view.status("SEG-Y: " + (err && err.message ? err.message : err));
+            });
+          });
+          inp.click();
+        } },
+      ],
+    });
+  }
+
+  /* -- panel ----------------------------------------------------------------- */
+
+  SW.actions.seismicProcess = function (img) {
+    const meta = (img && img.calibration_meta) || {};
+    if (meta.type !== "segy") { SW.view.status("Processing: select a SEG-Y image."); return; }
+    const key = meta.original_key || img.id;
+    SW.seisStore.get(key).then(function (orig) {
+      if (!orig) { relink(img, key, () => SW.actions.seismicProcess(img)); return; }
+      openPanel(img, key, orig);
+    });
+  };
+
+  function openPanel(img, key, orig) {
+    const meta = img.calibration_meta || {};
+    const S = SW.seis, UI = U();
+    const src = sectionOf(orig);
+    let chain = Array.isArray(meta.chain) ? S.normalizeChain(meta.chain)
+              : (meta.polarity === -1 ? [{ op: "polarity", params: {}, on: true }] : []);
+    const disp = {
+      palette: meta.palette || "grayscale", clip: +meta.clip_pct || 98,
+      gain: +meta.gain || 1, axis: "trace", overlay: true, alpha: 0.5,
+      vRef: +meta.velocity || 3000,
+    };
+    let result = null, resultChainJson = null, job = null, timer = null;
+    const spOrig = S.meanSpectrum(src);
+    let spProc = null;
+    let stepsBox, prevCv, specCv, progEl, palSel, clipInp, gainInp, axisSel, vrefInp,
+        ovlBox, ovlChk, alphaInp, createBtn;
+    const baseName = String(meta.segy_name || img.name || "seismic").replace(/\.[^.]+$/, "")
+                       .replace(/[^\w.-]+/g, "_");
+
+    const api = UI.modal({
+      title: "Seismic processing — " + (img.name || "SEG-Y"),
+      build: function (body) {
+        const box = body.parentNode;
+        box.classList.add("seis-modal");
+        qcBlock(body, orig);
+        const cols = UI.el("div", "seis-cols");
+        const left = UI.el("div", "seis-left"), right = UI.el("div", "seis-right");
+        cols.appendChild(left); cols.appendChild(right); body.appendChild(cols);
+
+        left.appendChild(UI.el("div", "seis-h", "Processing chain (top to bottom)"));
+        const legend = UI.el("p", "modal-note");
+        legend.appendChild(UI.el("span", "seis-lvl basic", "Basic"));
+        legend.appendChild(document.createTextNode(" conditioning and trace attributes: events do not move, " +
+          "naming them in a paper is enough. "));
+        legend.appendChild(UI.el("span", "seis-lvl advanced", "Advanced"));
+        legend.appendChild(document.createTextNode(" steps mix traces, remove or create continuity or set " +
+          "the geometry: they can change the interpretation, so justify their parameters."));
+        left.appendChild(legend);
+        stepsBox = UI.el("div", "seis-steps");
+        left.appendChild(stepsBox);
+        const add = UI.el("div", "row");
+        const addSel = UI.el("select", "seis-add");
+        for (const lvl of ["basic", "advanced"]) {
+          const groups = {};
+          for (const op of Object.keys(S.OPS))
+            if ((S.OPS[op].level || "basic") === lvl)
+              (groups[S.OPS[op].group] = groups[S.OPS[op].group] || []).push(op);
+          for (const g of Object.keys(groups)) {
+            const og = document.createElement("optgroup");
+            og.label = (lvl === "basic" ? "Basic — " : "Advanced — ") + g;
+            for (const op of groups[g]) {
+              const o = UI.el("option", null, S.OPS[op].label); o.value = op;
+              o.title = S.OPS[op].why || ""; og.appendChild(o);
+            }
+            addSel.appendChild(og);
+          }
+        }
+        const addBtn = UI.el("button", "mini seis-add-btn", "Add step");
+        addBtn.addEventListener("click", function () {
+          chain.push({ op: addSel.value, params: S.defaults(addSel.value), on: true });
+          renderSteps(); schedule();
+        });
+        add.appendChild(addSel); add.appendChild(addBtn);
+        left.appendChild(add);
+        const io = UI.el("div", "row seis-io");
+        const mkBtn = (t, title, fn) => {
+          const b = UI.el("button", "mini", t); b.title = title;
+          b.addEventListener("click", fn); io.appendChild(b); return b;
+        };
+        mkBtn("Save chain…", "Download the chain (steps and parameters) as JSON, to apply it to other lines",
+          function () {
+            const doc = { format: "structuralsketcher-seismic-chain", version: 1,
+                          app_version: (SW.APP && SW.APP.version) || "",
+                          steps: S.normalizeChain(chain) };
+            downloadBlob(new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }),
+                         baseName + "_chain.json");
+          });
+        mkBtn("Load chain…", "Load a chain saved from this or another line", function () {
+          const inp = document.createElement("input");
+          inp.type = "file"; inp.accept = ".json,application/json";
+          inp.addEventListener("change", function () {
+            const f = inp.files && inp.files[0];
+            if (!f) return;
+            f.text().then(function (t) {
+              const doc = JSON.parse(t);
+              chain = S.normalizeChain(Array.isArray(doc) ? doc : doc.steps);
+              renderSteps(); schedule();
+              SW.view.status("Loaded chain with " + chain.length + " steps from " + f.name + ".");
+            }).catch(function (err) {
+              SW.view.status("Chain: " + (err && err.message ? err.message : err));
+            });
+          });
+          inp.click();
+        });
+        left.appendChild(io);
+
+        prevCv = UI.el("canvas", "seis-preview"); prevCv.width = 760; prevCv.height = 400;
+        right.appendChild(prevCv);
+        const dispRow = UI.el("div", "seis-disp");
+        palSel = UI.select(SW.segy.paletteNames().map(p => ({ value: p, label: p })), disp.palette);
+        clipInp = UI.numberInput(disp.clip, 0.5, 50, 100);
+        gainInp = UI.numberInput(disp.gain, 0.1, 0.1, 20);
+        axisSel = UI.select([{ value: "trace", label: "Trace" }, { value: "cdp", label: "CDP" },
+                             { value: "distance", label: "Distance" }], "trace");
+        vrefInp = UI.numberInput(disp.vRef, 100, 500, 10000);
+        vrefInp.title = "Velocity used to state the vertical exaggeration of a time section";
+        const lab = (t, c, parent) => { const l = UI.el("label", null, t); l.appendChild(c); (parent || dispRow).appendChild(l); return l; };
+        lab("Palette ", palSel); lab("Clip % ", clipInp); lab("Gain ", gainInp); lab("Axis ", axisSel);
+        lab("V.E. at v (m/s) ", vrefInp);
+        ovlBox = UI.el("span", "seis-ovl");
+        ovlChk = document.createElement("input"); ovlChk.type = "checkbox"; ovlChk.checked = disp.overlay;
+        alphaInp = UI.numberInput(disp.alpha, 0.05, 0.05, 1);
+        lab(" Overlay on amplitude ", ovlChk, ovlBox); lab("opacity ", alphaInp, ovlBox);
+        ovlBox.title = "Show the attribute semi-transparent over the amplitude it was computed from";
+        dispRow.appendChild(ovlBox);
+        right.appendChild(dispRow);
+        const redisplay = function () {
+          disp.palette = palSel.value;
+          disp.clip = Math.max(50, Math.min(100, +clipInp.value || 98));
+          disp.gain = Math.max(0.1, +gainInp.value || 1);
+          disp.axis = axisSel.value;
+          disp.vRef = Math.max(500, Math.min(10000, +vrefInp.value || 3000));
+          disp.overlay = ovlChk.checked;
+          disp.alpha = Math.max(0.05, Math.min(1, +alphaInp.value || 0.5));
+          drawPreview();
+        };
+        for (const c of [palSel, clipInp, gainInp, axisSel, vrefInp, ovlChk, alphaInp])
+          c.addEventListener("change", redisplay);
+        specCv = UI.el("canvas", "seis-spectrum"); specCv.width = 760; specCv.height = 150;
+        right.appendChild(specCv);
+        progEl = UI.el("div", "seis-prog", "");
+        right.appendChild(progEl);
+      },
+      onClose: function () { if (job) job.cancel(); clearTimeout(timer); },
+      buttons: [
+        { label: "Close" },
+        { label: "Export SEG-Y…", keep: true, title: "Write the processed line as SEG-Y with the original " +
+            "text, binary and trace headers (only the sample interval, count and format are updated)",
+          action: function () { withResult(exportSegy); return false; } },
+        { label: "Export figure…", keep: true, title: "PNG or SVG with axes, explicit vertical exaggeration " +
+            "and colour bar", action: function () { withResult(exportFigure); return false; } },
+        { label: "Create image", primary: true, keep: true, action: function () {
+          withResult(function (sec, norm) { createDerived(img, key, norm, sec, disp); api.close(); });
+          return false;
+        } },
+      ],
+    });
+    createBtn = api.foot.lastChild;
+
+    function metaAx() {
+      return { cdp_range: orig.cdp_range, s_left: img.s_left, s_right: img.s_right,
+               reversed: !!meta.reversed };
+    }
+
+    /* Resultado al día con la cadena (si no, la corre) → fn(sección, cadena). */
+    function withResult(fn) {
+      const norm = S.normalizeChain(chain);
+      const want = JSON.stringify(norm);
+      const go = () => fn(result || src, norm);
+      if (resultChainJson === want && (result || !norm.some(s => s.on))) go();
+      else runNow().then(function (ok) { if (ok) go(); });
+    }
+
+    function layersFor(sec, palette) {
+      const rev = !!meta.reversed;
+      const top = raster(sec, palette, disp.clip, disp.gain, rev);
+      const ov = disp.overlay && sec.kind !== "amplitude" && sec.prev && sec.prev.kind === "amplitude" &&
+                 sec.prev.ns === sec.ns;
+      if (!ov) return { layers: [{ canvas: top.canvas, alpha: 1 }], top: top, overlay: false };
+      const base = raster(sec.prev, "grayscale", disp.clip, disp.gain, rev);
+      return { layers: [{ canvas: base.canvas, alpha: 1 }, { canvas: top.canvas, alpha: disp.alpha }],
+               top: top, overlay: true };
+    }
+
+    function drawPreview() {
+      const sec = result || src;
+      ovlBox.style.display = sec.kind !== "amplitude" && sec.prev ? "" : "none";
+      vrefInp.parentNode.style.display = sec.domain === "depth" ? "none" : "";
+      const L = layersFor(sec, disp.palette);
+      paintFigure(canvasPainter(prevCv), axesOf(sec, metaAx(), disp.axis, disp.vRef), L.layers, {
+        W: 760, H: 400, vRef: disp.vRef,
+        colorbar: { palette: disp.palette, lo: L.top.lo, hi: L.top.hi, kind: sec.kind },
+        note: "Preview fitted to the panel: its V.E. is the one printed above; " +
+              "set the V.E. of a figure on export (the section view has its own V.E.).",
+      });
+    }
+
+    function tagOf(norm) {
+      return norm.filter(s => s.on).map(s => SHORT[s.op] || s.op).join("+") || "original";
+    }
+
+    function exportSegy(sec, norm) {
+      let buf;
+      try { buf = SW.segy.write(orig, sec); }
+      catch (err) { SW.view.status("SEG-Y export: " + err.message); return; }
+      downloadBlob(new Blob([buf], { type: "application/octet-stream" }),
+                   baseName + "_" + tagOf(norm).replace(/[^\w+-]+/g, "") + ".sgy");
+      SW.view.status("Exported SEG-Y (" + sec.nt + " traces × " + sec.ns + " samples, " +
+        (orig.sample_format === 1 ? "IBM" : "IEEE") + " float" +
+        (sec.domain === "depth" ? ", depth: " + sec.dt + " m per sample" : "") +
+        ") with the original headers.");
+    }
+
+    function exportFigure(sec, norm) {
+      let fmtSel, wInp, veInp, vInp, axSel, titleInp, cbChk;
+      const depth = sec.domain === "depth";
+      UI.modal({
+        title: "Export figure",
+        build: function (body) {
+          UI.note(body, "The figure keeps the panel's palette, clip, gain and overlay. Its height " +
+            "follows from the width and the vertical exaggeration" +
+            (depth ? "." : ", which for a time section is stated at the velocity you give."));
+          fmtSel = UI.select([{ value: "png", label: "PNG" }, { value: "svg", label: "SVG (vector axes, raster section)" }], "png");
+          UI.row(body, "Format", fmtSel);
+          wInp = UI.numberInput(2400, 100, 400, 12000);
+          UI.row(body, "Width (px)", wInp);
+          veInp = UI.numberInput(2, 0.1, 0.1, 50);
+          UI.row(body, "Vertical exaggeration", veInp);
+          vInp = UI.numberInput(disp.vRef, 100, 500, 10000);
+          if (!depth) UI.row(body, "V.E. stated at v (m/s)", vInp,
+            "Velocity that turns two-way time into metres for the vertical exaggeration.");
+          axSel = UI.select([{ value: "distance", label: "Distance" }, { value: "trace", label: "Trace" },
+                             { value: "cdp", label: "CDP" }], disp.axis === "trace" ? "distance" : disp.axis);
+          UI.row(body, "Horizontal axis", axSel);
+          titleInp = UI.textInput((img.name || baseName) + (norm.some(s => s.on) ? " — " + tagOf(norm) : ""));
+          UI.row(body, "Title", titleInp);
+          cbChk = document.createElement("input"); cbChk.type = "checkbox"; cbChk.checked = true;
+          UI.row(body, "Colour bar", cbChk);
+        },
+        buttons: [
+          { label: "Cancel" },
+          { label: "Export", primary: true, action: function () {
+            const W = Math.round(Math.max(400, Math.min(12000, +wInp.value || 2400)));
+            const ve = Math.max(0.1, Math.min(50, +veInp.value || 2));
+            const vRef = Math.max(500, Math.min(10000, +vInp.value || 3000));
+            const A = axesOf(sec, metaAx(), axSel.value, vRef);
+            const kk = Math.max(1, W / 1100);
+            const ph = (W - Math.round(64 * kk) - Math.round((cbChk.checked ? 96 : 18) * kk)) *
+                       (A.zMeters / A.xMeters) * ve;
+            if (ph > 16000) {
+              SW.view.status("Figure would be " + Math.round(ph) + " px tall: lower the width or the V.E.");
+              return false;
+            }
+            const L = layersFor(sec, disp.palette);
+            const o = { W: W, ve: ve, vRef: vRef, title: titleInp.value.trim(),
+              colorbar: cbChk.checked ? { palette: disp.palette, lo: L.top.lo, hi: L.top.hi, kind: sec.kind } : null,
+              note: (L.overlay ? "Attribute at " + Math.round(disp.alpha * 100) + " % opacity over the amplitude. " : "") +
+                    "Clip " + disp.clip + " %" + (disp.gain !== 1 ? ", gain " + disp.gain : "") +
+                    ". " + (norm.some(s => s.on) ? "Processing: " + tagOf(norm) + "." : "Original amplitudes.") };
+            const name = baseName + "_" + tagOf(norm).replace(/[^\w+-]+/g, "") + "_VE" + ve;
+            if (fmtSel.value === "svg") {
+              const P = svgPainter();
+              const r = paintFigure(P, A, L.layers, o);
+              downloadBlob(new Blob([P.svg(r.W, r.H)], { type: "image/svg+xml" }), name + ".svg");
+            } else {
+              const cv = document.createElement("canvas");
+              paintFigure(canvasPainter(cv), A, L.layers, o);
+              cv.toBlob(function (b) { if (b) downloadBlob(b, name + ".png"); }, "image/png");
+            }
+            SW.view.status("Exported figure " + name + " (" + fmtSel.value.toUpperCase() + ").");
+          } },
+        ],
+      });
+    }
+
+    function renderSteps() {
+      stepsBox.textContent = "";
+      if (!chain.length)
+        stepsBox.appendChild(UI.el("p", "modal-note", "No steps: the preview shows the original. " +
+          "Suggested order for old lines: QC → gain → bandpass → f-k / FX-decon → (SOF) → " +
+          "attributes (cosine of phase, coherence) → depth conversion."));
+      chain.forEach(function (st, i) {
+        const def = S.OPS[st.op];
+        const lvl = def.level || "basic";
+        const card = UI.el("div", "seis-step " + lvl + (st.on === false ? " off" : ""));
+        const head = UI.el("div", "seis-step-head");
+        const on = document.createElement("input"); on.type = "checkbox"; on.checked = st.on !== false;
+        on.title = "Enable / disable this step";
+        on.addEventListener("change", () => { st.on = on.checked; renderSteps(); schedule(); });
+        head.appendChild(on);
+        head.appendChild(UI.el("span", "seis-step-name", (i + 1) + ". " + def.label));
+        const badge = UI.el("span", "seis-lvl " + lvl, lvl === "advanced" ? "Advanced" : "Basic");
+        badge.title = def.why || "";
+        head.appendChild(badge);
+        const mk = (t, title, fn, dis) => {
+          const b = UI.el("button", "mini", t); b.title = title; b.disabled = !!dis;
+          b.addEventListener("click", fn); head.appendChild(b);
+        };
+        mk("▲", "Move up", () => { chain.splice(i - 1, 0, chain.splice(i, 1)[0]); renderSteps(); schedule(); }, i === 0);
+        mk("▼", "Move down", () => { chain.splice(i + 1, 0, chain.splice(i, 1)[0]); renderSteps(); schedule(); }, i === chain.length - 1);
+        mk("✕", "Remove", () => { chain.splice(i, 1); renderSteps(); schedule(); });
+        card.appendChild(head);
+        if (lvl === "advanced" && def.why) card.appendChild(UI.el("div", "seis-why", def.why));
+        for (const q of def.params) {
+          let c;
+          if (q.options) {
+            c = UI.select(q.options.map(o => ({ value: o[0], label: o[1] })), st.params[q.key]);
+            c.addEventListener("change", () => { st.params[q.key] = c.value; schedule(); });
+          } else if (q.type === "text") {
+            c = UI.el("textarea", "seis-text");
+            c.rows = 3; c.value = st.params[q.key] || "";
+            c.placeholder = "500 2000\n1200 2800\n3000 3600";
+            c.addEventListener("change", () => { st.params[q.key] = c.value; schedule(); });
+          } else {
+            c = UI.numberInput(st.params[q.key], q.step, q.min, q.max);
+            c.addEventListener("change", () => {
+              const v = +c.value;
+              if (!isFinite(v)) { c.value = st.params[q.key]; return; }
+              st.params[q.key] = Math.max(q.min, Math.min(q.max, v));
+              c.value = st.params[q.key];
+              schedule();
+            });
+          }
+          const r = UI.row(card, q.label, c, q.title || "");
+          r.classList.add("seis-param");
+        }
+        stepsBox.appendChild(card);
+      });
+    }
+
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(runNow, 400);
+    }
+
+    /* Corre la cadena sobre el original; → Promise<bool>. */
+    function runNow() {
+      clearTimeout(timer);
+      if (job) job.cancel();
+      let norm;
+      try { norm = S.normalizeChain(chain); }
+      catch (err) { progEl.textContent = err.message; return Promise.resolve(false); }
+      const want = JSON.stringify(norm);
+      const active = norm.filter(s => s.on);
+      if (!active.length) {
+        result = null; resultChainJson = want; spProc = null;
+        drawPreview();
+        drawSpectrum(specCv, spOrig, null, norm);
+        progEl.textContent = "Original amplitudes.";
+        return Promise.resolve(true);
+      }
+      const t0 = performance.now();
+      progEl.textContent = "Running…";
+      for (const b of api.foot.querySelectorAll("button")) if (b.textContent !== "Close") b.disabled = true;
+      const my = SW.seisRun(src, norm, function (i, n, label) {
+        const k = Math.floor(i), frac = i - k;
+        progEl.textContent = i < n ? "Step " + (k + 1) + "/" + n + ": " + label + "…" +
+          (frac > 0 ? " " + Math.round(frac * 100) + " %" : "") : "Rendering…";
+      });
+      job = my;
+      const enable = () => { for (const b of api.foot.querySelectorAll("button")) b.disabled = false; };
+      return my.promise.then(function (out) {
+        if (job !== my) return false;
+        job = null; enable();
+        result = out; resultChainJson = want;
+        const prevKind = disp.kindShown;
+        disp.kindShown = out.kind;
+        if (prevKind !== undefined && prevKind !== out.kind) {
+          const pal = PALETTE_FOR[out.kind] || (meta.palette || "grayscale");
+          disp.palette = pal; palSel.value = pal;
+        }
+        spProc = (out.kind === "amplitude" && out.domain !== "depth") ? S.meanSpectrum(out) : null;
+        drawPreview();
+        drawSpectrum(specCv, spOrig, spProc, norm);
+        const nAdv = active.filter(s => S.OPS[s.op].level === "advanced").length;
+        progEl.textContent = "Done in " + ((performance.now() - t0) / 1000).toFixed(1) +
+          " s — " + active.length + " step(s)" + (nAdv ? ", " + nAdv + " advanced" : "") +
+          "; result: " + out.kind + (out.domain === "depth" ? " in depth" : "") + ".";
+        return true;
+      }, function (err) {
+        if (job === my) { job = null; enable(); }
+        if (err && err.message === "cancelled") return false;
+        progEl.textContent = "Error: " + (err && err.message ? err.message : err);
+        return false;
+      });
+    }
+
+    disp.kindShown = meta.kind || "amplitude";
+    renderSteps();
+    drawPreview();
+    drawSpectrum(specCv, spOrig, null, chain);
+    progEl.textContent = "Original amplitudes.";
+    if (chain.some(s => s.on !== false)) runNow();
+  }
+
+  /* Línea sintética de demostración (capas plegadas, falla normal e
+   * inversa, ruido aleatorio y coherente inclinado), escrita como SEG-Y y
+   * abierta por el importador normal. */
+  SW.actions.importSyntheticSegy = function () {
+    const syn = SW.seis.synthetic();
+    const nt = syn.noisy.nt, coords = [];
+    for (let i = 0; i < nt; i++) coords.push(350000 + i * 20, 7400000 + i * 15);
+    const buf = SW.segy.build({
+      data: syn.noisy.data, nt: nt, ns: syn.noisy.ns, dt: syn.noisy.dt, format: 1,
+      text: "STRUCTURALSKETCHER SYNTHETIC LINE (DEMO / TESTS)\n" +
+        "FOLDED LAYERS, A NORMAL FAULT (33 PCT) AND A REVERSE FAULT (70 PCT)\n" +
+        "RICKER 25 HZ, RANDOM NOISE S/N 2, DIPPING COHERENT NOISE 12 HZ 1.2-2.0 S\n" +
+        "300 TRACES, 25 M, 4 MS, 3 S TWT, IBM FLOAT\n" +
+        "CDP X/Y BYTES 181/185, SCALAR -100 (BYTE 71), UTM 19S",
+      coords: coords, scalar: -100, cdp0: 1001 });
+    const file = new File([buf], "synthetic_demo.sgy");
+    SW.actions.importSegyFile(file);
+  };
 })();
 
 /* ==== js/io/shapefile.js ====
@@ -17220,14 +19946,17 @@ SW.contours = (function () {
  * autoguardado) tiene unos pocos MB y sólo guarda texto: no le caben los
  * rasters del mapa ni un proyecto con imágenes grandes. IndexedDB guarda
  * Blobs tal cual (sin base64) con una cuota de cientos de MB a GB.
- * Almacenes: "rasters" (lista y archivos de los rasters del mapa) y
- * "autosave" (el documento cuando no cabe en localStorage). Todo es
+ * Almacenes: "rasters" (lista y archivos de los rasters del mapa),
+ * "autosave" (el documento cuando no cabe en localStorage) y "seismic"
+ * (amplitudes y cabeceras originales de cada SEG-Y importado, para
+ * procesarlo sin volver a leer el archivo; ver SW.seisStore). Todo es
  * asíncrono y cualquier fallo (modo privado, cuota, navegador sin
  * IndexedDB) se rechaza para que quien llama decida: nunca rompe la app. */
 "use strict";
 window.SW = window.SW || {};
 SW.kv = (function () {
-  const NAME = "structuralsketcher", VER = 1, STORES = ["rasters", "autosave"];
+  const NAME = "structuralsketcher", VER = 2,
+        STORES = ["rasters", "autosave", "seismic"];
   let dbP = null, persistAsked = false;
   function db() {
     if (dbP) return dbP;
@@ -29343,6 +32072,16 @@ SW.panels.images = (function () {
         SW.actions.recolorSegy(img);
       });
       calRow.appendChild(recBtn);
+      const procBtn = document.createElement("button");
+      procBtn.className = "mini";
+      procBtn.textContent = "Process…";
+      procBtn.title = "Seismic processing of the original amplitudes (gain, " +
+                      "bandpass, complex-trace attributes…) with preview and " +
+                      "spectrum; creates a new derived image";
+      procBtn.addEventListener("click", function () {
+        SW.actions.seismicProcess(img);
+      });
+      calRow.appendChild(procBtn);
     }
 
     body.appendChild(calRow);
@@ -29419,6 +32158,14 @@ SW.panels.images = (function () {
                     "calibrate its scale if the figure already has one.";
     segyBtn.addEventListener("click", () => SW.actions.importSegy());
     btns.appendChild(segyBtn);
+
+    const synBtn = document.createElement("button");
+    synBtn.className = "mini"; synBtn.textContent = "Synthetic SEG-Y";
+    synBtn.title = "Import a synthetic demo line (folded layers, a normal and " +
+                   "a reverse fault, random and dipping coherent noise) to try " +
+                   "the seismic processing";
+    synBtn.addEventListener("click", () => SW.actions.importSyntheticSegy());
+    btns.appendChild(synBtn);
 
     const cal = document.createElement("button");
     cal.className = "mini"; cal.textContent = "Calibrate scale…";
@@ -32318,6 +35065,7 @@ SW.view = (function () {
 
     $("export-svg").addEventListener("click", SW.exporter.exportSVG);
     $("export-png").addEventListener("click", SW.exporter.exportPNG);
+    $("export-jpg").addEventListener("click", SW.exporter.exportJPG);
     $("add-topo-btn").addEventListener("click", () => SW.actions.addTopography());
     $("export-shp3d-btn").addEventListener("click", () => SW.actions.exportShapefile3D());
     $("map-btn").addEventListener("click", () => SW.actions.openMap());
