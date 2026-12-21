@@ -11925,6 +11925,10 @@ SW.actions = SW.actions || {};
     spectral: [
       [0, [40, 40, 140]], [0.25, [20, 130, 180]],
       [0.5, [240, 240, 240]], [0.75, [220, 150, 30]], [1, [160, 20, 20]]],
+    // secuencial perceptual (paradas de viridis) para atributos positivos
+    sequential: [
+      [0, [68, 1, 84]], [0.25, [59, 82, 139]], [0.5, [33, 145, 140]],
+      [0.75, [94, 201, 98]], [1, [253, 231, 37]]],
   };
   function paletteNames() { return Object.keys(PALETTES).sort(); }
   function hasPalette(name) { return Object.prototype.hasOwnProperty
@@ -11963,27 +11967,63 @@ SW.actions = SW.actions || {};
     return sign * mant * Math.pow(16, exp - 64);
   }
 
-  /* Cabecera textual: tradicionalmente EBCDIC, hoy a menudo ASCII. Es
-   * informativa (no alimenta nada), así que se decodifica best-effort. */
-  function decodeText(raw) {
-    let out = "";
-    for (let i = 0; i < Math.min(raw.length, 320); i++) {
-      let c = raw[i];
-      if (c === 0 || c === 0xff) continue;
-      if (c < 0x40) { out += String.fromCharCode(c); continue; }
-      if (c === 0x40) { out += " "; continue; }
-      if (c >= 0x81 && c <= 0x89) { out += String.fromCharCode(0x61 + c - 0x81); continue; }
-      if (c >= 0x91 && c <= 0x99) { out += String.fromCharCode(0x6a + c - 0x91); continue; }
-      if (c >= 0xa2 && c <= 0xa9) { out += String.fromCharCode(0x73 + c - 0xa2); continue; }
-      const P = {
-        0x4b: ".", 0x4c: "<", 0x4d: "(", 0x4e: "+", 0x50: "&",
-        0x5a: "!", 0x5b: "$", 0x5d: ")", 0x61: "/", 0x6a: "|",
-        0x6b: ",", 0x6e: ">", 0x6f: "?", 0x7a: ":", 0x7b: "#",
-        0x7c: "@", 0x7d: "'", 0x7f: '"',
-      };
-      out += P[c] || "·";
+  /* Cabecera textual: tradicionalmente EBCDIC (cp037), hoy a menudo ASCII.
+   * Se elige por qué "espacio" domina (0x40 en EBCDIC, 0x20 en ASCII).
+   * textLines → las 40 líneas de 80 columnas; decodeText → resumen de una
+   * línea (los primeros 320 caracteres, espacios colapsados). */
+  const EBCDIC_PUNCT = {
+    0x40: " ", 0x4a: "[", 0x4b: ".", 0x4c: "<", 0x4d: "(", 0x4e: "+",
+    0x4f: "|", 0x50: "&", 0x5a: "!", 0x5b: "$", 0x5c: "*", 0x5d: ")",
+    0x5e: ";", 0x5f: "^", 0x60: "-", 0x61: "/", 0x6a: "|", 0x6b: ",",
+    0x6c: "%", 0x6d: "_", 0x6e: ">", 0x6f: "?", 0x79: "`", 0x7a: ":",
+    0x7b: "#", 0x7c: "@", 0x7d: "'", 0x7e: "=", 0x7f: '"', 0xa1: "~",
+    0xb0: "^", 0xba: "[", 0xbb: "]", 0xc0: "{", 0xd0: "}", 0xe0: "\\",
+  };
+  function ebcdicChar(c) {
+    if (c >= 0x81 && c <= 0x89) return String.fromCharCode(0x61 + c - 0x81);
+    if (c >= 0x91 && c <= 0x99) return String.fromCharCode(0x6a + c - 0x91);
+    if (c >= 0xa2 && c <= 0xa9) return String.fromCharCode(0x73 + c - 0xa2);
+    if (c >= 0xc1 && c <= 0xc9) return String.fromCharCode(0x41 + c - 0xc1);
+    if (c >= 0xd1 && c <= 0xd9) return String.fromCharCode(0x4a + c - 0xd1);
+    if (c >= 0xe2 && c <= 0xe9) return String.fromCharCode(0x53 + c - 0xe2);
+    if (c >= 0xf0 && c <= 0xf9) return String.fromCharCode(0x30 + c - 0xf0);
+    return EBCDIC_PUNCT[c] || (c === 0 ? " " : "·");
+  }
+  function isEbcdic(raw) {
+    let sp = 0, at = 0;
+    for (let i = 0; i < raw.length; i++) {
+      if (raw[i] === 0x20) sp++; else if (raw[i] === 0x40) at++;
     }
-    return out.replace(/\s+/g, " ").trim();
+    return at > sp;
+  }
+  function textLines(raw) {
+    const ebc = isEbcdic(raw);
+    const lines = [];
+    for (let l = 0; l * 80 < raw.length; l++) {
+      let s = "";
+      for (let i = l * 80; i < Math.min(raw.length, l * 80 + 80); i++) {
+        const c = raw[i];
+        if (ebc) s += ebcdicChar(c);
+        else s += c >= 0x20 && c < 0x7f ? String.fromCharCode(c) : (c === 0 ? " " : "·");
+      }
+      lines.push(s.replace(/\s+$/, ""));
+    }
+    return lines;
+  }
+  function decodeText(raw) {
+    return textLines(raw.subarray(0, Math.min(raw.length, 320))).join(" ")
+      .replace(/\s+/g, " ").trim();
+  }
+  /* Inversa (para escribir la cabecera de un SEG-Y nuevo): ASCII → cp037. */
+  function asciiToEbcdic(s) {
+    const inv = {};
+    for (let c = 0x40; c <= 0xff; c++) {
+      const ch = ebcdicChar(c);
+      if (ch !== "·" && !(ch in inv)) inv[ch] = c;
+    }
+    const out = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) out[i] = inv[s[i]] !== undefined ? inv[s[i]] : 0x40;
+    return out;
   }
 
   /* Bytes por muestra de cada código de formato soportado (rev 1/2):
@@ -12017,18 +12057,91 @@ SW.actions = SW.actions || {};
     return { dt_us, n_samples, sample_format: fmt, ext, le };
   }
 
-  /* Lee un .sgy/.segy. Devuelve {amplitude (Float64Array traces*samples),
-   * dt_ms, n_traces, n_samples, sample_format, text_header, truncated,
-   * little_endian, delay_ms, coords (Float64Array x0,y0,x1,y1… por traza o
-   * null), coord_units, spacing (m, mediana entre trazas o null)}.
-   * Errores → Error con mensaje claro (estilo SegyError del plugin). */
-  function read(file) {
+  /* Coordenadas de cada traza desde las cabeceras crudas (240 B/traza).
+   * cb = { x, y, scalar } en bytes 1-based del estándar (por defecto
+   * "auto": CDP X/Y 181/185 y, en las trazas donde ambos son 0, fuente
+   * 73/77; escalar 71). Escalar > 0 multiplica, < 0 divide, 0 = 1.
+   * Devuelve { coords (Float64Array x0,y0,…), hasXY, spacing, range }. */
+  function coordsFromHeaders(th, n, le, cb, coordUnits) {
+    const dv = new DataView(th.buffer, th.byteOffset, th.byteLength);
+    const auto = !cb || cb.mode === "auto";
+    const xb = auto ? 181 : (cb.x | 0), yb = auto ? 185 : (cb.y | 0);
+    const sb = auto ? 71 : (cb.scalar | 0);
+    const fits = b => b >= 1 && b + 3 <= TRACE_HEADER_SIZE;
+    if (!fits(xb) || !fits(yb) || (sb && !(sb >= 1 && sb + 1 <= TRACE_HEADER_SIZE)))
+      throw new Error("coordinate bytes must be within the 240-byte trace header");
+    const coords = new Float64Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      const h = i * TRACE_HEADER_SIZE;
+      const sc = sb ? dv.getInt16(h + sb - 1, le) : 1;
+      const f = sc > 0 ? sc : (sc < 0 ? -1 / sc : 1);
+      let x = dv.getInt32(h + xb - 1, le), y = dv.getInt32(h + yb - 1, le);
+      if (auto && !x && !y) { x = dv.getInt32(h + 72, le); y = dv.getInt32(h + 76, le); }
+      coords[i * 2] = x * f; coords[i * 2 + 1] = y * f;
+    }
+    let hasXY = false;
+    for (let i = 1; i < n && !hasXY; i++)
+      hasXY = coords[i * 2] !== coords[0] || coords[i * 2 + 1] !== coords[1];
+    if (coordUnits === 2)      // segundos de arco → grados
+      for (let i = 0; i < coords.length; i++) coords[i] /= 3600;
+    let spacing = null;
+    if (hasXY && coordUnits !== 2 && coordUnits !== 3) {
+      const d = [];
+      for (let i = 1; i < n; i++) {
+        const v = Math.hypot(coords[i * 2] - coords[i * 2 - 2],
+                             coords[i * 2 + 1] - coords[i * 2 - 1]);
+        if (v > 0) d.push(v);
+      }
+      d.sort((p, q) => p - q);
+      if (d.length) spacing = d[Math.floor(d.length / 2)];
+    }
+    let range = null;
+    if (hasXY) {
+      range = { xmin: Infinity, xmax: -Infinity, ymin: Infinity, ymax: -Infinity };
+      for (let i = 0; i < n; i++) {
+        const x = coords[i * 2], y = coords[i * 2 + 1];
+        if (x < range.xmin) range.xmin = x; if (x > range.xmax) range.xmax = x;
+        if (y < range.ymin) range.ymin = y; if (y > range.ymax) range.ymax = y;
+      }
+    }
+    return { coords: coords, hasXY: hasXY, spacing: spacing, range: range };
+  }
+
+  /* Rango de un entero de 4 bytes de las cabeceras (CDP: byte 21; número de
+   * traza en la línea: byte 1). null si es constante 0. */
+  function headerIntRange(th, n, le, byte1) {
+    const dv = new DataView(th.buffer, th.byteOffset, th.byteLength);
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const v = dv.getInt32(i * TRACE_HEADER_SIZE + byte1 - 1, le);
+      if (v < lo) lo = v; if (v > hi) hi = v;
+    }
+    return (lo === 0 && hi === 0) ? null : { first: dv.getInt32(byte1 - 1, le),
+      last: dv.getInt32((n - 1) * TRACE_HEADER_SIZE + byte1 - 1, le), min: lo, max: hi };
+  }
+
+  /* Lee un .sgy/.segy. opts.coordBytes = { mode: "auto" } | { x, y,
+   * scalar } (ver coordsFromHeaders). Devuelve {amplitude (Float32Array
+   * traza a traza: amplitude[t*n_samples + j]), dt_ms, n_traces, n_samples,
+   * sample_format, text_header (resumen), text_lines (40×80), truncated,
+   * little_endian, delay_ms, coords (Float64Array x0,y0,x1,y1… o null),
+   * coord_units, coord_bytes, coord_range, spacing (m, mediana entre
+   * trazas o null), cdp_range, trace_range y, para reescribir el archivo
+   * con sus cabeceras originales, text_raw (3200 B), bin_raw (400 B),
+   * ext_raw (cabeceras textuales extendidas) y trace_headers (240 B por
+   * traza)}. Float32 conserva exactamente IBM/IEEE float, int16 e int8;
+   * int32 por encima de 2^24 se redondea. Errores → Error con mensaje
+   * claro (estilo SegyError del plugin). */
+  function read(file, opts) {
+    opts = opts || {};
     return file.slice(0, TEXT_HEADER_SIZE + BINARY_HEADER_SIZE)
       .arrayBuffer().then(function (headBuf) {
-      const hdr = new DataView(headBuf);
-      const textRaw = new Uint8Array(headBuf, 0, TEXT_HEADER_SIZE);
       if (headBuf.byteLength < TEXT_HEADER_SIZE + BINARY_HEADER_SIZE)
         throw new Error("File too small to be a SEG-Y (no binary header).");
+      const hdr = new DataView(headBuf);
+      const textRaw = new Uint8Array(headBuf.slice(0, TEXT_HEADER_SIZE));
+      const binRaw = new Uint8Array(headBuf.slice(TEXT_HEADER_SIZE,
+                                                  TEXT_HEADER_SIZE + BINARY_HEADER_SIZE));
       const g = binaryGeometry(hdr, false) || binaryGeometry(hdr, true);
       if (!g) {
         const fmt = hdr.getInt16(TEXT_HEADER_SIZE + 24, false);
@@ -12042,8 +12155,8 @@ SW.actions = SW.actions || {};
       const BPS_F = FORMAT_BPS[sample_format];
       const sample = sampleReader(sample_format, le);
       const perTrace = TRACE_HEADER_SIZE + n_samples * BPS_F;
-      const dataStart = TEXT_HEADER_SIZE + BINARY_HEADER_SIZE +
-                        g.ext * TEXT_HEADER_SIZE;
+      const extStart = TEXT_HEADER_SIZE + BINARY_HEADER_SIZE;
+      const dataStart = extStart + g.ext * TEXT_HEADER_SIZE;
       const maxReadable = Math.max(0,
         Math.floor((file.size - dataStart) / perTrace));
       const n_traces = Math.min(maxReadable,
@@ -12051,30 +12164,25 @@ SW.actions = SW.actions || {};
       if (n_traces <= 0)
         throw new Error("No complete traces found (file too small or a " +
                         "trace geometry that doesn't divide the data).");
-      const amplitude = new Float64Array(n_traces * n_samples);
-      const coords = new Float64Array(n_traces * 2);
-      let delay_ms = 0, coord_units = 1;
+      const amplitude = new Float32Array(n_traces * n_samples);
+      const traceHeaders = new Uint8Array(n_traces * TRACE_HEADER_SIZE);
+      let ext_raw = null;
       // de a bloques: miles de slices de 1 traza cada uno ahogan al navegador
       const CHUNK = Math.max(1, Math.floor(8 * 1048576 / perTrace));
       const reads = [];
+      if (g.ext > 0)
+        reads.push(file.slice(extStart, dataStart).arrayBuffer().then(
+          function (buf) { ext_raw = new Uint8Array(buf); }));
       for (let i0 = 0; i0 < n_traces; i0 += CHUNK) {
         const nT = Math.min(CHUNK, n_traces - i0);
         const off = dataStart + i0 * perTrace;
         reads.push(file.slice(off, off + nT * perTrace).arrayBuffer().then(
           function (buf) {
-            const dv = new DataView(buf);
+            const dv = new DataView(buf), u8 = new Uint8Array(buf);
             for (let t = 0; t < nT; t++) {
               const i = i0 + t, h = t * perTrace;
-              // escalar de coordenadas (bytes 71-72): >0 multiplica, <0 divide
-              const sc = dv.getInt16(h + 70, le);
-              const f = sc > 0 ? sc : (sc < 0 ? -1 / sc : 1);
-              let x = dv.getInt32(h + 180, le), y = dv.getInt32(h + 184, le);
-              if (!x && !y) { x = dv.getInt32(h + 72, le); y = dv.getInt32(h + 76, le); }
-              coords[i * 2] = x * f; coords[i * 2 + 1] = y * f;
-              if (i === 0) {
-                delay_ms = dv.getInt16(h + 108, le);
-                coord_units = dv.getInt16(h + 88, le) || 1;
-              }
+              traceHeaders.set(u8.subarray(h, h + TRACE_HEADER_SIZE),
+                               i * TRACE_HEADER_SIZE);
               const base = i * n_samples;
               for (let j = 0; j < n_samples; j++)
                 amplitude[base + j] = sample(dv, h + TRACE_HEADER_SIZE + j * BPS_F);
@@ -12082,33 +12190,150 @@ SW.actions = SW.actions || {};
           }));
       }
       return Promise.all(reads).then(function () {
-        // coordenadas útiles sólo si varían entre trazas
-        let hasXY = false;
-        for (let i = 1; i < n_traces && !hasXY; i++)
-          hasXY = coords[i * 2] !== coords[0] || coords[i * 2 + 1] !== coords[1];
-        if (coord_units === 2)      // segundos de arco → grados
-          for (let i = 0; i < coords.length; i++) coords[i] /= 3600;
-        let spacing = null;
-        if (hasXY && coord_units !== 2 && coord_units !== 3) {
-          const d = [];
-          for (let i = 1; i < n_traces; i++) {
-            const v = Math.hypot(coords[i * 2] - coords[i * 2 - 2],
-                                 coords[i * 2 + 1] - coords[i * 2 - 1]);
-            if (v > 0) d.push(v);
-          }
-          d.sort((p, q) => p - q);
-          if (d.length) spacing = d[Math.floor(d.length / 2)];
-        }
+        const thv = new DataView(traceHeaders.buffer);
+        const delay_ms = thv.getInt16(108, le);
+        const coord_units = thv.getInt16(88, le) || 1;
+        const cbytes = opts.coordBytes || { mode: "auto" };
+        const C = coordsFromHeaders(traceHeaders, n_traces, le, cbytes, coord_units);
         return { amplitude: amplitude, dt_ms: g.dt_us / 1000,
                  n_traces: n_traces, n_samples: n_samples,
                  sample_format: sample_format,
                  text_header: decodeText(textRaw),
+                 text_lines: textLines(textRaw),
                  truncated: maxReadable > n_traces,
                  little_endian: le, delay_ms: delay_ms,
-                 coords: hasXY ? coords : null, coord_units: coord_units,
-                 spacing: spacing };
+                 coords: C.hasXY ? C.coords : null, coord_units: coord_units,
+                 coord_bytes: cbytes, coord_range: C.range,
+                 spacing: C.spacing,
+                 cdp_range: headerIntRange(traceHeaders, n_traces, le, 21),
+                 trace_range: headerIntRange(traceHeaders, n_traces, le, 1),
+                 text_raw: textRaw, bin_raw: binRaw, ext_raw: ext_raw,
+                 trace_headers: traceHeaders };
       });
     });
+  }
+
+  /* Recalcula coords/spacing/coord_range de un SEG-Y ya leído con otros
+   * bytes de coordenadas (sin releer el archivo). Modifica `data`. */
+  function setCoordBytes(data, cb) {
+    const C = coordsFromHeaders(data.trace_headers, data.n_traces,
+                                data.little_endian, cb, data.coord_units);
+    data.coords = C.hasXY ? C.coords : null;
+    data.spacing = C.spacing; data.coord_range = C.range; data.coord_bytes = cb;
+    return data;
+  }
+
+  /* float de JS → palabra IBM de 32 bits (signo, exponente base 16 con
+   * exceso 64, mantisa de 24 bits normalizada a [1/16, 1)). */
+  function floatToIbm(f) {
+    if (!isFinite(f) || f === 0) return 0;
+    const sign = f < 0 ? 0x80000000 : 0;
+    f = Math.abs(f);
+    let exp = Math.floor(Math.log(f) / Math.log(16)) + 1;
+    let m = f / Math.pow(16, exp);
+    while (m >= 1) { m /= 16; exp++; }
+    while (m < 1 / 16) { m *= 16; exp--; }
+    let mant = Math.round(m * 16777216);
+    if (mant >= 16777216) { mant = Math.round(mant / 16); exp++; }
+    exp += 64;
+    if (exp > 127) return (sign | 0x7fffffff) >>> 0;     // satura
+    if (exp < 0) return 0;                                // subflujo
+    return (sign | (exp << 24) | mant) >>> 0;
+  }
+
+  /* SEG-Y nuevo con las cabeceras de `src` (un resultado de read()) y las
+   * muestras de `sec` ({data Float32Array traza a traza, nt, ns, dt (s, o
+   * m en profundidad)}). Copia tal cual la cabecera textual, la binaria,
+   * las extendidas y las 240 B de cada traza; sólo reescribe intervalo de
+   * muestreo (bytes 3217–18 y 117–18), número de muestras (3221–22 y
+   * 115–16) y formato (3225–26): IBM si el original era IBM, si no IEEE
+   * float (5). Mismo orden de bytes que el original. → ArrayBuffer. */
+  function write(src, sec, opts) {
+    opts = opts || {};
+    const nt = sec.nt, ns = sec.ns;
+    if (nt !== src.n_traces)
+      throw new Error("SEG-Y export: " + nt + " traces but the original has " + src.n_traces);
+    if (!(ns > 0 && ns <= 65535)) throw new Error("SEG-Y export: samples per trace out of range");
+    const le = !!src.little_endian;
+    const fmt = opts.format || (src.sample_format === 1 ? 1 : 5);
+    if (fmt !== 1 && fmt !== 5) throw new Error("SEG-Y export: format must be 1 (IBM) or 5 (IEEE)");
+    const dtUs = Math.round(sec.dt * 1e6);
+    if (!(dtUs > 0 && dtUs <= 32767))
+      throw new Error("SEG-Y export: sample interval " + dtUs + " µs does not fit the header");
+    const ext = src.ext_raw ? src.ext_raw.length : 0;
+    const perTrace = TRACE_HEADER_SIZE + ns * 4;
+    const buf = new ArrayBuffer(TEXT_HEADER_SIZE + BINARY_HEADER_SIZE + ext + nt * perTrace);
+    const u8 = new Uint8Array(buf), dv = new DataView(buf);
+    u8.set(src.text_raw.subarray(0, TEXT_HEADER_SIZE), 0);
+    u8.set(src.bin_raw.subarray(0, BINARY_HEADER_SIZE), TEXT_HEADER_SIZE);
+    const H = TEXT_HEADER_SIZE;
+    dv.setInt16(H + 16, dtUs, le);
+    dv.setUint16(H + 20, ns, le);
+    dv.setInt16(H + 24, fmt, le);
+    if (ext) u8.set(src.ext_raw, H + BINARY_HEADER_SIZE);
+    let off = H + BINARY_HEADER_SIZE + ext;
+    const d = sec.data;
+    for (let t = 0; t < nt; t++, off += perTrace) {
+      u8.set(src.trace_headers.subarray(t * TRACE_HEADER_SIZE, (t + 1) * TRACE_HEADER_SIZE), off);
+      dv.setUint16(off + 114, ns, le);
+      dv.setUint16(off + 116, dtUs, le);
+      const b = off + TRACE_HEADER_SIZE, o = t * ns;
+      if (fmt === 1) for (let j = 0; j < ns; j++) dv.setUint32(b + j * 4, floatToIbm(d[o + j]), le);
+      else for (let j = 0; j < ns; j++) dv.setFloat32(b + j * 4, d[o + j], le);
+    }
+    return buf;
+  }
+
+  /* SEG-Y desde cero (dato sintético, pruebas): big-endian rev 1. opts =
+   * { data Float32Array, nt, ns, dt (s), format 1|5, text (string, se
+   * escribe en EBCDIC), coords [x0,y0,…] (m, CDP 181/185), srcCoords
+   * (73/77), scalar (byte 71, p. ej. -100), cdp0 (byte 21), line }. */
+  function build(o) {
+    const nt = o.nt, ns = o.ns, sc = o.scalar || 1;
+    const textRaw = new Uint8Array(TEXT_HEADER_SIZE).fill(0x40);
+    const lines = String(o.text || "").split("\n");
+    for (let l = 0; l < 40; l++) {
+      const s = ("C" + String(l + 1).padStart(2, " ") + " " + (lines[l] || "")).slice(0, 80);
+      textRaw.set(asciiToEbcdic(s), l * 80);
+    }
+    const binRaw = new Uint8Array(BINARY_HEADER_SIZE);
+    const bv = new DataView(binRaw.buffer);
+    bv.setInt32(4, o.line || 1, false);
+    bv.setInt16(12, 1, false);                    // trazas por ensamble
+    bv.setInt16(16, Math.round(o.dt * 1e6), false);
+    bv.setUint16(20, ns, false);
+    bv.setInt16(24, o.format || 5, false);
+    bv.setInt16(26, 1, false);                    // CDP fold
+    bv.setInt16(28, 4, false);                    // trace sorting: CDP ensemble
+    bv.setInt16(54, 1, false);                    // unidades: metros
+    bv.setUint16(300, 0x0100, false);             // revisión 1.0
+    bv.setInt16(302, 1, false);                   // largo de traza fijo
+    const th = new Uint8Array(nt * TRACE_HEADER_SIZE);
+    const tv = new DataView(th.buffer);
+    const f = sc > 0 ? 1 / sc : -sc;              // valor real → entero
+    for (let i = 0; i < nt; i++) {
+      const h = i * TRACE_HEADER_SIZE;
+      tv.setInt32(h, i + 1, false);               // n.º de traza en la línea
+      tv.setInt32(h + 4, i + 1, false);
+      tv.setInt32(h + 20, (o.cdp0 || 1) + i, false);
+      tv.setInt16(h + 28, 1, false);              // trace id: sísmica
+      tv.setInt16(h + 70, sc, false);
+      if (o.srcCoords) {
+        tv.setInt32(h + 72, Math.round(o.srcCoords[2 * i] * f), false);
+        tv.setInt32(h + 76, Math.round(o.srcCoords[2 * i + 1] * f), false);
+      }
+      tv.setInt16(h + 88, 1, false);              // unidades: longitud
+      tv.setUint16(h + 114, ns, false);
+      tv.setUint16(h + 116, Math.round(o.dt * 1e6), false);
+      if (o.coords) {
+        tv.setInt32(h + 180, Math.round(o.coords[2 * i] * f), false);
+        tv.setInt32(h + 184, Math.round(o.coords[2 * i + 1] * f), false);
+      }
+    }
+    return write({ n_traces: nt, little_endian: false, sample_format: o.format || 5,
+                   text_raw: textRaw, bin_raw: binRaw, ext_raw: null,
+                   trace_headers: th },
+                 { data: o.data, nt: nt, ns: ns, dt: o.dt }, { format: o.format || 5 });
   }
 
   /* PNG + índice de paleta de una amplitud ya cargada. Devolver
@@ -12570,7 +12795,666 @@ SW.actions = SW.actions || {};
     });
   };
 
-  SW.segy = { read, renderAmplitude, paletteNames, hasPalette };
+  SW.segy = { read, write, build, setCoordBytes, coordsFromHeaders,
+              floatToIbm, ibmToFloat, textLines, renderAmplitude,
+              pngFromIndex, indexToBase64, base64ToIndex, paletteNames,
+              hasPalette, FORMAT_NAME };
+})();
+
+/* ==== js/seismic/enhance.js ====
+ * Procesamiento post-stack de líneas sísmicas 2D (SEG-Y apilado o migrado)
+ * para mejorar la lectura de reflectores, fallas y geometrías.
+ *
+ * Todo es puro: cada operación recibe una sección y devuelve OTRA (nunca
+ * toca la de entrada), así el dato original queda intacto y la cadena de
+ * pasos se puede repetir sobre otra línea. Sin DOM ni `window` dentro de
+ * `seisFactory`: el mismo código corre en el hilo principal y, copiado a
+ * un Blob, en un Web Worker (ver SW.seisRun).
+ *
+ * Sección: { data: Float32Array(nt*ns) traza a traza (data[t*ns + j]),
+ *            nt, ns, dt (s por muestra, o m si domain = "depth"),
+ *            t0 (s o m de la primera muestra), domain: "time" | "depth",
+ *            kind: "amplitude" | "envelope" | "phase" | "cosphase" |
+ *                  "frequency" | "coherence" }
+ *
+ * Cadena: [{ op: "agc", params: { window_ms: 500 }, on: true }, …]; ver
+ * OPS para los nombres y parámetros. */
+"use strict";
+window.SW = window.SW || {};
+
+(function () {
+  function seisFactory() {
+    "use strict";
+
+    /* -- utilidades ------------------------------------------------------ */
+
+    function makeSection(src, data, kind) {
+      return { data: data, nt: src.nt, ns: src.ns, dt: src.dt, t0: src.t0 || 0,
+               domain: src.domain || "time", kind: kind || src.kind || "amplitude" };
+    }
+
+    function checkSection(sec) {
+      // por la etiqueta y no instanceof: un Float32Array de otro reino
+      // (Worker, iframe) también vale
+      if (!sec || Object.prototype.toString.call(sec.data) !== "[object Float32Array]")
+        throw new Error("section data must be a Float32Array");
+      if (!(sec.nt > 0) || !(sec.ns > 0) || sec.data.length !== sec.nt * sec.ns)
+        throw new Error("section size does not match nt × ns");
+      if (!(sec.dt > 0)) throw new Error("sample interval must be > 0");
+    }
+
+    function nextPow2(n) { let p = 1; while (p < n) p <<= 1; return p; }
+
+    /* Largo de FFT para una traza de ns muestras con `pad` muestras de
+     * relleno espejo a cada lado (acotado a ns): potencia de 2. */
+    function fftLen(ns, pad) {
+      return nextPow2(ns + 2 * Math.max(16, Math.min(ns, Math.ceil(pad))));
+    }
+
+    function num(v, def, lo, hi) {
+      let x = +v;
+      if (!isFinite(x)) x = def;
+      if (lo !== undefined && x < lo) x = lo;
+      if (hi !== undefined && x > hi) x = hi;
+      return x;
+    }
+
+    /* -- FFT complejo radix-2 (in situ) ---------------------------------- */
+
+    const fftCache = {};
+    function fftTables(n) {
+      if (fftCache[n]) return fftCache[n];
+      if (n & (n - 1)) throw new Error("FFT size must be a power of two");
+      const rev = new Uint32Array(n);
+      let bits = 0; while ((1 << bits) < n) bits++;
+      for (let i = 0; i < n; i++) {
+        let r = 0;
+        for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b);
+        rev[i] = r;
+      }
+      const cos = new Float64Array(n >> 1), sin = new Float64Array(n >> 1);
+      for (let i = 0; i < (n >> 1); i++) {
+        cos[i] = Math.cos(2 * Math.PI * i / n);
+        sin[i] = Math.sin(2 * Math.PI * i / n);
+      }
+      return (fftCache[n] = { rev: rev, cos: cos, sin: sin });
+    }
+
+    /* Transformada directa (e^{-i2πkn/N}) o inversa (con 1/N). */
+    function fft(re, im, inverse) {
+      const n = re.length;
+      if (n <= 1) return;
+      const T = fftTables(n), rev = T.rev;
+      for (let i = 0; i < n; i++) {
+        const j = rev[i];
+        if (j > i) {
+          let t = re[i]; re[i] = re[j]; re[j] = t;
+          t = im[i]; im[i] = im[j]; im[j] = t;
+        }
+      }
+      const sgn = inverse ? 1 : -1;
+      for (let size = 2; size <= n; size <<= 1) {
+        const half = size >> 1, step = n / size;
+        for (let i = 0; i < n; i += size) {
+          for (let k = 0; k < half; k++) {
+            const wr = T.cos[k * step], wi = sgn * T.sin[k * step];
+            const a = i + k, b = a + half;
+            const xr = re[b] * wr - im[b] * wi;
+            const xi = re[b] * wi + im[b] * wr;
+            re[b] = re[a] - xr; im[b] = im[a] - xi;
+            re[a] += xr; im[a] += xi;
+          }
+        }
+      }
+      if (inverse) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+    }
+
+    /* Copia una traza a un búfer de largo N (potencia de 2, ver fftLen) con
+     * extensión par (espejo) atenuada con un coseno: la extensión periódica
+     * que asume la FFT queda continua y no se mezcla el final de la traza
+     * con su comienzo (lo que haría el filtrado circular sin relleno). */
+    function padTrace(src, off, ns, buf, N) {
+      buf.fill(0);
+      for (let j = 0; j < ns; j++) buf[j] = src[off + j];
+      const m = Math.min(ns - 1, Math.floor((N - ns) / 2));
+      for (let k = 1; k <= m; k++) {
+        const w = 0.5 * (1 + Math.cos(Math.PI * k / (m + 1)));
+        buf[ns - 1 + k] = src[off + ns - 1 - k] * w;    // cola reflejada
+        buf[N - k] = src[off + k] * w;                  // cabeza reflejada (al final)
+      }
+    }
+
+    /* -- operaciones de traza -------------------------------------------- */
+
+    /* Inversión de polaridad (cambio de signo). */
+    function polarity(sec) {
+      checkSection(sec);
+      const out = new Float32Array(sec.data.length);
+      for (let i = 0; i < out.length; i++) out[i] = -sec.data[i];
+      return makeSection(sec, out);
+    }
+
+    /* AGC: divide cada muestra por el valor RMS (o la media del valor
+     * absoluto) en una ventana deslizante centrada de `window_ms`; cerca
+     * de los bordes la ventana se acorta. Ganancia clásica de display; ver
+     * Yilmaz (2001), Seismic Data Analysis, SEG, cap. 1 (gain). */
+    function agc(sec, p) {
+      checkSection(sec);
+      p = p || {};
+      const ns = sec.ns, nt = sec.nt, x = sec.data;
+      const unitMs = sec.domain === "depth" ? 1 : 1000;   // ventana en ms o m
+      const L = Math.max(1, Math.round(num(p.window_ms, 500, 1) / (sec.dt * unitMs)));
+      const h = Math.floor(L / 2);
+      const useAbs = p.mode === "mean_abs";
+      const out = new Float32Array(x.length);
+      const cs = new Float64Array(ns + 1);
+      // piso para no amplificar ceros: 1e-6 del RMS global
+      let g = 0;
+      for (let i = 0; i < x.length; i++) g += x[i] * x[i];
+      g = Math.sqrt(g / x.length);
+      const eps = (g > 0 ? g : 1) * 1e-6;
+      for (let t = 0; t < nt; t++) {
+        const o = t * ns;
+        cs[0] = 0;
+        for (let j = 0; j < ns; j++) {
+          const v = x[o + j];
+          cs[j + 1] = cs[j] + (useAbs ? Math.abs(v) : v * v);
+        }
+        for (let j = 0; j < ns; j++) {
+          const a = Math.max(0, j - h), b = Math.min(ns, j + h + 1);
+          const m = (cs[b] - cs[a]) / (b - a);
+          const s = useAbs ? m : Math.sqrt(Math.max(0, m));
+          out[o + j] = x[o + j] / (s + eps);
+        }
+      }
+      return makeSection(sec, out);
+    }
+
+    /* Ganancia tⁿ (divergencia esférica aproximada): x·t^n con t en s desde
+     * el cero de tiempo (t0 incluido); la primera muestra usa t = dt/2
+     * para no anularla. */
+    function tpow(sec, p) {
+      checkSection(sec);
+      const n = num(p && p.power, 2, -5, 5);
+      const ns = sec.ns, out = new Float32Array(sec.data.length);
+      const w = new Float64Array(ns);
+      for (let j = 0; j < ns; j++) {
+        const t = Math.max(sec.dt / 2, (sec.t0 || 0) + j * sec.dt);
+        w[j] = Math.pow(t, n);
+      }
+      for (let t = 0; t < sec.nt; t++) {
+        const o = t * ns;
+        for (let j = 0; j < ns; j++) out[o + j] = sec.data[o + j] * w[j];
+      }
+      return makeSection(sec, out);
+    }
+
+    /* Normalización por traza: cada traza dividida por su RMS o su máximo
+     * absoluto (una traza muerta queda en cero). */
+    function traceNorm(sec, p) {
+      checkSection(sec);
+      const useMax = p && p.mode === "max";
+      const ns = sec.ns, x = sec.data, out = new Float32Array(x.length);
+      for (let t = 0; t < sec.nt; t++) {
+        const o = t * ns;
+        let s = 0;
+        for (let j = 0; j < ns; j++) {
+          const v = x[o + j];
+          if (useMax) { if (Math.abs(v) > s) s = Math.abs(v); } else s += v * v;
+        }
+        if (!useMax) s = Math.sqrt(s / ns);
+        if (s > 0) for (let j = 0; j < ns; j++) out[o + j] = x[o + j] / s;
+      }
+      return makeSection(sec, out);
+    }
+
+    /* Respuesta de amplitud del pasabanda: pasaaltos × pasabajos de
+     * Butterworth analógicos de orden n (Butterworth, 1930, Wireless
+     * Engineer 7, 536–541), |H| = [1+(fl/f)^2n]^-½ · [1+(f/fh)^2n]^-½.
+     * Aplicada dos veces (ida y vuelta, como filtfilt) queda |H|², real y
+     * par: el filtro es de FASE CERO exacta y su orden efectivo es 2n.
+     * fl ≤ 0 → sólo pasabajos; fh ≥ Nyquist → sólo pasaaltos. */
+    function bandpassResponse(f, fl, fh, order, nyq) {
+      let h2 = 1;
+      if (fl > 0) h2 *= f <= 0 ? 0 : 1 / (1 + Math.pow(fl / f, 2 * order));
+      if (fh > 0 && fh < nyq) h2 *= 1 / (1 + Math.pow(f / fh, 2 * order));
+      return h2;   // |H|² = respuesta del par ida-vuelta
+    }
+
+    function bandpass(sec, p) {
+      checkSection(sec);
+      if (sec.domain === "depth")
+        throw new Error("bandpass in Hz needs a time section (apply it before depth conversion)");
+      p = p || {};
+      const nyq = 0.5 / sec.dt;
+      const fl = num(p.f_low, 8, 0, nyq);
+      const fh = num(p.f_high, 60, 0, nyq);
+      const order = Math.round(num(p.order, 4, 1, 12));
+      if (fl > 0 && fh > 0 && fh < nyq && fh <= fl)
+        throw new Error("bandpass: f_high must be greater than f_low");
+      // relleno ≥ 3 períodos de la frecuencia de corte más baja: cubre la
+      // respuesta al impulso del filtro sin pagar FFTs del doble de largo
+      const fmin = fl > 0 ? fl : (fh > 0 && fh < nyq ? fh : nyq);
+      const ns = sec.ns, nt = sec.nt, N = fftLen(ns, Math.max(128, 3 / (fmin * sec.dt)));
+      const H = new Float64Array(N);
+      for (let k = 0; k < N; k++) {
+        const f = (k <= N / 2 ? k : N - k) / (N * sec.dt);
+        H[k] = bandpassResponse(f, fl, fh, order, nyq);
+      }
+      const out = new Float32Array(sec.data.length);
+      const re = new Float64Array(N), im = new Float64Array(N);
+      // dos trazas reales por FFT compleja: el filtro es real y par, así
+      // que la parte real del resultado es la traza a y la imaginaria la b
+      for (let t = 0; t < nt; t += 2) {
+        padTrace(sec.data, t * ns, ns, re, N);
+        if (t + 1 < nt) padTrace(sec.data, (t + 1) * ns, ns, im, N);
+        else im.fill(0);
+        fft(re, im, false);
+        for (let k = 0; k < N; k++) { re[k] *= H[k]; im[k] *= H[k]; }
+        fft(re, im, true);
+        for (let j = 0; j < ns; j++) out[t * ns + j] = re[j];
+        if (t + 1 < nt) for (let j = 0; j < ns; j++) out[(t + 1) * ns + j] = im[j];
+      }
+      return makeSection(sec, out);
+    }
+
+    /* Espectro de amplitud promedio de la sección (para elegir el
+     * pasabanda): media sobre trazas de |FFT| con ventana de Hann.
+     * Devuelve { freq: Float64Array (Hz), amp: Float64Array, db (dB re
+     * máx.) }. maxTraces acota el costo tomando trazas espaciadas. */
+    function meanSpectrum(sec, maxTraces) {
+      checkSection(sec);
+      const ns = sec.ns, nt = sec.nt, N = nextPow2(ns);
+      const step = Math.max(1, Math.floor(nt / (maxTraces || 400)));
+      const re = new Float64Array(N), im = new Float64Array(N);
+      const acc = new Float64Array(N / 2 + 1);
+      const win = new Float64Array(ns);
+      for (let j = 0; j < ns; j++)
+        win[j] = ns > 1 ? 0.5 - 0.5 * Math.cos(2 * Math.PI * j / (ns - 1)) : 1;
+      let count = 0;
+      for (let t = 0; t < nt; t += step) {
+        re.fill(0); im.fill(0);
+        for (let j = 0; j < ns; j++) re[j] = sec.data[t * ns + j] * win[j];
+        fft(re, im, false);
+        for (let k = 0; k <= N / 2; k++) acc[k] += Math.hypot(re[k], im[k]);
+        count++;
+      }
+      const freq = new Float64Array(N / 2 + 1), db = new Float64Array(N / 2 + 1);
+      let mx = 0;
+      for (let k = 0; k <= N / 2; k++) {
+        acc[k] /= count; freq[k] = k / (N * sec.dt);
+        if (acc[k] > mx) mx = acc[k];
+      }
+      for (let k = 0; k <= N / 2; k++)
+        db[k] = mx > 0 && acc[k] > 0 ? 20 * Math.log10(acc[k] / mx) : -120;
+      return { freq: freq, amp: acc, db: db };
+    }
+
+    /* -- traza compleja (Hilbert) ---------------------------------------- */
+
+    /* Traza analítica z = x + i·H[x] por FFT (se anulan las frecuencias
+     * negativas y se duplican las positivas), con relleno espejo de 256
+     * muestras (padTrace). Base de los atributos instantáneos de Taner,
+     * Koehler & Sheriff (1979), Complex seismic trace analysis, Geophysics
+     * 44(6), 1041–1063, doi:10.1190/1.1440994. Dos trazas reales por FFT
+     * directa (a + i·b, separadas por simetría hermítica) y una inversa
+     * por traza. Llama cb(re, im, t) por traza; re/im se reutilizan. */
+    function analyticTraces(sec, cb) {
+      const ns = sec.ns, nt = sec.nt, N = fftLen(ns, 256), H2 = N / 2;
+      const zr = new Float64Array(N), zi = new Float64Array(N);
+      const re = new Float64Array(N), im = new Float64Array(N);
+      const br = new Float64Array(H2 + 1), bi = new Float64Array(H2 + 1);
+      for (let t = 0; t < nt; t += 2) {
+        const two = t + 1 < nt;
+        padTrace(sec.data, t * ns, ns, zr, N);
+        if (two) padTrace(sec.data, (t + 1) * ns, ns, zi, N); else zi.fill(0);
+        fft(zr, zi, false);
+        // espectros A (traza t) y B (traza t+1) en k = 0…N/2
+        re.fill(0); im.fill(0);
+        for (let k = 0; k <= H2; k++) {
+          const m = (N - k) % N;
+          const w = (k === 0 || k === H2) ? 1 : 2;   // traza analítica
+          re[k] = w * (zr[k] + zr[m]) / 2; im[k] = w * (zi[k] - zi[m]) / 2;
+          br[k] = w * (zi[k] + zi[m]) / 2; bi[k] = -w * (zr[k] - zr[m]) / 2;
+        }
+        fft(re, im, true);
+        cb(re, im, t);
+        if (two) {
+          re.fill(0); im.fill(0);
+          for (let k = 0; k <= H2; k++) { re[k] = br[k]; im[k] = bi[k]; }
+          fft(re, im, true);
+          cb(re, im, t + 1);
+        }
+      }
+    }
+
+    function needTime(sec, what) {
+      if (sec.domain === "depth")
+        throw new Error(what + " needs a time section (compute it before depth conversion)");
+    }
+
+    /* Envolvente (amplitud instantánea, "reflection strength"): |z|. */
+    function envelope(sec) {
+      checkSection(sec);
+      const ns = sec.ns, out = new Float32Array(sec.data.length);
+      analyticTraces(sec, function (re, im, t) {
+        for (let j = 0; j < ns; j++) out[t * ns + j] = Math.hypot(re[j], im[j]);
+      });
+      return makeSection(sec, out, "envelope");
+    }
+
+    /* Fase instantánea en grados (−180…180]: atan2(H[x], x). */
+    function instPhase(sec) {
+      checkSection(sec);
+      const ns = sec.ns, out = new Float32Array(sec.data.length);
+      analyticTraces(sec, function (re, im, t) {
+        for (let j = 0; j < ns; j++)
+          out[t * ns + j] = Math.atan2(im[j], re[j]) * 180 / Math.PI;
+      });
+      return makeSection(sec, out, "phase");
+    }
+
+    /* Coseno de la fase instantánea: x/|z|, en [−1, 1]; independiente de
+     * la amplitud, resalta la continuidad de los reflectores débiles. Donde
+     * la envolvente es despreciable (< 1e-7 del máximo) vale 0. */
+    function cosPhase(sec) {
+      checkSection(sec);
+      const ns = sec.ns, out = new Float32Array(sec.data.length);
+      let mx = 0;
+      for (let i = 0; i < sec.data.length; i++) {
+        const a = Math.abs(sec.data[i]); if (a > mx) mx = a;
+      }
+      const floor = mx * 1e-7;
+      analyticTraces(sec, function (re, im, t) {
+        for (let j = 0; j < ns; j++) {
+          const e = Math.hypot(re[j], im[j]);
+          let c = e > floor ? re[j] / e : 0;
+          out[t * ns + j] = c > 1 ? 1 : (c < -1 ? -1 : c);
+        }
+      });
+      return makeSection(sec, out, "cosphase");
+    }
+
+    /* Frecuencia instantánea (Hz): derivada temporal de la fase, como el
+     * promedio de los incrementos de fase hacia adelante y hacia atrás,
+     * arg(z[j+1]·conj z[j]) / (2π·dt) — sin desenrollar la fase, en
+     * [−Nyquist, Nyquist]. Opcionalmente suavizada con pesos de la
+     * envolvente al cuadrado en una ventana de `smooth_ms`, lo que atenúa
+     * los picos espurios en los mínimos de envolvente (Taner et al., 1979). */
+    function instFreq(sec, p) {
+      checkSection(sec);
+      needTime(sec, "instantaneous frequency");
+      const ns = sec.ns, dt = sec.dt, out = new Float32Array(sec.data.length);
+      const L = Math.round(num(p && p.smooth_ms, 20, 0, 1000) / 1000 / dt);
+      const h = Math.floor(L / 2);
+      const f = new Float64Array(ns), w = new Float64Array(ns);
+      const cf = new Float64Array(ns + 1), cw = new Float64Array(ns + 1);
+      const k = 1 / (2 * Math.PI * dt);
+      analyticTraces(sec, function (re, im, t) {
+        for (let j = 0; j < ns; j++) {
+          let s = 0, c = 0;
+          if (j + 1 < ns) {   // arg(z[j+1]·conj z[j])
+            s += Math.atan2(im[j + 1] * re[j] - re[j + 1] * im[j],
+                            re[j + 1] * re[j] + im[j + 1] * im[j]); c++;
+          }
+          if (j > 0) {
+            s += Math.atan2(im[j] * re[j - 1] - re[j] * im[j - 1],
+                            re[j] * re[j - 1] + im[j] * im[j - 1]); c++;
+          }
+          f[j] = c ? s / c * k : 0;
+          w[j] = re[j] * re[j] + im[j] * im[j];
+        }
+        if (h > 0) {
+          cf[0] = 0; cw[0] = 0;
+          for (let j = 0; j < ns; j++) { cf[j + 1] = cf[j] + f[j] * w[j]; cw[j + 1] = cw[j] + w[j]; }
+          for (let j = 0; j < ns; j++) {
+            const a = Math.max(0, j - h), b = Math.min(ns, j + h + 1);
+            const sw = cw[b] - cw[a];
+            out[t * ns + j] = sw > 0 ? (cf[b] - cf[a]) / sw : f[j];
+          }
+        } else for (let j = 0; j < ns; j++) out[t * ns + j] = f[j];
+      });
+      return makeSection(sec, out, "frequency");
+    }
+
+    /* -- registro de operaciones ----------------------------------------- */
+
+    /* Cada paramétro: { key, label, def, min, max, step } numérico o
+     * { key, label, def, options: [[valor, etiqueta]…] }. `slow`: muestra
+     * progreso. `output`: tipo del resultado si cambia (atributos). */
+    const OPS = {
+      polarity: { label: "Invert polarity", group: "Gain", params: [], run: polarity },
+      agc: { label: "AGC", group: "Gain", run: agc, params: [
+        { key: "window_ms", label: "Window (ms)", def: 500, min: 4, max: 5000, step: 10,
+          title: "Length of the sliding window; short windows equalize strongly." },
+        { key: "mode", label: "Measure", def: "rms",
+          options: [["rms", "RMS"], ["mean_abs", "Mean |a|"]] }] },
+      tpow: { label: "Gain tⁿ", group: "Gain", run: tpow, params: [
+        { key: "power", label: "Power n", def: 2, min: -5, max: 5, step: 0.1,
+          title: "Multiplies by t^n (t in s): compensates spherical divergence." }] },
+      tracenorm: { label: "Trace normalization", group: "Gain", run: traceNorm, params: [
+        { key: "mode", label: "Divide by", def: "rms",
+          options: [["rms", "Trace RMS"], ["max", "Trace max |a|"]] }] },
+      bandpass: { label: "Bandpass (Butterworth, zero phase)", group: "Filter",
+        run: bandpass, params: [
+        { key: "f_low", label: "Low cut (Hz)", def: 8, min: 0, max: 500, step: 1,
+          title: "Corner of the high-pass (−6 dB after the zero-phase pass); 0 = no low cut." },
+        { key: "f_high", label: "High cut (Hz)", def: 60, min: 0, max: 1000, step: 1,
+          title: "Corner of the low-pass (−6 dB after the zero-phase pass); at or above Nyquist = no high cut." },
+        { key: "order", label: "Order", def: 4, min: 1, max: 12, step: 1,
+          title: "Butterworth order of each side; zero phase doubles it (forward–backward)." }] },
+      envelope: { label: "Envelope", group: "Attributes", run: envelope, params: [],
+                  output: "envelope" },
+      phase: { label: "Instantaneous phase", group: "Attributes", run: instPhase,
+               params: [], output: "phase" },
+      cosphase: { label: "Cosine of instantaneous phase", group: "Attributes",
+                  run: cosPhase, params: [], output: "cosphase" },
+      instfreq: { label: "Instantaneous frequency", group: "Attributes", run: instFreq,
+                  output: "frequency", params: [
+        { key: "smooth_ms", label: "Smoothing (ms)", def: 20, min: 0, max: 1000, step: 4,
+          title: "Envelope-weighted average window; 0 = raw." }] },
+    };
+
+    function defaults(op) {
+      const d = {};
+      for (const q of (OPS[op] ? OPS[op].params : [])) d[q.key] = q.def;
+      return d;
+    }
+
+    /* Cadena válida: pasos conocidos, parámetros completados con los
+     * defaults y recortados a sus rangos. Un paso desconocido es error. */
+    function normalizeChain(chain) {
+      if (!Array.isArray(chain)) throw new Error("processing chain must be a list of steps");
+      return chain.map(function (s, i) {
+        if (!s || !OPS[s.op]) throw new Error("step " + (i + 1) + ": unknown operation \"" +
+                                              (s && s.op) + "\"");
+        const p = defaults(s.op), given = s.params || {};
+        for (const q of OPS[s.op].params) {
+          if (!(q.key in given)) continue;
+          if (q.options) {
+            if (q.options.some(o => o[0] === given[q.key])) p[q.key] = given[q.key];
+          } else p[q.key] = num(given[q.key], q.def, q.min, q.max);
+        }
+        return { op: s.op, params: p, on: s.on !== false };
+      });
+    }
+
+    /* Aplica la cadena en orden. progress(i, n, label) antes de cada paso. */
+    function applyChain(sec, chain, progress) {
+      checkSection(sec);
+      const steps = normalizeChain(chain).filter(s => s.on);
+      let cur = sec;
+      for (let i = 0; i < steps.length; i++) {
+        if (progress) progress(i, steps.length, OPS[steps[i].op].label);
+        cur = OPS[steps[i].op].run(cur, steps[i].params);
+      }
+      if (progress) progress(steps.length, steps.length, "done");
+      return cur;
+    }
+
+    /* -- escala de display ----------------------------------------------- */
+
+    /* Rango de color: amplitud y coseno → simétrico en torno a 0 con el
+     * percentil `clipPct` de |x|; fase → ±180 fijo; atributos positivos →
+     * percentiles (100−clip, clip). Percentiles sobre ≤ 200 000 muestras
+     * espaciadas (exacto para secciones chicas, estable para las grandes). */
+    function displayRange(sec, clipPct) {
+      const c = num(clipPct, 98, 50, 100);
+      if (sec.kind === "phase") return { lo: -180, hi: 180 };
+      if (sec.kind === "cosphase" && c >= 100) return { lo: -1, hi: 1 };
+      const x = sec.data, n = x.length;
+      const step = Math.max(1, Math.floor(n / 200000));
+      const v = [];
+      const sym = sec.kind === "amplitude" || sec.kind === "cosphase";
+      for (let i = 0; i < n; i += step) {
+        const a = x[i];
+        if (isFinite(a)) v.push(sym ? Math.abs(a) : a);
+      }
+      if (!v.length) return { lo: -1, hi: 1 };
+      v.sort((a, b) => a - b);
+      const at = q => v[Math.max(0, Math.min(v.length - 1, Math.floor(q / 100 * (v.length - 1) + 0.5)))];
+      if (sym) {
+        const m = at(c) || v[v.length - 1] || 1;
+        return { lo: -m, hi: m };
+      }
+      let lo = at(100 - c), hi = at(c);
+      if (!(hi > lo)) hi = lo + 1;
+      return { lo: lo, hi: hi };
+    }
+
+    /* Índice de paleta 0..255 por filas de imagen (index[j*nt + col]),
+     * el formato de SW.segy (recoloreo, PNG). gain > 1 satura antes. */
+    function toIndex(sec, lo, hi, gain, reverse) {
+      const nt = sec.nt, ns = sec.ns, x = sec.data;
+      const g = num(gain, 1, 0.01, 100);
+      const mid = (lo + hi) / 2, half = (hi - lo) / 2 || 1;
+      const idx = new Uint8Array(nt * ns);
+      for (let t = 0; t < nt; t++) {
+        const col = reverse ? nt - 1 - t : t;
+        for (let j = 0; j < ns; j++) {
+          const a = x[t * ns + j];
+          let v = isFinite(a) ? ((a - mid) / half * g + 1) * 127.5 : 127.5;
+          idx[j * nt + col] = v < 0 ? 0 : (v > 255 ? 255 : (v | 0));
+        }
+      }
+      return idx;
+    }
+
+    /* -- sintético ------------------------------------------------------- */
+
+    /* PRNG reproducible (mulberry32) y normal por Box–Muller. */
+    function rng(seed) {
+      let a = seed >>> 0;
+      const u = function () {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      u.normal = function () {
+        let r = 0, s = 0;
+        while (r === 0) r = u();
+        s = u();
+        return Math.sqrt(-2 * Math.log(r)) * Math.cos(2 * Math.PI * s);
+      };
+      return u;
+    }
+
+    function ricker(t, f) {
+      const a = Math.PI * Math.PI * f * f * t * t;
+      return (1 - 2 * a) * Math.exp(-a);
+    }
+
+    /* Línea sintética en tiempo: capas plegadas (anticlinal-sinclinal) con
+     * una falla normal y una inversa, ondícula de Ricker, ruido aleatorio
+     * gaussiano y una banda de ruido coherente inclinado (tren lineal de
+     * baja frecuencia). Devuelve { clean, noisy, faults, … } con secciones
+     * de igual geometría. Por defecto 300 trazas × 751 muestras a 4 ms
+     * (3 s), 25 m entre trazas. Determinístico (seed). */
+    function synthetic(opts) {
+      opts = opts || {};
+      const nt = opts.nt || 300, ns = opts.ns || 751, dt = opts.dt || 0.004;
+      const dx = opts.dx || 25, f0 = opts.f0 || 25;
+      const R = rng(opts.seed === undefined ? 1979 : opts.seed);
+      const snr = opts.snr === undefined ? 2 : opts.snr;
+      const L = nt * dx;
+      // horizontes (tiempo en s en x) + coeficientes de reflexión
+      const nLayers = opts.layers || 16;
+      const layers = [];
+      for (let k = 0; k < nLayers; k++)
+        layers.push({ t: 0.3 + k * (2.3 / nLayers) + 0.03 * (R() - 0.5),
+                      rc: (R() < 0.5 ? -1 : 1) * (0.4 + 0.6 * R()) });
+      // fallas: posición en x del corte con t = 0 y rumbo dt/dx (s/m)
+      const faults = [
+        { type: "normal", x0: 0.33 * L, slope: 0.0016, throw_s: 0.08 },
+        { type: "reverse", x0: 0.70 * L, slope: -0.0016, throw_s: 0.07 },
+      ];
+      // fallas planas: punto (x, t) en la falla ↔ x = x0 + t/slope
+      // (normal buza hacia +x, inversa hacia −x: el bloque colgante
+      // queda a la derecha / izquierda respectivamente)
+      const faultX = (F, t) => F.x0 + t / F.slope;
+      const fold = (x, t) => 0.12 * Math.sin(2 * Math.PI * x / (0.6 * L)) * (0.5 + t / 3);
+      function horizonTime(x, base) {
+        let t = base + fold(x, base);
+        for (const F of faults) {
+          const hanging = F.slope > 0 ? x > faultX(F, t) : x < faultX(F, t);
+          if (hanging) t += F.type === "normal" ? F.throw_s : -F.throw_s;
+        }
+        return t;
+      }
+      const clean = new Float32Array(nt * ns);
+      const half = 1.5 / f0;                 // soporte de la Ricker
+      for (let i = 0; i < nt; i++) {
+        const x = (i + 0.5) * dx;
+        for (const lay of layers) {
+          const th = horizonTime(x, lay.t);
+          const j0 = Math.max(0, Math.floor((th - half) / dt));
+          const j1 = Math.min(ns - 1, Math.ceil((th + half) / dt));
+          for (let j = j0; j <= j1; j++) clean[i * ns + j] += lay.rc * ricker(j * dt - th, f0);
+        }
+      }
+      let rms = 0;
+      for (let i = 0; i < clean.length; i++) rms += clean[i] * clean[i];
+      rms = Math.sqrt(rms / clean.length) || 1;
+      const randomNoise = new Float32Array(nt * ns);
+      for (let i = 0; i < randomNoise.length; i++) randomNoise[i] = R.normal() * rms / snr;
+      // ruido coherente inclinado: tren de 12 Hz con lentitud 0.6 ms/m
+      // entre 1.2 y 2.0 s (inclinación aparente ~37° con 25 m y 4 ms)
+      const coherent = new Float32Array(nt * ns);
+      const p = 0.0006, fc = 12, tA = 1.2, tB = 2.0;
+      for (let i = 0; i < nt; i++) {
+        const x = (i + 0.5) * dx;
+        for (let j = 0; j < ns; j++) {
+          const t = j * dt;
+          if (t < tA || t > tB) continue;
+          const w = Math.sin(Math.PI * (t - tA) / (tB - tA));
+          coherent[i * ns + j] = 0.8 * rms * w * Math.sin(2 * Math.PI * fc * (t - p * x));
+        }
+      }
+      const noisy = new Float32Array(nt * ns);
+      for (let i = 0; i < noisy.length; i++) noisy[i] = clean[i] + randomNoise[i] + coherent[i];
+      const sec = d => ({ data: d, nt: nt, ns: ns, dt: dt, t0: 0, domain: "time",
+                          kind: "amplitude" });
+      return { clean: sec(clean), noisy: sec(noisy), random: sec(randomNoise),
+               coherent: sec(coherent), dx: dx, f0: f0,
+               faults: faults.map(F => ({ type: F.type, x0: F.x0, slope: F.slope,
+                                           throw_s: F.throw_s })),
+               faultTraceAt: function (F, t) { return faultX(F, t) / dx - 0.5; } };
+    }
+
+    return { OPS: OPS, defaults: defaults, normalizeChain: normalizeChain,
+             applyChain: applyChain, fft: fft, nextPow2: nextPow2,
+             polarity: polarity, agc: agc, tpow: tpow, traceNorm: traceNorm,
+             bandpass: bandpass, bandpassResponse: bandpassResponse,
+             meanSpectrum: meanSpectrum, envelope: envelope, instPhase: instPhase,
+             cosPhase: cosPhase, instFreq: instFreq,
+             displayRange: displayRange, toIndex: toIndex,
+             synthetic: synthetic, rng: rng, ricker: ricker };
+  }
+
+  SW.seis = seisFactory();
+  SW.seis.factorySource = seisFactory.toString();
 })();
 
 /* ==== js/io/shapefile.js ====
