@@ -22,7 +22,8 @@ python3 -m http.server 8080   # then open http://localhost:8080
 Oriented for both desktop (mouse + keyboard) and tablet (touch + pencil):
 
 - **Header** — logo, document name, file (new/open/save/save as), image
-  import, data import (shapefile/SEG-Y), section setup, SVG/PNG/JPG export, **Versions** (drop-down list of
+  import, data import (shapefile/SEG-Y), map, 3D view and DEM topography, **Export** (menu: SVG, PNG,
+  JPG, 3D shapefile), **Versions** (drop-down list of
   saved snapshots), and toggles for the tool rail, side panels, fullscreen
   and settings.
 - **Second bar** — vertical exaggeration, zoom, zoom-to-extent, icon
@@ -36,8 +37,8 @@ Oriented for both desktop (mouse + keyboard) and tablet (touch + pencil):
   flexural-slip unfolding); **Forward modeling** (Parallel flow, Bend fold,
   Propagation, Trishear, Simple shear). Each tool's options appear only
   while it is active.
-- **Canvas** — the section itself; floating Undo/Redo and Finish/Discard/
-  Delete buttons on the top left.
+- **Canvas** — the section itself; Undo/Redo, Finish/Discard/
+  Delete and zoom buttons in a strip on its left, clear of the elevation axis.
 - **Side panels** (right, collapsible) — Properties of the current
   selection, Units, Unit polygons, Images & scale and a Line-Length table.
 - **Footer** — live readouts: cursor position, elevation, scale status,
@@ -75,8 +76,13 @@ Drawing and editing helpers:
   axis — with Shift for 15° steps, and a live angle/scale readout.
 
 On touch devices (or a mouse+touchscreen hybrid), controls grow to
-44px-class tap targets automatically; below ~1250px wide the header
-collapses to icon-only buttons so it still fits in one row.
+44px-class tap targets automatically. The header always fits: below 1240px
+it drops the app name, below 1060px the button labels, and below 720px (phones)
+it takes two rows and the tool rail and side panels open over the section, one
+at a time.
+
+**Settings** (gear) — default symbols grouped by type with a live preview,
+keyboard shortcuts and About. Changes apply and are saved as you edit.
 
 ## Data
 
