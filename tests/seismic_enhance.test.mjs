@@ -430,3 +430,24 @@ test("SEG-Y export of a depth section: interval in m×1000, headers otherwise in
   }
   assert.throws(() => SW.segy.write(orig, Object.assign({}, z, { nt: z.nt - 1 })), /traces/);
 });
+
+test("line orientation from header coordinates: West/South on the left", async () => {
+  const mk = pts => ({ n_traces: pts.length, coords: Float64Array.from(pts.flat()) });
+  const line = (x0, y0, x1, y1, n = 50) =>
+    mk(Array.from({ length: n }, (_, i) => [x0 + (x1 - x0) * i / (n - 1), y0 + (y1 - y0) * i / (n - 1)]));
+  const we = SW.segy.lineOrientation(line(0, 0, 1000, 100));
+  assert.equal(we.flip, false); assert.equal(we.left, "West"); assert.equal(we.from, "W");
+  const ew = SW.segy.lineOrientation(line(258979.5, 5979969.28, 243622, 5988698.88));   // ESTA4a006
+  assert.equal(ew.flip, true); assert.equal(ew.from, "ESE"); assert.equal(ew.to, "WNW");
+  assert.ok(Math.abs(ew.azimuth - 299.6) < 0.2);
+  const ns = SW.segy.lineOrientation(line(0, 5000, 300, 0));
+  assert.equal(ns.ew, false); assert.equal(ns.flip, true); assert.equal(ns.left, "South");
+  assert.equal(SW.segy.lineOrientation(line(5, 5, 5, 5)), null);
+  assert.equal(SW.segy.lineOrientation({ n_traces: 10, coords: null }), null);
+  // una traza suelta con coordenada mala en un extremo no cambia el sentido
+  const bad = line(0, 0, 1000, 0, 200); bad.coords[0] = 5e6;
+  assert.equal(SW.segy.lineOrientation(bad).flip, false);
+  // la sintética corre de W a E: no se invierte
+  const d = await SW.segy.read(synthFile());
+  assert.equal(SW.segy.lineOrientation(d).flip, false);
+});

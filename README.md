@@ -159,7 +159,9 @@ For interpretation of 2D post-stack lines, not for re-processing them.
 steps on the original amplitudes (kept in the browser's IndexedDB; if they
 are missing the panel asks for the `.sgy` again). Every step is a pure
 function: the original is never changed, and **Create image** adds the result
-as a new image in the same place. Slow steps run in a Web Worker with a
+as a new image in the same place, named with a 3-letter prefix for the last
+step (AGC-, BPF-, ENV-, COS-, COH-, FXD-, FKF-, DIP-, SOF-, DEP-…). A locked
+image (🔒) cannot be moved, resized, recalibrated or deleted with Del. Slow steps run in a Web Worker with a
 progress bar and can be cancelled. **Synthetic SEG-Y** (Images panel) loads a
 test line with folded layers, a normal and a reverse fault, random noise and a
 dipping coherent noise train.
@@ -168,7 +170,12 @@ dipping coherent noise train.
 samples, interval, format, CDP / trace / coordinate ranges and trace spacing,
 lets you choose the coordinate bytes (auto: CDP X/Y 181/185, else source
 73/77; source; group 81/85; or custom bytes, scalar at byte 71) and flip the
-display polarity.
+display polarity. It also reads the line direction from the first and last traces
+(azimuth, e.g. "ESE → WNW") and, unless you choose "As recorded", places the
+line with West on the left (South on the left for N–S lines); SEG-Y traces are
+stored in acquisition order, which may run East → West. On an existing
+section trace the trace sets the direction. **Import image** also accepts
+`.sgy`/`.segy`.
 
 **Levels.** Steps are labelled by how much they can change the
 interpretation:

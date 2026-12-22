@@ -1332,7 +1332,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 window.SW = window.SW || {};
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.41.0",
+  version: "0.43.0",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1344,6 +1344,15 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.43.0", date: "2026-12-22", highlights: [
+      "SEG-Y import checks the line direction from the header coordinates " +
+        "and, by default, puts West on the left (South for N–S lines); lines " +
+        "recorded East → West were shown mirrored. Import image (header and " +
+        "Images panel) also takes .sgy/.segy files.",
+      "Processed seismic images are named with a 3-letter prefix for the " +
+        "process (COH-, BPF-, SOF-…). A locked image can no longer be " +
+        "rescaled by calibration or deleted with Del / right click.",
+    ] },
     { version: "0.41.0", date: "2026-12-21", highlights: [
       "Seismic processing (Images → Process…): a chain of steps on the " +
         "original SEG-Y amplitudes, split into Basic (gain, zero-phase " +
@@ -6130,11 +6139,13 @@ SW.scale = (function () {
         });
 
         const targetOpts = [];
-        if (img)
+        // una imagen bloqueada no se reescala sola: sólo "todo" (que la
+        // mueve junto con el dibujo, sin desregistrarla)
+        if (img && !img.locked)
           targetOpts.push({ value: "image",
                             label: "The image (" + (img.name || "image") + ")" });
         targetOpts.push({ value: "all", label: "Everything in the section" });
-        targetSel = U.select(targetOpts, img ? "image" : "all");
+        targetSel = U.select(targetOpts, img && !img.locked ? "image" : "all");
         U.row(body, "Apply to", targetSel,
               "\"The image\" resizes the picture so the segment matches the " +
               "real length. \"Everything\" rescales lines, dips and images " +
@@ -6218,6 +6229,8 @@ SW.scale = (function () {
     } else {
       const img = SW.model.getImage(req.imageId);
       if (!img) return { ok: false, error: "The image is gone." };
+      if (img.locked)
+        return { ok: false, error: "The image is locked: unlock it (Images panel or Properties) to rescale it." };
       const before = { s_left: img.s_left, s_right: img.s_right,
                        z_top: img.z_top, z_bottom: img.z_bottom };
       const after = transformedBBox(img, axis, a, b);
@@ -8540,7 +8553,9 @@ window.SW = window.SW || {};
     const lines = SW.view.selectedLines();
     const removableLines = lines.filter(l => !l.locked);
     const dipIds = sel.filter(r => r.type === "dip").map(r => r.id);
-    const imgIds = sel.filter(r => r.type === "image").map(r => r.id);
+    const selImgs = sel.filter(r => r.type === "image").map(r => SW.model.getImage(r.id)).filter(Boolean);
+    const imgIds = selImgs.filter(im => !im.locked).map(im => im.id);
+    const lockedImgs = selImgs.length - imgIds.length;
     const barIds = sel.filter(r => r.type === "scalebar").map(r => r.id);
 
     const redo = [], undoOps = [];
@@ -8583,9 +8598,11 @@ window.SW = window.SW || {};
     }
 
     if (!count) {
-      SW.view.status(lines.length
-        ? "Nothing deleted: the " + lines.length +
-          " selected line(s) are locked"
+      SW.view.status(lines.length || lockedImgs
+        ? "Nothing deleted: the selected " +
+          (lines.length ? lines.length + " line(s)" : "") +
+          (lines.length && lockedImgs ? " and " : "") +
+          (lockedImgs ? lockedImgs + " image(s)" : "") + " are locked"
         : "Nothing to delete: no selection");
       return;
     }
@@ -11092,6 +11109,11 @@ window.SW = window.SW || {};
     return ref ? SW.model.getImage(ref.id) : null;
   }
 
+  function lockedNote(img) {
+    SW.view.status("\"" + (img.name || "image") + "\" is locked: unlock it " +
+                   "(🔒 in Images, or Properties) to delete it, or use × in Images.");
+  }
+
   function handlePositions(img) {
     const midS = (img.s_left + img.s_right) / 2;
     const midZ = (img.z_top + img.z_bottom) / 2;
@@ -11156,6 +11178,10 @@ window.SW = window.SW || {};
       }
       if (e.button !== 0) return;
       const img = selectedImage();
+      if (img && img.locked && hitHandle(img, pos)) {
+        SW.view.status("\"" + (img.name || "image") + "\" is locked: unlock it " +
+                       "(🔒 in Images, or Properties) to move or resize it.");
+      }
       if (img && !img.locked) {
         const hit = hitHandle(img, pos);
         if (hit) {
@@ -11176,7 +11202,8 @@ window.SW = window.SW || {};
     onClick: function (e, pos) {
       if (e.button === 2) {
         const img = selectedImage();
-        if (img) SW.actions.deleteImage(img);
+        if (img && img.locked) lockedNote(img);
+        else if (img) SW.actions.deleteImage(img);
         return;
       }
       if (e.button !== 0) return;
@@ -11232,6 +11259,7 @@ window.SW = window.SW || {};
     onKey: function (e) {
       if (e.key === "Delete" || e.key === "Backspace") {
         const img = selectedImage();
+        if (img && img.locked) { lockedNote(img); return true; }
         if (img) { SW.actions.deleteImage(img); return true; }
         return false;
       }
@@ -11402,6 +11430,10 @@ window.SW = window.SW || {};
   }
 
   SW.actions.importImageFile = function (f, opts) {
+    if (f && /\.(sgy|segy)$/i.test(f.name || "") && SW.actions.importSegyFile) {
+      SW.actions.importSegyFile(f);
+      return;
+    }
     if (!f) return;
     SW.view.status("Reading " + f.name + "…");
     SW.rasters.loadPicture(f).then(function (pic) {
@@ -11420,7 +11452,8 @@ window.SW = window.SW || {};
   SW.actions.importImage = function () {
     const inp = document.createElement("input");
     inp.type = "file";
-    inp.accept = IMG_ACCEPT;
+    // también SEG-Y: el mismo botón importa la línea sísmica como imagen
+    inp.accept = IMG_ACCEPT + ",.sgy,.segy";
     inp.addEventListener("change", function () {
       SW.actions.importImageFile(inp.files && inp.files[0]);
     });
@@ -12502,7 +12535,44 @@ SW.actions = SW.actions || {};
    * queda georreferenciado (y exportable a shapefile 3D). crsText: .prj/WKT
    * del CRS de las cabeceras ("" = desconocido); con unidades de arco
    * (coord_units 2/3) son grados WGS84. */
-  function traceFromHeaders(data, crsText) {
+  /* Orientación de la línea según las coordenadas de cabecera: azimut de la
+   * primera a la última traza y si, tal como viene grabada (primera traza a
+   * la izquierda), queda al revés de la convención de los perfiles: Oeste a
+   * la izquierda en líneas de rumbo E–W, Sur a la izquierda en líneas N–S.
+   * null si no hay coordenadas útiles. */
+  const COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+                   "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+  function lineOrientation(data) {
+    const c = data && data.coords, n = data ? data.n_traces : 0;
+    if (!c || n < 2) return null;
+    // extremos = mediana del 5 % de cada lado, para que una traza suelta
+    // con coordenada mala no decida el sentido
+    const k = Math.max(1, Math.floor(n / 20));
+    const med = v => { v.sort((p, q) => p - q); const h = v.length >> 1;
+                       return v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2; };
+    const mean = function (i0, i1) {
+      const xs = [], ys = [];
+      for (let i = i0; i < i1; i++) {
+        const X = c[2 * i], Y = c[2 * i + 1];
+        if (isFinite(X) && isFinite(Y)) { xs.push(X); ys.push(Y); }
+      }
+      return xs.length ? [med(xs), med(ys)] : null;
+    };
+    const a = mean(0, k), b = mean(n - k, n);
+    if (!a || !b) return null;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    if (!(Math.hypot(dx, dy) > 0)) return null;
+    const az = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+    const name = v => COMPASS[Math.round(v / 22.5) % 16];
+    const ew = Math.abs(dx) >= Math.abs(dy);
+    // al revés si la primera traza está al E (línea E–W) o al N (línea N–S)
+    const flip = ew ? dx < 0 : dy < 0;
+    return { azimuth: az, from: name((az + 180) % 360), to: name(az),
+             ew: ew, flip: flip, left: ew ? "West" : "South",
+             right: ew ? "East" : "North" };
+  }
+
+  function traceFromHeaders(data, crsText, flip) {
     const c = data.coords, n = data.n_traces;
     let crs;
     if (data.coord_units === 2 || data.coord_units === 3) {
@@ -12513,6 +12583,7 @@ SW.actions = SW.actions || {};
     for (let i = 0; i < n; i++)
       if (isFinite(c[2 * i]) && isFinite(c[2 * i + 1])) pts.push([c[2 * i], c[2 * i + 1]]);
     if (pts.length < 2) throw new Error("the trace headers have no usable coordinates");
+    if (flip) pts.reverse();          // la traza parte en el extremo W (o S)
     let len = 0;
     for (let i = 1; i < pts.length; i++)
       len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
@@ -12631,7 +12702,8 @@ SW.actions = SW.actions || {};
     const totalMs = data.n_samples * data.dt_ms;
     const onTrace = placeOnTrace(data);
     let paletteSel, clipInp, gainInp, spaceInp, placeSel, domSel, velInp,
-        datumInp, delayChk, crsSel, zoneInp, hemiSel, wktInp, syncCrs, polChk;
+        datumInp, delayChk, crsSel, zoneInp, hemiSel, wktInp, syncCrs, polChk,
+        orientSel;
     const names = paletteNames();
     U.modal({
       title: "Import SEG-Y — " + String(f.name || "seismic line"),
@@ -12774,6 +12846,32 @@ SW.actions = SW.actions || {};
           wktInp.parentNode.style.display = crsSel.value === "wkt" ? "" : "none";
         };
         crsSel.addEventListener("change", syncCrs);
+        // sentido de la línea (E–W): con "On the section trace" lo fija la
+        // traza; en los otros dos modos se elige aquí
+        const orient = lineOrientation(data);
+        orientSel = null;
+        if (orient) {
+          orientSel = U.select([
+            { value: "conv", label: orient.left + " on the left" +
+              (orient.flip ? " (flip: first trace on the right)" : " (as recorded)") },
+            { value: "rec", label: "As recorded: first trace on the left" +
+              (orient.flip ? " (" + orient.right + " on the left)" : "") }],
+            "conv");
+          const orRow = U.row(body, "Orientation", orientSel,
+            "Section convention: West on the left for E–W lines, South on the " +
+            "left for N–S lines. SEG-Y traces are stored in acquisition order, " +
+            "which may run the other way.");
+          const orNote = U.note(body, "Line from " + orient.from + " to " + orient.to +
+            " (azimuth " + orient.azimuth.toFixed(0) + "°, first → last trace)." +
+            (orient.flip ? " ⚠ Recorded " + orient.right + " → " + orient.left +
+              ": as recorded, " + orient.right + " would be on the left." : ""));
+          const syncOrient = function () {
+            const on = placeSel.value !== "trace";
+            for (const el of [orRow, orNote]) if (el && el.style) el.style.display = on ? "" : "none";
+          };
+          placeSel.addEventListener("change", syncOrient);
+          syncOrient();
+        }
         if (onTrace)
           U.note(body, "On the trace: " + (onTrace.s0 / 1000).toFixed(2) +
             " → " + (onTrace.s1 / 1000).toFixed(2) + " km; the line runs up " +
@@ -12824,6 +12922,9 @@ SW.actions = SW.actions || {};
           const spacing = Math.max(0.1, +spaceInp.value || 25);
           let s0 = 0, s1 = data.n_traces * spacing, placement = "spacing";
           let newTrace = null;
+          const flip = !!(orientSel && orientSel.value === "conv" &&
+                          lineOrientation(data).flip);
+          if (flip) { s0 = s1; s1 = 0; }
           if (placeSel.value === "trace" && onTrace) {
             s0 = onTrace.s0; s1 = onTrace.s1; placement = "trace";
           } else if (placeSel.value === "georef") {
@@ -12833,9 +12934,10 @@ SW.actions = SW.actions || {};
               if (!(z >= 1 && z <= 60)) { SW.view.status("UTM zone must be 1–60."); return false; }
               text = utmWkt(z, hemiSel.value === "S");
             } else if (crsSel.value === "wkt") text = wktInp.value.trim();
-            try { newTrace = traceFromHeaders(data, text); }
+            try { newTrace = traceFromHeaders(data, text, flip); }
             catch (err) { SW.view.status("SEG-Y: " + err.message); return false; }
-            s0 = 0; s1 = newTrace.length; placement = "trace";
+            s0 = flip ? newTrace.length : 0; s1 = flip ? 0 : newTrace.length;
+            placement = "trace";
           }
           doRender(f, data, {
             palette: paletteSel.value,
@@ -12938,7 +13040,7 @@ SW.actions = SW.actions || {};
     });
   };
 
-  SW.segy = { read, write, build, setCoordBytes, coordsFromHeaders,
+  SW.segy = { read, write, build, setCoordBytes, coordsFromHeaders, lineOrientation,
               floatToIbm, ibmToFloat, textLines, renderAmplitude,
               pngFromIndex, canvasFromIndex, lutFor, indexToBase64, base64ToIndex, paletteNames,
               hasPalette, FORMAT_NAME };
@@ -14511,6 +14613,22 @@ SW.seisRun = (function () {
                   bandpass: "bp", envelope: "env", phase: "phase",
                   cosphase: "cosφ", instfreq: "freq", coherence: "coh",
                   fxdecon: "fx", fk: "fk", dip: "dip", sof: "sof", depth: "z" };
+  /* Prefijo de 3 letras del nombre de la imagen creada: abrevia el último
+   * paso activo, que es lo que la imagen muestra ("COH-linea"). La cadena
+   * completa queda en calibration_meta.chain y en la barra de estado. */
+  const PREFIX = { polarity: "POL", agc: "AGC", tpow: "TPG", tracenorm: "TRN",
+                   bandpass: "BPF", envelope: "ENV", phase: "PHA",
+                   cosphase: "COS", instfreq: "IFR", coherence: "COH",
+                   fxdecon: "FXD", fk: "FKF", dip: "DIP", sof: "SOF", depth: "DEP" };
+  function derivedName(base, chain) {
+    const on = chain.filter(s => s.on !== false);
+    const last = on.length ? on[on.length - 1].op : null;
+    const pre = last ? (PREFIX[last] || String(last).slice(0, 3).toUpperCase()) : "CPY";
+    // sin prefijo previo de 3 letras: "COH-BPF-linea" no aporta, la cadena
+    // completa ya está en los metadatos
+    return pre + "-" + String(base).replace(/^[A-Z]{3}-/, "");
+  }
+  SW.seisDerivedName = derivedName;
 
   function downloadBlob(blob, name) {
     const a = document.createElement("a");
@@ -14791,7 +14909,7 @@ SW.seisRun = (function () {
                             total_depth_m: sec.ns * sec.dt });
     }
     const img = {
-      id: SW.model.genId(), name: base + " · " + tag,
+      id: SW.model.genId(), name: derivedName(base, chain),
       data_url: png.data_url, natural_w: png.w, natural_h: png.h,
       s_left: srcImg.s_left, s_right: srcImg.s_right,
       z_top: zTop, z_bottom: zBottom,
@@ -32148,6 +32266,7 @@ SW.panels.images = (function () {
     btns.className = "row";
     const imp = document.createElement("button");
     imp.className = "mini"; imp.textContent = "Import image…";
+    imp.title = "A picture to trace over (PNG, JPG, TIFF…) or a SEG-Y line (.sgy/.segy)";
     imp.addEventListener("click", () => SW.actions.importImage());
     btns.appendChild(imp);
 
