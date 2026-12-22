@@ -18,7 +18,7 @@
    Sin @import ni fuentes remotas: todo tiene que resolverse desde el disco
    para que index.html abra con file:// y sin red. */
 :root {
-  --ink: #1f2933; --ink-2: #52606d; --ink-3: #8a96a3;
+  --ink: #1f2933; --ink-2: #52606d; --ink-3: #616d79;
   --grid: #e6e9ed; --grid-strong: #cfd5dc;
   --ruler-bg: #f5f7f9; --surface: #ffffff; --accent: #2563eb;
   --accent-soft: #e8effd; --danger: #d92d3a;
@@ -70,7 +70,13 @@ button.icon-only { padding: 5px 6px; }
   fill: none; stroke: currentColor; stroke-width: 1.7;
   stroke-linecap: round; stroke-linejoin: round;
 }
+.ic-lg { width: 20px; height: 20px; }
 .grow { flex: 1 1 auto; }
+/* Foco de teclado: visible en todos los controles, también sobre la
+   cabecera oscura; con el ratón no aparece. */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+header :focus-visible { outline-color: #93c5fd; }
+.popover :focus-visible { outline-color: var(--accent); }
 select {
   padding: 3px 6px; border: 1px solid var(--grid-strong); border-radius: 4px;
   font: inherit; max-width: 190px; background: var(--surface); color: var(--ink);
@@ -84,6 +90,7 @@ header {
   min-height: 44px;
 }
 header .sep { background: rgba(255,255,255,.12); margin: 6px 6px; }
+header > .hgroup:last-child { margin-left: auto; }
 .brand { display: flex; align-items: center; gap: 8px; margin-right: 4px; }
 .logo { width: 28px; height: 28px; flex: none; }
 .logo path { fill: none; stroke-width: 3.2; stroke-linecap: round;
@@ -109,7 +116,7 @@ header button.active { background: rgba(37,99,235,.35); color: #fff;
 
 /* Versiones: botón en la barra superior con su lista desplegable. */
 .versions-wrap { position: relative; }
-#versions-btn .chev { width: 12px; height: 12px; opacity: .7; }
+.versions-wrap .chev { width: 12px; height: 12px; opacity: .7; }
 .badge {
   min-width: 17px; padding: 0 5px; border-radius: 9px; font-size: 10.5px;
   line-height: 17px; text-align: center; background: rgba(255,255,255,.16);
@@ -129,7 +136,11 @@ header button.active { background: rgba(37,99,235,.35); color: #fff;
   text-transform: uppercase; color: var(--ink-3);
   border-bottom: 1px solid var(--grid);
 }
-.popover button { color: var(--ink); }
+.popover button { color: var(--ink); border-color: var(--grid-strong); }
+.popover button:hover { background: var(--ruler-bg); }
+.popover-menu { width: 250px; padding: 4px; }
+.popover-menu button { border-color: transparent; width: 100%; justify-content: flex-start; padding: 8px 10px; }
+.popover-menu small { margin-left: auto; color: var(--ink-3); font-size: 11px; }
 
 /* -- segunda barra: vista + botonera de medición/construcción ------------ */
 .bar2 {
@@ -160,7 +171,7 @@ header button.active { background: rgba(37,99,235,.35); color: #fff;
 #toolrail {
   display: flex; flex-direction: column; gap: 2px; padding: 8px 8px 12px;
   background: var(--surface); border-right: 1px solid var(--grid-strong);
-  overflow-y: auto; overflow-x: hidden; width: 186px; min-width: 150px;
+  overflow-y: auto; overflow-x: hidden; width: 200px; min-width: 150px;
   max-width: 320px; flex: none; position: relative;
 }
 #toolrail button { font-size: 12px; }
@@ -284,10 +295,12 @@ header button.active { background: rgba(37,99,235,.35); color: #fff;
 }
 #toolrail-resize:hover, #toolrail-resize.dragging { background: var(--accent); opacity: .35; }
 
-#wrap { flex: 1; position: relative; min-height: 0; }
+/* El margen izquierdo es el carril de #canvas-actions: los botones quedan al
+   lado del corte y no encima de los rótulos del eje de elevación. */
+#wrap { flex: 1; position: relative; min-height: 0; margin-left: 56px; }
 
 /* -- vista de mapa: acoplada sobre la sección o en su propia ventana ----- */
-#center { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#center { background: var(--ruler-bg); flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 #map-dock { flex: none; display: flex; min-height: 0; position: relative; }
 #map-dock.hidden, #map-split.hidden { display: none; }
 #map-split {
@@ -473,6 +486,9 @@ canvas.pointer { cursor: default; }
 .about-label { display: block; margin: 12px 0 2px; text-align: left;
   font-size: 10px; font-weight: 600; letter-spacing: .06em;
   text-transform: uppercase; color: var(--ink-3); }
+.sym-group { margin: 12px 0 6px; font-size: 11px; font-weight: 600; color: var(--ink); }
+.sym-preview { display: block; width: 100%; height: 120px; margin-bottom: 4px;
+  border: 1px solid var(--grid); border-radius: 4px; background: #fff; }
 .modal-note {
   margin: 0 0 10px; font-size: 11px; color: var(--ink-3); line-height: 1.4;
 }
@@ -606,24 +622,20 @@ body {
    puntero grueso (lápiz/dedo) es además el único acceso a lo que en
    escritorio son el click derecho y Escape. */
 #canvas-actions {
-  position: absolute; left: 10px; top: 10px; z-index: 20;
+  position: absolute; left: -56px; top: 0; z-index: 20;
+  width: 56px; max-height: 100%; padding: 8px 5px; overflow-y: auto;
+  scrollbar-width: none; align-items: center;
   display: flex; flex-direction: column; gap: 6px;
 }
 #canvas-actions button {
-  width: 40px; height: 40px; padding: 0; font-size: 0;
+  flex: none; width: 40px; height: 40px; padding: 0; font-size: 0;
   display: grid; place-items: center;
   border-radius: 10px; border: 1px solid var(--grid-strong);
   box-shadow: 0 2px 8px rgba(0,0,0,.22); cursor: pointer;
   transition: transform .08s ease, box-shadow .1s ease;
 }
 #canvas-actions button:not(:disabled):active { transform: translateY(1px); }
-/* halo de los iconos: realza el trazo de su propio color, y crece al pasar
-   el ratón para avisar del grupo/acción que se va a disparar */
 #canvas-actions button .ic { width: 20px; height: 20px; }
-#canvas-actions button .ic { filter: drop-shadow(0 0 2px currentColor); }
-#canvas-actions button:not(:disabled):hover .ic {
-  filter: drop-shadow(0 0 4px currentColor);
-}
 /* tono por grupo — historial (Undo/Redo): neutro azulado */
 #canvas-actions .ca-group-history {
   background: linear-gradient(#eef2f7, #dde4ec); color: #3a4650;
@@ -678,7 +690,7 @@ body {
   opacity: .45; box-shadow: none; cursor: default;
 }
 .canvas-actions-sep {
-  height: 1px; margin: 2px 4px; background: var(--grid-strong, rgba(0,0,0,.15));
+  flex: none; width: 32px; height: 1px; margin: 2px 4px; background: var(--grid-strong, rgba(0,0,0,.15));
 }
 @media (pointer: coarse) { #canvas-actions button { width: 46px; height: 46px; padding: 0; font-size: 0; } }
 
@@ -697,7 +709,7 @@ body {
   input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
   input[type="color"] { width: 40px; height: 32px; }
   input[type="range"] { height: 32px; }
-  #toolrail { width: 196px; }
+  #toolrail { width: 212px; }
   #toolrail button { min-height: 40px; }
   #toolrail .mini { min-height: 34px; }
   #panels { width: 300px; }
@@ -729,14 +741,48 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 #ro-scale.pending { color: var(--danger); }
 #ro-scale.done { color: #0f7a6e; }
 
-/* Pantallas angostas (tablet): la marca deja sólo el logo y los botones
-   con texto pasan a sólo icono (el rótulo sigue en el tooltip), así cada
-   barra cabe en una línea y no se come el alto del dibujo. */
-@media (max-width: 1150px) {
+/* La cabecera tiene que caber entera: primero cede el nombre de la app y
+   después los rótulos (queda el icono, con el nombre en el tooltip). */
+@media (max-width: 1240px) {
   header h1 { display: none; }
-  #versions-btn, .bar2 .utility button { font-size: 0; gap: 0; }
-  #versions-btn .badge { font-size: 10px; margin-left: 3px; }
   .doc-name { max-width: 160px; }
+}
+@media (max-width: 1150px) {
+  .bar2 .utility button { font-size: 0; gap: 0; }
+}
+@media (max-width: 1060px) {
+  header { padding: 5px 6px; }
+  header .sep { margin: 6px 2px; }
+  header .hgroup > button, .versions-wrap > button, #about-btn { font-size: 0; gap: 0; }
+  #versions-btn .badge { font-size: 10px; margin-left: 3px; }
+  .doc-name { display: none; }
+}
+
+/* Teléfono: el riel y los paneles se abren ENCIMA del corte (uno a la vez,
+   ver setSideVisible) en vez de quitarle todo el ancho. */
+@media (max-width: 720px) {
+  header { flex-wrap: wrap; }
+  /* fila 1: archivo y ventana; fila 2: importar, mapa, exportar, versiones.
+     About sigue en Settings. */
+  header > .sep, #about-btn { display: none; }
+  header > .brand { order: -3; }
+  header > .brand ~ .doc-name + .sep + .hgroup { order: -2; }
+  header > .hgroup:last-child { order: -1; }
+  .versions-wrap { position: static; }
+  .popover { left: 8px; right: 8px; top: 104px; width: auto; }
+  .bar2 { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .bar2 > * { flex: none; }
+  #main { position: relative; }
+  #toolrail, #panels { position: absolute; top: 0; bottom: 0; z-index: 30;
+    box-shadow: 0 0 24px rgba(0,0,0,.25); }
+  #toolrail { left: 0; }
+  #panels { right: 0; width: min(300px, 86vw); }
+  #ro-hint { display: none; }
+  .modal-overlay { padding: 8px; }
+  .modal-foot { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
 }
 </style>
 <!-- Built from the StructuralSketcher source folder on 2026-08-20. Single self-contained file: no external scripts, styles or fonts. The only network access is the optional Google Drive feature (Google account button), which loads Google's sign-in and picker scripts on demand. The optional 3D view loads three.js (r128) from a CDN on demand. -->
@@ -782,7 +828,9 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   <symbol id="i-join" viewBox="0 0 24 24"><path d="M4 6h9a4 4 0 0 1 4 4v8"/><path d="M4 18h9a4 4 0 0 0 4-4V6"/><circle cx="4" cy="6" r="2"/><circle cx="4" cy="18" r="2"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 8h11a6 6 0 0 1 0 12h-4"/><path d="M7 4L3 8l4 4"/></symbol>
   <symbol id="i-redo" viewBox="0 0 24 24"><path d="M21 8H10a6 6 0 0 0 0 12h4"/><path d="M17 4l4 4-4 4"/></symbol>
-  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.91 5.00L10.12 1.97L13.88 1.97L14.09 5.00L15.47 5.58L17.76 3.58L20.42 6.24L18.42 8.53L19.00 9.91L22.03 10.12L22.03 13.88L19.00 14.09L18.42 15.47L20.42 17.76L17.76 20.42L15.47 18.42L14.09 19.00L13.88 22.03L10.12 22.03L9.91 19.00L8.53 18.42L6.24 20.42L3.58 17.76L5.58 15.47L5.00 14.09L1.97 13.88L1.97 10.12L5.00 9.91L5.58 8.53L3.58 6.24L6.24 3.58L8.53 5.58z"/><circle cx="12" cy="12" r="3.1"/></symbol>
+  <symbol id="i-rename" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M15.5 4.5l3 3L9.5 16.5l-4 1 1-4z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6m12-6v6h-6"/></symbol>
   <symbol id="i-mapx" viewBox="0 0 24 24"><path d="M3 16c4-1 6-6 9-7s6 1 9-2"/><path d="M12 3v18" stroke-dasharray="2.5 2"/><path d="M9 5l3 4 3-4z"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/></symbol>
@@ -840,7 +888,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   <span id="doc-name" class="doc-name" title="Current section"></span>
   <span class="sep"></span>
   <div class="hgroup">
-    <button id="new-btn" class="icon-only" title="New section"><svg class="ic"><use href="#i-new"/></svg></button>
+    <button id="new-btn" class="icon-only" title="New project (closes the current one)"><svg class="ic"><use href="#i-new"/></svg></button>
     <button id="open-btn" class="icon-only" title="Open project (Ctrl+O)"><svg class="ic"><use href="#i-open"/></svg></button>
     <button id="save-btn" class="icon-only" title="Save (Ctrl+S)"><svg class="ic"><use href="#i-save"/></svg></button>
     <button id="saveas-btn" class="icon-only" title="Save as… (Ctrl+Shift+S)"><svg class="ic"><use href="#i-save-as"/></svg></button>
@@ -848,22 +896,25 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   </div>
   <span class="sep"></span>
   <div class="hgroup">
-    <button id="import-image-btn" class="icon-only" title="Import image to trace over"><svg class="ic"><use href="#i-image"/></svg></button>
+    <button id="import-image-btn" class="icon-only" title="Import an image or a SEG-Y line to trace over"><svg class="ic"><use href="#i-image"/></svg></button>
     <button id="import-data-btn" class="icon-only" title="Import data: shapefile (2D/3D points, polylines, polygons + .lyr symbology) projected onto the section, a SEG-Y line, or a CSV / GeoJSON of points with 3D data (e.g. an earthquake catalogue) for the map"><svg class="ic"><use href="#i-import"/></svg></button>
     <button id="map-btn" title="Map view above the section (⧉ moves it to its own window, e.g. another screen): Esri basemaps, your GeoTIFF / MBTiles / PMTiles rasters and the section trace, which follows the cursor on the section; draw a new profile trace on it"><svg class="ic"><use href="#i-map"/></svg>Map</button>
     <button id="view3d-btn" title="3D view (as in DEM 3D Viewer): the DEM with Esri imagery draped, the map's point layers (earthquakes…) at their depth, the map's contacts and faults, and every section standing along its trace with its lines and images. Needs internet (three.js, DEM and imagery tiles)."><svg class="ic"><use href="#i-cube"/></svg>3D</button>
-  </div>
-  <span class="sep"></span>
-  <div class="hgroup">
-    <button id="export-svg" title="Export view as SVG"><svg class="ic"><use href="#i-export-img"/></svg>SVG</button>
-    <button id="export-png" title="Export view as PNG"><svg class="ic"><use href="#i-export-img"/></svg>PNG</button>
-    <button id="export-jpg" title="Export view as JPG (white background)"><svg class="ic"><use href="#i-export-img"/></svg>JPG</button>
     <button id="add-topo-btn" disabled title="Add topography from a free DEM (Terrarium / Copernicus GLO-30) under the section trace. Available once the section is georeferenced: a 3D shapefile or a SEG-Y with coordinates has been imported."><svg class="ic"><use href="#i-add-topo"/></svg>Topo</button>
-    <button id="export-shp3d-btn" disabled title="Export the drawn lines as 3D shapefiles (PolyLineZ, one per type, zipped with .prj). Available once the section is georeferenced: a 3D shapefile or a SEG-Y with coordinates has been imported."><svg class="ic"><use href="#i-export-img"/></svg>SHP 3D</button>
   </div>
   <span class="sep"></span>
   <div class="versions-wrap">
-    <button id="versions-btn" title="Saved versions of this interpretation"><svg class="ic"><use href="#i-versions"/></svg>Versions<span id="versions-count" class="badge"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+    <button id="export-btn" aria-haspopup="true" aria-expanded="false" title="Export the section: SVG, PNG, JPG or 3D shapefile"><svg class="ic"><use href="#i-export-img"/></svg>Export<svg class="ic chev"><use href="#i-chevron"/></svg></button>
+    <div id="export-pop" class="popover popover-menu hidden">
+    <button id="export-svg" title="Export view as SVG"><svg class="ic"><use href="#i-export-img"/></svg>SVG <small>vector, editable</small></button>
+    <button id="export-png" title="Export view as PNG"><svg class="ic"><use href="#i-export-img"/></svg>PNG <small>image</small></button>
+    <button id="export-jpg" title="Export view as JPG (white background)"><svg class="ic"><use href="#i-export-img"/></svg>JPG <small>image, lighter file</small></button>
+    <button id="export-shp3d-btn" disabled title="Export the drawn lines as 3D shapefiles (PolyLineZ, one per type, zipped with .prj). Available once the section is georeferenced: a 3D shapefile or a SEG-Y with coordinates has been imported."><svg class="ic"><use href="#i-export-img"/></svg>SHP 3D <small>3D lines, needs a trace</small></button>
+    </div>
+  </div>
+  <span class="sep"></span>
+  <div class="versions-wrap">
+    <button id="versions-btn" aria-haspopup="true" aria-expanded="false" title="Saved versions of this interpretation"><svg class="ic"><use href="#i-versions"/></svg>Versions<span id="versions-count" class="badge"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
     <div id="versions-pop" class="popover hidden">
       <div class="popover-head">Versions</div>
       <div class="panel-body" id="panel-versions-body"></div>
@@ -875,16 +926,16 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
     <button id="toggle-rail" class="icon-only active" title="Tool rail (F9)"><svg class="ic"><use href="#i-rail"/></svg></button>
     <button id="toggle-panels" class="icon-only active" title="Side panels (F10)"><svg class="ic"><use href="#i-panels"/></svg></button>
     <button id="fullscreen-btn" class="icon-only" title="Fullscreen (F11)"><svg class="ic"><use href="#i-fullscreen"/></svg></button>
-    <button id="settings-btn" class="icon-only" title="Settings"><svg class="ic"><use href="#i-settings"/></svg></button>
+    <button id="settings-btn" class="icon-only" title="Settings"><svg class="ic ic-lg"><use href="#i-settings"/></svg></button>
   </div>
 </header>
 
 <div class="bar2">
   <div class="bgroup" id="sections-group">
     <select id="section-select" class="section-select" title="Sections in this project"></select>
-    <button id="section-rename" class="icon-only" title="Rename this section (or double-click its name at the top)">&#9998;</button>
-    <button id="section-add" class="icon-only" title="New section">+</button>
-    <button id="section-del" class="icon-only" title="Delete this section" disabled>&#10005;</button>
+    <button id="section-rename" class="icon-only" title="Rename this section (or double-click its name at the top)"><svg class="ic"><use href="#i-rename"/></svg></button>
+    <button id="section-add" class="icon-only" title="Add a section to this project"><svg class="ic"><use href="#i-plus"/></svg></button>
+    <button id="section-del" class="icon-only" title="Delete this section" disabled><svg class="ic"><use href="#i-delete"/></svg></button>
   </div>
   <span class="sep"></span>
   <div class="bgroup">
@@ -1216,7 +1267,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 
           <label class="rail-check fwd-sec-check" data-m="fpf" title="Tectonic wedge / triangle zone: the main fault ends at a branch point and a backthrust rises from there toward the hinterland. The wedge below the backthrust advances along the main fault; the passive roof above it does not move horizontally and is uplifted, so the backthrust offsets the layers and never cuts the main fault"><input id="fwd-bt" type="checkbox"> Backthrust (wedge)</label>
           <div class="fwd-note" data-bt id="fwd-bt-note"></div>
-          <label class="rail-field" data-bt data-bt-param title="Where the backthrust is rooted (the wedge tip): distance along the main fault from the base of the ramp (a drawn fault: from its lower end) — or drag the root handle">Root at (m along the fault) and the backthrust is rooted: distance along the main fault from the base of the ramp (a drawn fault: from its lower end) — or drag the root handle">Root at (m along the fault)
+          <label class="rail-field" data-bt data-bt-param title="Where the backthrust is rooted (the wedge tip): distance along the main fault from the base of the ramp (a drawn fault: from its lower end) — or drag the root handle">Root at (m along the fault)
             <input id="fwd-bt-d" type="number" min="0" step="any">
           </label>
           <label class="rail-field" data-bt data-bt-param title="Dip of the backthrust, toward the foreland (it rises toward the hinterland) — or drag its handle (Shift = 5° steps)">Backthrust dip &#946; (&#176;)
@@ -1316,7 +1367,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   <span id="ro-measure"></span>
   <span id="ro-angle"></span>
   <span id="ro-hint" class="ro-clip"></span>
-  <span id="ro-status" class="ro-clip"></span>
+  <span id="ro-status" class="ro-clip" role="status"></span>
 </footer>
 
 <!-- Scripts planos en orden de dependencia: sin módulos ES ni fetch, para
@@ -1332,7 +1383,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 window.SW = window.SW || {};
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.41.0",
+  version: "0.42.0",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1344,6 +1395,15 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.42.0", date: "2026-12-22", highlights: [
+      "Interface review: the header fits on laptops and tablets (SVG, PNG, " +
+        "JPG and SHP 3D are now in one Export menu), the canvas buttons no " +
+        "longer cover the elevation axis, and on a phone the side bars open " +
+        "over the section.",
+      "Settings: new gear icon, symbols grouped by type with a live preview. " +
+        "Enter finishes the line being drawn; stronger text contrast and " +
+        "keyboard focus.",
+    ] },
     { version: "0.41.0", date: "2026-12-21", highlights: [
       "Seismic processing (Images → Process…): a chain of steps on the " +
         "original SEG-Y amplitudes, split into Basic (gain, zero-phase " +
@@ -1785,21 +1845,69 @@ SW.settings = (function () {
   };
 
   const SYMBOL_FIELDS = [
-    ["dipRadius", "Dip circle radius", "number", 1, 12, 0.5],
-    ["dipTick", "Dip tail length", "number", 3, 30, 1],
-    ["dipWidth", "Dip tail width", "number", 0.4, 5, 0.2],
-    ["dipColor", "Dip color (no unit)", "color"],
-    ["faultSize", "Fault symbol size", "number", 3, 30, 1],
-    ["faultSpacing", "Fault symbol repeat (px, 0=one)", "number", 0, 400, 10],
-    ["faultColor", "Fault color", "color"],
-    ["horizonColor", "Horizon color", "color"],
-    ["contactColor", "Contact color", "color"],
-    ["topoColor", "Topography color", "color"],
-    ["axialColor", "Axial trace color", "color"],
-    ["sketchColor", "Sketch color", "color"],
-    ["scalebarColor", "Scale bar color", "color"],
-    ["lineWidth", "Default line width", "number", 0.4, 10, 0.2],
+    ["Lines"],
+    ["lineWidth", "Default line width (px)", "number", 0.4, 10, 0.2],
+    ["horizonColor", "Horizon", "color"],
+    ["contactColor", "Contact", "color"],
+    ["topoColor", "Topography", "color"],
+    ["axialColor", "Axial trace", "color"],
+    ["sketchColor", "Sketch", "color"],
+    ["Faults"],
+    ["faultColor", "Fault", "color"],
+    ["faultSize", "Slip symbol size (px)", "number", 3, 30, 1],
+    ["faultSpacing", "Slip symbol spacing (0 = one)", "number", 0, 400, 10],
+    ["Dips"],
+    ["dipColor", "Dip without unit", "color"],
+    ["dipRadius", "Circle radius (px)", "number", 1, 12, 0.5],
+    ["dipTick", "Tail length (px)", "number", 3, 30, 1],
+    ["dipWidth", "Tail width (px)", "number", 0.4, 5, 0.2],
+    ["Scale bar"],
+    ["scalebarColor", "Scale bar", "color"],
   ];
+
+  /* Muestra de los símbolos con los valores actuales, con la misma geometría
+   * que dibuja SW.render (drawTick y la media flecha de falla normal). */
+  function symbolPreview() {
+    const w = sym("lineWidth"), S = sym("faultSize"), F = sym("faultColor");
+    const line = (pts, color, extra) => '<polyline points="' + pts +
+      '" fill="none" stroke="' + color + '" stroke-width="' + w + '"' +
+      (extra || "") + "/>";
+    const text = (x, y, color, s) => '<text x="' + x + '" y="' + y +
+      '" font-size="10" fill="' + color + '">' + s + "</text>";
+    // falla de (250,24) a (190,112): tangente manteo abajo y normal al techo
+    const L = Math.hypot(60, 88), tx = -60 / L, ty = 88 / L, nx = -ty, ny = tx;
+    const off = S * 0.9, sp = sym("faultSpacing");
+    const n = sp > 0 ? Math.max(1, Math.round(L / sp)) : 1;
+    let arrows = "";
+    for (let k = 1; k <= n; k++) {
+      const d = L * k / (n + 1);
+      const cx = 250 + tx * d + nx * off, cy = 24 + ty * d + ny * off;
+      const hx = cx + tx * S, hy = cy + ty * S;
+      arrows += "M" + (cx - tx * S) + " " + (cy - ty * S) + "L" + hx + " " + hy +
+        "L" + (hx - tx * S * 0.55 + nx * S * 0.42) + " " +
+        (hy - ty * S * 0.55 + ny * S * 0.42);
+    }
+    const dip = '<g transform="translate(330 62) rotate(35)"><line x2="' +
+      2 * sym("dipTick") + '" stroke="#000" stroke-width="' + sym("dipWidth") +
+      '"/><circle r="' + sym("dipRadius") + '" fill="' + sym("dipColor") +
+      '" stroke="#000" stroke-width="' + Math.max(1, sym("dipWidth") * 0.8) + '"/></g>';
+    return line("14,24 70,14 130,26 180,18", sym("topoColor")) +
+      line("14,48 70,40 130,52 180,44", sym("horizonColor")) +
+      line("14,72 70,64 130,76 180,68", sym("contactColor")) +
+      line("14,96 70,88 130,100 180,92", sym("sketchColor")) +
+      line("250,24 190,112", F) +
+      '<path d="' + arrows + '" fill="none" stroke="' + F +
+      '" stroke-width="1.6" stroke-linecap="round"/>' +
+      line("290,14 270,112", sym("axialColor"), ' stroke-dasharray="7 4"') +
+      dip + '<path d="M360 104h56m-56-4v8m56-8v8" fill="none" stroke="' +
+      sym("scalebarColor") + '" stroke-width="2"/>' +
+      text(14, 11, sym("topoColor"), "Topography") +
+      text(14, 38, sym("horizonColor"), "Horizon") +
+      text(14, 62, sym("contactColor"), "Contact") +
+      text(14, 86, sym("sketchColor"), "Sketch") +
+      text(222, 18, F, "Fault") + text(294, 22, sym("axialColor"), "Axial trace") +
+      text(322, 50, "#1f2933", "Dip") + text(366, 98, sym("scalebarColor"), "Scale bar");
+  }
 
   let state = clone(DEFAULTS);
   // true mientras el usuario nunca haya guardado una disposición propia:
@@ -1862,11 +1970,12 @@ SW.settings = (function () {
   }
 
   /* -- diálogo ------------------------------------------------------------- */
-  let overlay = null;
+  let overlay = null, releaseFocus = null;
 
   function close() {
     if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
     overlay = null;
+    if (releaseFocus) { releaseFocus(); releaseFocus = null; }
   }
 
   function field(row, labelTxt, control) {
@@ -1884,7 +1993,21 @@ SW.settings = (function () {
       "style (Properties panel) keeps it — use \"Apply to unstyled lines\" " +
       "to push the new defaults onto existing ones.";
     body.appendChild(note);
+    const prev = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    prev.setAttribute("viewBox", "0 0 430 120");
+    prev.setAttribute("class", "sym-preview");
+    prev.setAttribute("role", "img");
+    prev.setAttribute("aria-label", "Preview of the symbols");
+    prev.innerHTML = symbolPreview();
+    body.appendChild(prev);
     for (const [name, label, type, min, max, step] of SYMBOL_FIELDS) {
+      if (!type) {
+        const h = document.createElement("div");
+        h.className = "sym-group";
+        h.textContent = name;
+        body.appendChild(h);
+        continue;
+      }
       const row = document.createElement("div");
       row.className = "row";
       const inp = document.createElement("input");
@@ -1894,6 +2017,7 @@ SW.settings = (function () {
       const onEdit = function () {
         state.symbols[name] = type === "number"
           ? (+inp.value || DEFAULTS.symbols[name]) : inp.value;
+        prev.innerHTML = symbolPreview();
         apply();
       };
       inp.addEventListener("input", onEdit);
@@ -1987,8 +2111,10 @@ SW.settings = (function () {
       "sketching tool for teaching structural geology. It descends from " +
       "the section editor of the <i>GeoUdeC Structural Profiler</i> QGIS " +
       "plugin, without anything that needed QGIS.<br><br>" +
-      "Nothing leaves your computer: there is no network access at all. " +
-      "The project is stored in your browser and can be saved to, and " +
+      "Your project stays in your browser: it is only uploaded if you save " +
+      "it to Google Drive. The map, the 3D view and the DEM topography " +
+      "download tiles for the area you look at; everything else works " +
+      "offline. The project can be saved to, and " +
       "reopened from, a <code>.sketch.json</code> file. Coordinates are " +
       "always metres internally; the unit selector only changes how " +
       "rulers and readouts are labelled.";
@@ -2023,6 +2149,7 @@ SW.settings = (function () {
     const box = document.createElement("div");
     box.className = "modal";
     overlay.appendChild(box);
+    releaseFocus = SW.ui.dialogFocus(box, "Settings");
 
     const head = document.createElement("div");
     head.className = "modal-head";
@@ -2048,6 +2175,8 @@ SW.settings = (function () {
       for (const b of tabs.children)
         b.classList.toggle("active", b.dataset.tab === key);
       (TABS.find(t => t[0] === key) || TABS[0])[2](body);
+      reset.style.display = key === "about" ? "none" : "";
+      applyExisting.style.display = key === "symbols" ? "" : "none";
     }
     for (const [key, label] of TABS) {
       const b = document.createElement("button");
@@ -2085,23 +2214,18 @@ SW.settings = (function () {
     });
     foot.appendChild(applyExisting);
 
-    const applyBtn = document.createElement("button");
-    applyBtn.className = "primary";
-    applyBtn.textContent = "Apply";
-    applyBtn.addEventListener("click", function () {
-      save(); apply();
-      SW.view.status("Settings applied and saved.");
-    });
-    foot.appendChild(applyBtn);
-
+    // los cambios se ven y se guardan al editar: no hace falta "Apply"
     const done = document.createElement("button");
-    done.textContent = "Close";
+    done.className = "primary";
+    done.textContent = "Done";
+    done.style.marginLeft = "auto";
     done.addEventListener("click", function () { save(); close(); });
     foot.appendChild(done);
     box.appendChild(foot);
 
     document.body.appendChild(overlay);
     show(tab || "symbols");
+    box.focus();
   }
 
   load();
@@ -2134,12 +2258,36 @@ SW.ui = (function () {
     return n;
   }
 
+  /* Comportamiento de diálogo: se anuncia como tal, Tab no se escapa a la
+   * página de atrás y al cerrar el foco vuelve adonde estaba. Devuelve la
+   * función que hay que llamar al cerrar. */
+  function dialogFocus(box, title) {
+    const back = document.activeElement;
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-label", title || "Dialog");
+    box.tabIndex = -1;
+    box.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      const f = [...box.querySelectorAll("button, input, select, textarea, summary, a[href]")]
+        .filter(n => !n.disabled && n.getClientRects().length);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1], at = document.activeElement;
+      if (e.shiftKey && (at === first || at === box)) { last.focus(); e.preventDefault(); }
+      else if (!e.shiftKey && at === last) { first.focus(); e.preventDefault(); }
+    });
+    return function () {
+      if (back && back !== document.body && back.isConnected) back.focus();
+    };
+  }
+
   /* opts: {title, wide, build(body, api), buttons:[{label, primary, danger,
    *        keep, action(api)}], onClose} — `api.close()` cierra; `keep:true`
    * deja el modal abierto tras pulsar el botón. */
   function modal(opts) {
     const overlay = el("div", "modal-overlay");
     const box = el("div", "modal" + (opts.wide ? " modal-wide" : ""));
+    const releaseFocus = dialogFocus(box, opts.title);
     overlay.appendChild(box);
 
     const head = el("div", "modal-head");
@@ -2164,6 +2312,7 @@ SW.ui = (function () {
         openCount = Math.max(0, openCount - 1);
         document.removeEventListener("keydown", onKey, true);
         if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        releaseFocus();
         if (opts.onClose) opts.onClose();
       },
     };
@@ -2196,7 +2345,7 @@ SW.ui = (function () {
     openCount++;
     document.addEventListener("keydown", onKey, true);
     const first = body.querySelector("input, select, textarea");
-    if (first) first.focus();
+    (first || box).focus();
     return api;
   }
 
@@ -2253,7 +2402,7 @@ SW.ui = (function () {
 
   function isOpen() { return openCount > 0; }
 
-  return { modal, row, numberInput, textInput, select, unitSelect, note, el,
+  return { modal, dialogFocus, row, numberInput, textInput, select, unitSelect, note, el,
            isOpen };
 })();
 
@@ -9398,7 +9547,7 @@ window.SW = window.SW || {};
   SW.tools.register("digitize", {
     cursor: "crosshair",
     hint: "Click adds vertices · Del/Backspace removes the last one · " +
-          "double/right click finishes · hold Shift for 0°/45°/90° " +
+          "Enter, double or right click finishes · hold Shift for 0°/45°/90° " +
           "segments · S snap · Esc cancels",
     hasPending: function () { return pts.length > 0; },
     deactivate: function () { pts = []; preview = null; snapMark = null; angleReadout(null, null); },
@@ -9423,6 +9572,7 @@ window.SW = window.SW || {};
     },
     onKey: function (e) {
       if (e.key === "Escape") { cancel(); return true; }
+      if (e.key === "Enter" && pts.length) { finish(); return true; }
       if (e.key === "Shift") { reshape(true); return false; }
       // Del / Retroceso: quita el último nodo puesto y sigue dibujando
       if ((e.key === "Delete" || e.key === "Backspace") && pts.length &&
@@ -34196,6 +34346,18 @@ SW.view = (function () {
    * del riel: cada bloque .rail-opts[data-for] sólo se ve con su tool
    * activa. Los tres "Add" comparten la tool digitize y se distinguen por
    * el tipo de línea (data-kind). */
+  /* Las opciones de la tool recién activada pueden quedar bajo el borde del
+   * riel: se desplaza lo justo para verlas, sin esconder sus botones. */
+  function revealInRail(el) {
+    const rail = $("toolrail");
+    const group = el.closest(".rail-group");
+    if (!rail || !group || !el.getClientRects().length) return;
+    const r = rail.getBoundingClientRect();
+    const over = el.getBoundingClientRect().bottom - r.bottom + 8;
+    const room = group.getBoundingClientRect().top - r.top;
+    if (over > 0 && room > 0) rail.scrollTop += Math.min(over, room);
+  }
+
   function syncToolButtons() {
     const active = SW.tools.activeToolName();
     const kindEl = $("line-kind");
@@ -34204,11 +34366,14 @@ SW.view = (function () {
       const on = b.dataset.tool === active &&
                  (!b.dataset.kind || b.dataset.kind === kind);
       b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on);
     });
     document.querySelectorAll("#toolrail .rail-opts[data-for]")
       .forEach(function (el) {
-        el.classList.toggle("show",
-          el.dataset.for.split(/\s+/).indexOf(active) >= 0);
+        const show = el.dataset.for.split(/\s+/).indexOf(active) >= 0;
+        const opened = show && !el.classList.contains("show");
+        el.classList.toggle("show", show);
+        if (opened) revealInRail(el);
       });
     const senseField = $("fault-sense-field");
     if (senseField)
@@ -34951,9 +35116,11 @@ SW.view = (function () {
       const b = $(id);
       if (!b) return;
       b.classList.toggle("active", !!state[key]);
+      b.setAttribute("aria-pressed", !!state[key]);
       b.addEventListener("click", function () {
         state[key] = !state[key];
         b.classList.toggle("active", state[key]);
+        b.setAttribute("aria-pressed", state[key]);
         requestDraw();
       });
     }
@@ -35037,7 +35204,7 @@ SW.view = (function () {
 
     wireLayoutToggles();
 
-    wireVersionsPopover();
+    wireHeaderPopovers();
 
     $("undo-btn").addEventListener("click", function () {
       SW.undo.undo(); requestDraw();
@@ -35093,18 +35260,24 @@ SW.view = (function () {
         });
       });
 
-    document.querySelectorAll(".panel > h2").forEach(function (h) {
-      h.addEventListener("click", function () {
-        h.parentElement.classList.toggle("collapsed");
+    // títulos plegables: click, o Enter / Espacio con el teclado
+    function wireFold(h, box) {
+      const sync = () => h.setAttribute("aria-expanded",
+                                        !box.classList.contains("collapsed"));
+      const flip = function () { box.classList.toggle("collapsed"); sync(); };
+      h.tabIndex = 0;
+      h.setAttribute("role", "button");
+      sync();
+      h.addEventListener("click", flip);
+      h.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        flip(); e.preventDefault(); e.stopPropagation();
       });
-    });
-
+    }
+    document.querySelectorAll(".panel > h2")
+      .forEach(h => wireFold(h, h.parentElement));
     document.querySelectorAll("#toolrail .rail-title[data-group]")
-      .forEach(function (h) {
-        h.addEventListener("click", function () {
-          h.closest(".rail-group").classList.toggle("collapsed");
-        });
-      });
+      .forEach(h => wireFold(h, h.closest(".rail-group")));
     wireToolrailResize();
 
     const kinkApply = $("kink-apply");
@@ -35161,26 +35334,38 @@ SW.view = (function () {
     });
   }
 
-  /* Versiones: botón de la barra superior con la lista desplegable (la
-   * rellena SW.panels.versions.render en #panel-versions-body). Se cierra
+  /* Desplegables de la barra superior: Versions (la lista la rellena
+   * SW.panels.versions.render en #panel-versions-body) y Export. Se cierran
    * con un click fuera o con Escape. */
-  function wireVersionsPopover() {
-    const btn = $("versions-btn"), pop = $("versions-pop");
+  function wirePopover(btn, pop, onOpen) {
     if (!btn || !pop) return;
+    const isOpen = () => !pop.classList.contains("hidden");
     function setOpen(open) {
       pop.classList.toggle("hidden", !open);
       btn.classList.toggle("active", open);
-      if (open && SW.panels.versions) SW.panels.versions.render();
+      btn.setAttribute("aria-expanded", open);
+      if (open && onOpen) onOpen();
     }
-    btn.addEventListener("click", function (e) {
-      e.stopPropagation();
-      setOpen(pop.classList.contains("hidden"));
-    });
-    pop.addEventListener("click", function (e) { e.stopPropagation(); });
-    document.addEventListener("click", function () { setOpen(false); });
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && !pop.classList.contains("hidden"))
+    btn.addEventListener("click", () => setOpen(!isOpen()));
+    document.addEventListener("pointerdown", function (e) {
+      if (isOpen() && !pop.contains(e.target) && !btn.contains(e.target))
         setOpen(false);
+    }, true);
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && isOpen()) { setOpen(false); btn.focus(); }
+    });
+    return setOpen;
+  }
+
+  function wireHeaderPopovers() {
+    wirePopover($("versions-btn"), $("versions-pop"), function () {
+      if (SW.panels.versions) SW.panels.versions.render();
+    });
+    const pop = $("export-pop");
+    const setOpen = wirePopover($("export-btn"), pop);
+    // elegir un formato cierra el menú
+    if (setOpen) pop.addEventListener("click", function (e) {
+      if (e.target.closest("button")) setOpen(false);
     });
   }
 
@@ -35189,15 +35374,28 @@ SW.view = (function () {
    * Ocultar una barra cambia el ancho de #wrap, y el canvas tiene un backing
    * store en píxeles: sin un resize() posterior el mapeo pantalla<->sección
    * queda desfasado y los clicks caen corridos. */
+  const isPhone = () => !!window.matchMedia &&
+    window.matchMedia("(max-width: 720px)").matches;
+
   function setSideVisible(which, visible) {
+    // en un teléfono las barras van sobre el corte: abrir una cierra la otra,
+    // y esa disposición no se guarda como preferencia
+    const phone = isPhone();
+    if (phone && visible)
+      setSideVisible(which === "rail" ? "panels" : "rail", false);
     const el = $(which === "rail" ? "toolrail" : "panels");
     const btn = $(which === "rail" ? "toggle-rail" : "toggle-panels");
     if (!el) return;
     el.classList.toggle("hidden", !visible);
-    if (btn) btn.classList.toggle("active", visible);
-    SW.settings.state.layout = SW.settings.state.layout || {};
-    SW.settings.state.layout[which] = !!visible;
-    SW.settings.save();
+    if (btn) {
+      btn.classList.toggle("active", visible);
+      btn.setAttribute("aria-pressed", !!visible);
+    }
+    if (!phone) {
+      SW.settings.state.layout = SW.settings.state.layout || {};
+      SW.settings.state.layout[which] = !!visible;
+      SW.settings.save();
+    }
     resize();
   }
 
@@ -35245,11 +35443,11 @@ SW.view = (function () {
     let panels = layout.panels !== false;
     if (SW.settings.layoutIsDefault && SW.settings.layoutIsDefault() &&
         window.matchMedia &&
-        window.matchMedia("(pointer: coarse)").matches &&
-        window.innerWidth < 1100)
+        window.matchMedia("(pointer: coarse) and (max-width: 1100px)").matches)
       panels = false;
-    setSideVisible("rail", layout.rail !== false);
-    setSideVisible("panels", panels);
+    const phone = isPhone();
+    setSideVisible("rail", !phone && layout.rail !== false);
+    setSideVisible("panels", !phone && panels);
   };
 
   function wireLayoutToggles() {
@@ -35264,6 +35462,12 @@ SW.view = (function () {
       resize();
     });
     SW.actions.applyLayout();
+    // al cruzar el ancho de teléfono (girar, achicar la ventana) las barras
+    // vuelven a la disposición que corresponde
+    if (window.matchMedia) {
+      const mq = window.matchMedia("(max-width: 720px)");
+      if (mq.addEventListener) mq.addEventListener("change", SW.actions.applyLayout);
+    }
     syncFullscreenBtn();
   }
 
