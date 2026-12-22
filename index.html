@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>StructuralSketcher</title>
 <meta name="apple-mobile-web-app-title" content="Sketcher">
-<meta name="theme-color" content="#243447">
+<meta name="theme-color" content="#1b2531">
 <!-- Ícono de la pantalla de inicio: iOS no usa el favicon SVG, necesita un PNG
      cuadrado (sin esquinas redondeadas: el sistema pone la máscara). -->
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -25,12 +26,22 @@
   --chrome: #1b2531; --chrome-2: #243140; --chrome-ink: #d7dee6;
   --c-layer: #10b981; --c-fault: #ef4444; --c-topo: #d97706;
   --radius: 6px;
+  --sat: env(safe-area-inset-top, 0px);
 }
+/* App instalada en la pantalla de inicio de un iPad / iPhone: el sistema
+   dibuja la barra de estado difuminada ENCIMA de la página, el difuminado
+   baja algo más que el margen declarado y en algunas versiones ese margen
+   llega como 0. La cabecera deja libre esa banda. */
+html.ios-app { --sat: calc(max(env(safe-area-inset-top, 0px), 32px) + 8px); }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
+html, body { height: 100%; margin: 0; background: var(--chrome); }
 body {
   font: 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
-  color: var(--ink); background: #e9ecef;
+  color: var(--ink);
+  /* Safari tiñe el borde superior con el fondo del <body>: el mismo de la
+     cabecera, para que no quede una franja clara encima */
+  background: var(--chrome);
+  padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
   display: flex; flex-direction: column;
 }
 label { color: var(--ink-2); white-space: nowrap; }
@@ -86,8 +97,8 @@ select {
 /* -- barra superior (oscura): marca, archivo, exportar, versiones -------- */
 header {
   display: flex; align-items: center; gap: 4px; flex-wrap: nowrap;
-  padding: 5px 10px; background: var(--chrome); color: var(--chrome-ink);
-  min-height: 44px;
+  padding: calc(5px + var(--sat)) 10px 5px; background: var(--chrome); color: var(--chrome-ink);
+  min-height: calc(44px + var(--sat));
 }
 header .sep { background: rgba(255,255,255,.12); margin: 6px 6px; }
 header > .hgroup:last-child { margin-left: auto; }
@@ -435,7 +446,7 @@ canvas.pointer { cursor: default; }
 /* -- diálogo de configuración (Settings) --------------------------------- */
 .modal-overlay {
   position: fixed; inset: 0; z-index: 2000; background: rgba(20,25,30,.42);
-  display: flex; align-items: center; justify-content: center; padding: 24px;
+  display: flex; align-items: center; justify-content: center; padding: max(24px, calc(8px + var(--sat))) 24px 24px;
 }
 .modal {
   background: var(--surface); border-radius: 8px; width: 460px;
@@ -539,7 +550,7 @@ canvas.pointer { cursor: default; }
    el mensaje de estado, que puede ser dinámico y extenso — p. ej. durante
    el kink) se recortan con "…" en vez de envolver y empujar el layout. */
 footer {
-  display: flex; align-items: center; gap: 14px; padding: 5px 12px;
+  display: flex; align-items: center; gap: 14px; padding: 5px 12px max(5px, env(safe-area-inset-bottom, 0px));
   background: var(--surface); border-top: 1px solid var(--grid-strong);
   color: var(--ink-2); font-variant-numeric: tabular-nums;
   flex-wrap: nowrap; overflow: hidden; white-space: nowrap;
@@ -751,7 +762,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   .bar2 .utility button { font-size: 0; gap: 0; }
 }
 @media (max-width: 1060px) {
-  header { padding: 5px 6px; }
+  header { padding-left: 6px; padding-right: 6px; }
   header .sep { margin: 6px 2px; }
   header .hgroup > button, .versions-wrap > button, #about-btn { font-size: 0; gap: 0; }
   #versions-btn .badge { font-size: 10px; margin-left: 3px; }
@@ -769,7 +780,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   header > .brand ~ .doc-name + .sep + .hgroup { order: -2; }
   header > .hgroup:last-child { order: -1; }
   .versions-wrap { position: static; }
-  .popover { left: 8px; right: 8px; top: 104px; width: auto; }
+  .popover { left: 8px; right: 8px; top: calc(100px + var(--sat)); width: auto; }
   .bar2 { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .bar2 > * { flex: none; }
   #main { position: relative; }
@@ -778,7 +789,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   #toolrail { left: 0; }
   #panels { right: 0; width: min(300px, 86vw); }
   #ro-hint { display: none; }
-  .modal-overlay { padding: 8px; }
+  .modal-overlay { padding: calc(8px + var(--sat)) 8px 8px; }
   .modal-foot { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -897,7 +908,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
   <span class="sep"></span>
   <div class="hgroup">
     <button id="import-image-btn" class="icon-only" title="Import an image or a SEG-Y line to trace over"><svg class="ic"><use href="#i-image"/></svg></button>
-    <button id="import-data-btn" class="icon-only" title="Import data: shapefile (2D/3D points, polylines, polygons + .lyr symbology) projected onto the section, a SEG-Y line, or a CSV / GeoJSON of points with 3D data (e.g. an earthquake catalogue) for the map"><svg class="ic"><use href="#i-import"/></svg></button>
+    <button id="import-data-btn" class="icon-only" title="Import data: a SEG-Y line (.sgy / .segy), a shapefile (2D/3D points, polylines, polygons + .lyr symbology) projected onto the section, or a CSV / GeoJSON of points with 3D data (e.g. an earthquake catalogue) for the map"><svg class="ic"><use href="#i-import"/></svg></button>
     <button id="map-btn" title="Map view above the section (⧉ moves it to its own window, e.g. another screen): Esri basemaps, your GeoTIFF / MBTiles / PMTiles rasters and the section trace, which follows the cursor on the section; draw a new profile trace on it"><svg class="ic"><use href="#i-map"/></svg>Map</button>
     <button id="view3d-btn" title="3D view (as in DEM 3D Viewer): the DEM with Esri imagery draped, the map's point layers (earthquakes…) at their depth, the map's contacts and faults, and every section standing along its trace with its lines and images. Needs internet (three.js, DEM and imagery tiles)."><svg class="ic"><use href="#i-cube"/></svg>3D</button>
     <button id="add-topo-btn" disabled title="Add topography from a free DEM (Terrarium / Copernicus GLO-30) under the section trace. Available once the section is georeferenced: a 3D shapefile or a SEG-Y with coordinates has been imported."><svg class="ic"><use href="#i-add-topo"/></svg>Topo</button>
@@ -1381,9 +1392,12 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
  * el tope de dos lo pone la vista. */
 "use strict";
 window.SW = window.SW || {};
+// abierta desde el icono de la pantalla de inicio de iOS / iPadOS
+if (window.navigator && window.navigator.standalone)
+  document.documentElement.classList.add("ios-app");
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.43.0",
+  version: "0.44.0",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -1395,6 +1409,13 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.44.0", date: "2026-12-22", highlights: [
+      "Import data (down arrow) can pick .sgy / .segy files on iPad and " +
+        "iPhone, where they were greyed out; so can the other import buttons.",
+      "On iPad and iPhone the header leaves room for the system status bar, " +
+        "whose blur covered it.",
+      "Seismic processing: shorter notes; the synthetic demo line is gone.",
+    ] },
     { version: "0.43.0", date: "2026-12-22", highlights: [
       "SEG-Y import checks the line direction from the header coordinates " +
         "and, by default, puts West on the left (South for N–S lines); lines " +
@@ -1417,8 +1438,7 @@ SW.APP = {
       "Seismic processing (Images → Process…): a chain of steps on the " +
         "original SEG-Y amplitudes, split into Basic (gain, zero-phase " +
         "band-pass, trace attributes) and Advanced (coherence, FX-decon, " +
-        "f-k dip filter, dip, structure-oriented filter, time → depth) " +
-        "with the reason each Advanced step needs justifying.",
+        "f-k dip filter, dip, structure-oriented filter, time → depth).",
       "Exports: SEG-Y with the original headers, PNG/SVG figure with axes, " +
         "colour bar and explicit vertical exaggeration, and the chain as " +
         "JSON. SEG-Y import now shows " +
@@ -2358,6 +2378,25 @@ SW.ui = (function () {
     return api;
   }
 
+  /* Filtro de tipos de un <input type=file>. iOS / iPadOS sólo entiende los
+   * tipos que el sistema conoce: con una lista de extensiones deja en gris,
+   * sin poder elegirlos, los .sgy, .shp, .lyr, .mbtiles… Ahí no se filtra y
+   * es el importador el que mira la extensión. Además el input se cuelga del
+   * documento, porque Safari puede perder el "change" de uno suelto. */
+  function isIOS() {
+    const n = window.navigator;
+    return /iPad|iPhone|iPod/.test(n.userAgent) ||
+      (n.platform === "MacIntel" && n.maxTouchPoints > 1);
+  }
+  function setAccept(inp, accept) {
+    if (!isIOS()) { inp.accept = accept; return; }
+    inp.style.display = "none";
+    document.body.appendChild(inp);
+    const drop = () => setTimeout(() => inp.remove(), 0);
+    inp.addEventListener("change", drop);
+    inp.addEventListener("cancel", drop);
+  }
+
   /* Fila etiqueta + control, el mismo layout que usa el panel Propiedades. */
   function row(parent, labelTxt, control, title) {
     const r = el("div", "row");
@@ -2411,7 +2450,7 @@ SW.ui = (function () {
 
   function isOpen() { return openCount > 0; }
 
-  return { modal, dialogFocus, row, numberInput, textInput, select, unitSelect, note, el,
+  return { modal, dialogFocus, setAccept, row, numberInput, textInput, select, unitSelect, note, el,
            isOpen };
 })();
 
@@ -11603,7 +11642,7 @@ window.SW = window.SW || {};
     const inp = document.createElement("input");
     inp.type = "file";
     // también SEG-Y: el mismo botón importa la línea sísmica como imagen
-    inp.accept = IMG_ACCEPT + ",.sgy,.segy";
+    SW.ui.setAccept(inp, IMG_ACCEPT + ",.sgy,.segy");
     inp.addEventListener("change", function () {
       SW.actions.importImageFile(inp.files && inp.files[0]);
     });
@@ -13120,7 +13159,7 @@ SW.actions = SW.actions || {};
   SW.actions.importSegy = function () {
     const inp = document.createElement("input");
     inp.type = "file";
-    inp.accept = ".sgy,.segy";
+    SW.ui.setAccept(inp, ".sgy,.segy");
     inp.addEventListener("change", function () {
       const f = inp.files && inp.files[0];
       if (f) handleFile(f);
@@ -14302,16 +14341,15 @@ window.SW = window.SW || {};
 
     /* -- niveles y texto de métodos ---------------------------------------
      * "basic": acondicionamiento y atributos traza a traza que no mueven
-     * eventos ni mezclan trazas (o sólo para el display): en un trabajo
-     * basta con nombrarlos. "advanced": mezclan trazas, quitan o fabrican
+     * eventos ni mezclan trazas (o sólo para el display). "advanced": mezclan trazas, quitan o fabrican
      * continuidad, o fijan la geometría (velocidades): pueden cambiar la
-     * interpretación estructural y sus parámetros hay que justificarlos. */
+     * interpretación estructural. */
     const LEVELS = {
       polarity: ["basic", "Sign change only."],
-      agc: ["basic", "Display gain; relative amplitudes are no longer true — say so if amplitudes are discussed."],
+      agc: ["basic", "Display gain; relative amplitudes are no longer true."],
       tpow: ["basic", "Smooth time-variant gain; events do not move."],
       tracenorm: ["basic", "Per-trace scaling; events do not move."],
-      bandpass: ["basic", "Zero phase: events stay in place; give the band."],
+      bandpass: ["basic", "Zero phase: events stay in place."],
       envelope: ["basic", "Trace-by-trace attribute; no lateral mixing."],
       phase: ["basic", "Trace-by-trace attribute; no lateral mixing."],
       cosphase: ["basic", "Trace-by-trace attribute; equalizes weak and strong reflectors, so it also shows noise as continuity."],
@@ -14321,7 +14359,7 @@ window.SW = window.SW || {};
       fk: ["advanced", "Removes a band of dips: can delete real steep reflections or fault-plane events and leave linear artifacts."],
       dip: ["advanced", "Dips depend on the smoothing scale."],
       sof: ["advanced", "Averages along the local dip: raises continuity and can blur or hide small faults."],
-      depth: ["advanced", "The velocity model sets depths, thicknesses and dips: justify it."],
+      depth: ["advanced", "The velocity model sets depths, thicknesses and dips."],
     };
     for (const k of Object.keys(LEVELS)) if (OPS[k]) { OPS[k].level = LEVELS[k][0]; OPS[k].why = LEVELS[k][1]; }
 
@@ -15100,7 +15138,7 @@ SW.seisRun = (function () {
         { label: "Cancel" },
         { label: "Select the .sgy…", primary: true, action: function () {
           const inp = document.createElement("input");
-          inp.type = "file"; inp.accept = ".sgy,.segy";
+          inp.type = "file"; SW.ui.setAccept(inp, ".sgy,.segy");
           inp.addEventListener("change", function () {
             const f = inp.files && inp.files[0];
             if (!f) return;
@@ -15167,11 +15205,10 @@ SW.seisRun = (function () {
         left.appendChild(UI.el("div", "seis-h", "Processing chain (top to bottom)"));
         const legend = UI.el("p", "modal-note");
         legend.appendChild(UI.el("span", "seis-lvl basic", "Basic"));
-        legend.appendChild(document.createTextNode(" conditioning and trace attributes: events do not move, " +
-          "naming them in a paper is enough. "));
+        legend.appendChild(document.createTextNode(" gain, filters and trace attributes: events do not move. "));
         legend.appendChild(UI.el("span", "seis-lvl advanced", "Advanced"));
-        legend.appendChild(document.createTextNode(" steps mix traces, remove or create continuity or set " +
-          "the geometry: they can change the interpretation, so justify their parameters."));
+        legend.appendChild(document.createTextNode(" mixes traces or changes the vertical axis: compare " +
+          "the result with the original."));
         left.appendChild(legend);
         stepsBox = UI.el("div", "seis-steps");
         left.appendChild(stepsBox);
@@ -15214,7 +15251,7 @@ SW.seisRun = (function () {
           });
         mkBtn("Load chain…", "Load a chain saved from this or another line", function () {
           const inp = document.createElement("input");
-          inp.type = "file"; inp.accept = ".json,application/json";
+          inp.type = "file"; SW.ui.setAccept(inp, ".json,application/json");
           inp.addEventListener("change", function () {
             const f = inp.files && inp.files[0];
             if (!f) return;
@@ -15519,25 +15556,6 @@ SW.seisRun = (function () {
     progEl.textContent = "Original amplitudes.";
     if (chain.some(s => s.on !== false)) runNow();
   }
-
-  /* Línea sintética de demostración (capas plegadas, falla normal e
-   * inversa, ruido aleatorio y coherente inclinado), escrita como SEG-Y y
-   * abierta por el importador normal. */
-  SW.actions.importSyntheticSegy = function () {
-    const syn = SW.seis.synthetic();
-    const nt = syn.noisy.nt, coords = [];
-    for (let i = 0; i < nt; i++) coords.push(350000 + i * 20, 7400000 + i * 15);
-    const buf = SW.segy.build({
-      data: syn.noisy.data, nt: nt, ns: syn.noisy.ns, dt: syn.noisy.dt, format: 1,
-      text: "STRUCTURALSKETCHER SYNTHETIC LINE (DEMO / TESTS)\n" +
-        "FOLDED LAYERS, A NORMAL FAULT (33 PCT) AND A REVERSE FAULT (70 PCT)\n" +
-        "RICKER 25 HZ, RANDOM NOISE S/N 2, DIPPING COHERENT NOISE 12 HZ 1.2-2.0 S\n" +
-        "300 TRACES, 25 M, 4 MS, 3 S TWT, IBM FLOAT\n" +
-        "CDP X/Y BYTES 181/185, SCALAR -100 (BYTE 71), UTM 19S",
-      coords: coords, scalar: -100, cdp0: 1001 });
-    const file = new File([buf], "synthetic_demo.sgy");
-    SW.actions.importSegyFile(file);
-  };
 })();
 
 /* ==== js/io/shapefile.js ====
@@ -17659,7 +17677,7 @@ SW.shp = (function () {
     const inp = document.createElement("input");
     inp.type = "file";
     inp.multiple = true;
-    inp.accept = ".shp,.shx,.dbf,.prj,.cpg,.lyr";
+    SW.ui.setAccept(inp, ".shp,.shx,.dbf,.prj,.cpg,.lyr");
     inp.addEventListener("change", () => handleFiles(inp.files));
     inp.click();
   };
@@ -17683,11 +17701,12 @@ SW.shp = (function () {
     const inp = document.createElement("input");
     inp.type = "file";
     inp.multiple = true;
-    inp.accept = ".shp,.shx,.dbf,.prj,.cpg,.lyr,.sgy,.segy,.csv,.txt,.tsv,.geojson,.json";
+    SW.ui.setAccept(inp, ".shp,.shx,.dbf,.prj,.cpg,.lyr,.sgy,.segy,.csv,.txt,.tsv,.geojson,.json");
     inp.addEventListener("change", function () {
       if (!SW.actions.importDataFiles(inp.files))
-        SW.view.status("Choose a shapefile (.shp + .dbf/.prj, optional .lyr) " +
-                       "or a SEG-Y (.sgy/.segy).");
+        SW.ui.toast("That file can't be imported here. Choose a SEG-Y (.sgy / .segy), " +
+                    "a shapefile (.shp + .dbf / .prj, optional .lyr) or a CSV / " +
+                    "GeoJSON of points.");
     });
     inp.click();
   };
@@ -21291,7 +21310,7 @@ SW.mapWindow = (function () {
     const doc = root.ownerDocument;
     const inp = doc.createElement("input");
     inp.type = "file";
-    inp.accept = SW.actions.IMG_ACCEPT || "image/*";
+    SW.ui.setAccept(inp, SW.actions.IMG_ACCEPT || "image/*");
     inp.addEventListener("change", function () {
       const f = inp.files && inp.files[0];
       if (!f) return;
@@ -22302,7 +22321,7 @@ SW.mapWindow = (function () {
     const inp = doc.createElement("input");
     inp.type = "file";
     inp.multiple = true;
-    inp.accept = ".tif,.tiff,.tfw,.tifw,.wld,.prj,.mbtiles,.pmtiles";
+    SW.ui.setAccept(inp, ".tif,.tiff,.tfw,.tifw,.wld,.prj,.mbtiles,.pmtiles");
     inp.addEventListener("change", function () { addRasterFiles(inp.files); });
     inp.click();
   }
@@ -23522,7 +23541,7 @@ SW.mapPoints = (function () {
     const doc = st.box ? st.box.ownerDocument : document;
     const inp = doc.createElement("input");
     inp.type = "file"; inp.multiple = true;
-    inp.accept = ".csv,.txt,.tsv,.dat,.xyz,.geojson,.json,.shp,.dbf,.prj,.cpg,.shx";
+    SW.ui.setAccept(inp, ".csv,.txt,.tsv,.dat,.xyz,.geojson,.json,.shp,.dbf,.prj,.cpg,.shx");
     inp.addEventListener("change", () => importFiles(inp.files));
     inp.click();
   }
@@ -25627,7 +25646,7 @@ SW.view3d = (function () {
   function buildUI() {
     const U = SW.ui;
     root = U.el("div", "v3d-root");
-    root.style.cssText = "position:fixed;inset:0;z-index:950;display:flex;flex-direction:column;background:#fff;";
+    root.style.cssText = "position:fixed;inset:0;z-index:950;padding-top:var(--sat);display:flex;flex-direction:column;background:#fff;";
     const bar = U.el("div", "map-bar");
     bar.style.cssText += "background:var(--surface);";
     bar.appendChild(U.el("strong", null, "3D view"));
@@ -32428,14 +32447,6 @@ SW.panels.images = (function () {
     segyBtn.addEventListener("click", () => SW.actions.importSegy());
     btns.appendChild(segyBtn);
 
-    const synBtn = document.createElement("button");
-    synBtn.className = "mini"; synBtn.textContent = "Synthetic SEG-Y";
-    synBtn.title = "Import a synthetic demo line (folded layers, a normal and " +
-                   "a reverse fault, random and dipping coherent noise) to try " +
-                   "the seismic processing";
-    synBtn.addEventListener("click", () => SW.actions.importSyntheticSegy());
-    btns.appendChild(synBtn);
-
     const cal = document.createElement("button");
     cal.className = "mini"; cal.textContent = "Calibrate scale…";
     cal.title = "Draw a segment of known length and set the scale (G)";
@@ -36720,7 +36731,7 @@ SW.project = (function () {
   function openFileFallback() {
     const inp = document.createElement("input");
     inp.type = "file";
-    inp.accept = ".json,application/json";
+    SW.ui.setAccept(inp, ".json,application/json");
     inp.addEventListener("change", function () {
       const f = inp.files && inp.files[0];
       if (!f) return;

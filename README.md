@@ -168,9 +168,7 @@ function: the original is never changed, and **Create image** adds the result
 as a new image in the same place, named with a 3-letter prefix for the last
 step (AGC-, BPF-, ENV-, COS-, COH-, FXD-, FKF-, DIP-, SOF-, DEP-…). A locked
 image (🔒) cannot be moved, resized, recalibrated or deleted with Del. Slow steps run in a Web Worker with a
-progress bar and can be cancelled. **Synthetic SEG-Y** (Images panel) loads a
-test line with folded layers, a normal and a reverse fault, random noise and a
-dipping coherent noise train.
+progress bar and can be cancelled.
 
 **Import QC.** The import dialog shows the full text header (EBCDIC or ASCII),
 samples, interval, format, CDP / trace / coordinate ranges and trace spacing,
@@ -180,7 +178,7 @@ display polarity. It also reads the line direction from the first and last trace
 (azimuth, e.g. "ESE → WNW") and, unless you choose "As recorded", places the
 line with West on the left (South on the left for N–S lines); SEG-Y traces are
 stored in acquisition order, which may run East → West. On an existing
-section trace the trace sets the direction. **Import image** also accepts
+section trace the trace sets the direction. **Import data** and **Import image** both accept
 `.sgy`/`.segy`.
 
 **Levels.** Steps are labelled by how much they can change the
@@ -188,22 +186,19 @@ interpretation:
 
 - **Basic** — polarity, AGC, tⁿ gain, trace normalization, zero-phase
   Butterworth band-pass, envelope, instantaneous phase, cosine of phase,
-  instantaneous frequency. They act trace by trace and do not move events;
-  stating the step and its parameters in one sentence is enough.
+  instantaneous frequency. They act trace by trace and do not move events.
 - **Advanced** — coherence (semblance with a dip scan), FX-decon, f-k dip
   filter, local dip (structure tensor), structure-oriented filter (mean,
   median or diffusion along the dip, edge preserving) and time → depth
   (constant, linear or tabulated interval/RMS velocities, Dix). They mix
   traces laterally or change the vertical axis, so they can create or erase
-  continuity, faults or dips: report their parameters and, where possible,
-  show the section before and after. Each card in the panel says why.
+  continuity, faults or dips. Each card in the panel says how.
 
 **Recommended workflow.** QC on import → gain (AGC or tⁿ) → band-pass (check
 the mean spectrum) → f-k and/or FX-decon only if coherent or random noise
 hides the reflectors → structure-oriented filter if needed → attributes
 (cosine of phase for continuity, coherence for faults; coherence can be
-overlaid on the amplitude in the preview) → time → depth with a justified
-velocity model. Compare each Advanced result with the input before
+overlaid on the amplitude in the preview) → time → depth. Compare each Advanced result with the input before
 interpreting it.
 
 **Exports.**
