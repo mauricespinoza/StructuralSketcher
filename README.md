@@ -550,9 +550,17 @@ build step involved.
 ## Info / version log
 
 Settings → **About** shows the logo, author, contact, disclaimer and the
-**last two versions** only. On each release bump `SW.APP.version` and prepend
+**latest version** only. On each release bump `SW.APP.version` and prepend
 an entry to `SW.APP.changelog` in `index.html`; older entries can stay in the
-array, the view only lists the first two.
+array, the view only lists the first one.
+
+## Language
+
+`EN / ES` button in the header. The UI is written in English; the Spanish
+dictionary is the `#i18n-es` JSON block (`{}` marks a variable part). Text drawn
+on canvas or exported SVG goes through `SW.t("…")`. The engine is shared with
+FieldDraw and GISDraw (`src/i18n/i18n.js`). Check with
+`node tests/i18n.test.mjs`.
 
 ## Tablet gestures
 
