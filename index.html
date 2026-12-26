@@ -1405,6 +1405,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
      servido por HTTP. No hay ninguna referencia externa. -->
 <script type="application/json" id="i18n-es">
 {
+"Long notes show two lines and open with a tap.": "Las notas largas muestran dos líneas y se abren con un toque.",
 "\"The image\" resizes the picture so the segment matches the real length. \"Everything\" rescales lines, dips and images together — for a section drawn by eye that has to be brought to scale.": "«La imagen» reescala solo la imagen; «Toda la sección», líneas, manteos e imágenes.",
 "\"colorval\" field (MOVE)": "campo «colorval» (MOVE)",
 "\"{}\" is a Google document, not a file: download or export it first.": "«{}» es un documento de Google, no un archivo: expórtalo primero.",
@@ -3575,7 +3576,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 <script>
 /* ==== js/version.js ====
  * Versión y ficha de la app. `changelog` va de la más nueva a la más vieja;
- * la pestaña About muestra SÓLO la primera. Al publicar: subir
+ * la pestaña About muestra SÓLO las dos primeras. Al publicar: subir
  * `version`, anteponer una entrada (resumida, en inglés) y no borrar nada —
  * el tope lo pone la vista. */
 "use strict";
@@ -4567,7 +4568,7 @@ SW.settings = (function () {
   /* Info de la app: misma ficha que FieldDraw (logo, autoría, contacto,
    * descargo) más el registro de las DOS últimas versiones. Al publicar una
    * versión nueva se antepone una entrada a SW.APP.changelog; sólo se
-   * muestra la primera, así que la lista no crece sin control. */
+   * muestran las dos primeras, así que la lista no crece sin control. */
   function buildAbout(body) {
     const APP = SW.APP;
     const box = document.createElement("div");
@@ -4610,7 +4611,7 @@ SW.settings = (function () {
     line("p", "modal-note", APP.disclaimer);
 
     line("span", "about-label", "What's new");
-    for (const rel of APP.changelog.slice(0, 1)) {
+    for (const rel of APP.changelog.slice(0, 2)) {
       line("p", "about-release", "v" + rel.version + " — " + rel.date);
       const ul = document.createElement("ul");
       ul.className = "about-list";
