@@ -550,9 +550,9 @@ build step involved.
 ## Info / version log
 
 Settings → **About** shows the logo, author, contact, disclaimer and the
-**latest version** only. On each release bump `SW.APP.version` and prepend
+**last two versions** only. On each release bump `SW.APP.version` and prepend
 an entry to `SW.APP.changelog` in `index.html`; older entries can stay in the
-array, the view only lists the first one.
+array, the view only lists the first two.
 
 ## Language
 
