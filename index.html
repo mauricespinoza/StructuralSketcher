@@ -1221,7 +1221,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
             <input id="fwd-l0" type="number" min="0" step="any" value="0">
           </label>
           <label class="rail-field" data-m="trishear" title="Total apical angle of the trishear zone">Trishear &#966; (&#176;)
-            <input id="fwd-phi" type="number" min="1" max="179" step="5" value="60">
+            <input id="fwd-phi" type="number" min="1" max="170" step="5" value="60">
           </label>
           <div class="rail-row" data-m="trishear">
             <label class="rail-field" title="Propagation-to-slip ratio of the fault tip">P/S
@@ -2220,6 +2220,9 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 "Instantaneous frequency (Hz)": "Frecuencia instantánea (Hz)",
 "Instantaneous phase": "Fase instantánea",
 "Instantaneous phase (°)": "Fase instantánea (°)",
+"Propagation fold: exact Suppe & Medwedeff (1990) geometry for ramps up to 55°, with P/S given by the dip.": "Pliegue por propagación: geometría exacta de Suppe & Medwedeff (1990) para rampas de hasta 55°, con P/S según el manteo.",
+"Listric faults, trishear and backthrust wedge preserve area in every block.": "Fallas lístricas, trishear y cuña con retrocorrimiento conservan el área en cada bloque.",
+"Settings without a valid solution show a message instead of a broken section.": "Las configuraciones sin solución válida muestran un mensaje en vez de una sección rota.",
 "Interface in English or Spanish: EN / ES button in the header, no reload.": "Interfaz en inglés o español: botón EN / ES en la cabecera, sin recargar.",
 "Interval": "Interválica",
 "Interval color": "Color del intervalo",
@@ -2418,7 +2421,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 "New selection": "Selección nueva",
 "No basemap (offline)": "Sin mapa base (offline)",
 "No complete traces found (file too small or a trace geometry that doesn't divide the data).": "No se encontraron trazas completas.",
-"No constant-thickness fault-propagation fold (Suppe & Medwedeff, 1990) can be modelled for a fault dipping {}°{}: the solution only exists for dips up to {}° (measured from the horizontal bedding). Lower the dip or use Trishear, Fault-bend fold or Parallel flow for steeper faults.": "No hay pliegue por propagación de espesor constante para una falla de {}°{}: la solución existe hasta {}°. Reduce el manteo o usa Trishear, Flexión o Flujo paralelo.",
+"No constant-thickness fault-propagation fold (Suppe & Medwedeff, 1990) can be modelled for a fault dipping {}°{}: the solution holds for dips up to {}° (measured from the horizontal bedding). Use Trishear or Parallel flow for steeper faults.": "No hay pliegue por propagación de espesor constante para una falla de {}°{}: la solución vale hasta {}°. Usa Trishear o Flujo paralelo.",
 "No cutoffs within {} to join": "Sin cutoffs a menos de {} para unir",
 "No density to export — turn on Point density first.": "Sin densidad que exportar: activa Densidad de puntos.",
 "No dips to clear.": "No hay manteos que borrar.",
@@ -2544,7 +2547,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 "Outside tolerance": "Fuera de tolerancia",
 "Overlay on amplitude": "Superponer a la amplitud",
 "Overturned": "Invertida",
-"P/S = 2 → tip advances {} m": "P/S = 2 → la punta avanza {} m",
+"P/S = {} → tip advances {} m": "P/S = {} → la punta avanza {} m",
 "PMTiles compression {} is not supported (gzip or none)": "compresión PMTiles {} no compatible (gzip o ninguna)",
 "PMTiles version {} — only version 3 is supported (convert it with `pmtiles convert`)": "PMTiles versión {}: solo se admite la 3",
 "PNG or SVG with axes, explicit vertical exaggeration and colour bar": "PNG o SVG con ejes, exageración vertical y barra de color",
@@ -3030,7 +3033,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 "The coordinate system of the trace-header X/Y, needed to export to MOVE and to reproject. UTM zone or the .prj text of the survey; Unknown keeps the raw numbers.": "Sistema de coordenadas de X/Y del encabezado, necesario para exportar y reproyectar.",
 "The current section has unsaved changes. Discard them?": "La sección actual tiene cambios sin guardar. ¿Descartarlos?",
 "The drawn backthrust must rise from the main fault toward the hinterland.": "El retrocabalgamiento debe ascender desde la falla principal hacia el retropaís.",
-"The drawn fault is used by default (its dip must be ≤ 30°).": "Por defecto se usa la falla dibujada (manteo ≤ 30°).",
+"The drawn fault is used by default (its dip must be ≤ 55°).": "Por defecto se usa la falla dibujada (manteo ≤ 55°).",
 "The drawn fault {} toward the foreland at {} m from its lower end, where the tip would pass: a fault-propagation fold needs a ramp that rises forward (dip between 0° and {}°).": "La falla dibujada {} hacia el antepaís a {} m de su extremo inferior: el pliegue por propagación requiere una rampa ascendente (manteo entre 0° y {}°).",
 "The end of the section the bed dips towards; the letters come from the section's end labels (click them on the canvas to change them)": "Extremo de la sección hacia el que mantea la capa",
 "The fault must be inclined to define a ramp.": "La falla debe estar inclinada para definir una rampa.",
@@ -3055,7 +3058,16 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 "The segment has no extent along this axis — pick the other axis, or draw the segment again.": "El segmento no tiene extensión en este eje: elige el otro o dibújalo de nuevo.",
 "The shear angle must be within ±89° of vertical.": "El ángulo de cizalla debe estar a ±89° de la vertical.",
 "The slip is 0 m — type a distance first.": "El deslizamiento es 0 m: escribe una distancia.",
-"The trishear angle must be between 0° and 179°.": "El ángulo de trishear debe estar entre 0° y 179°.",
+"The trishear angle must be between 0° and 170°.": "El ángulo de trishear debe estar entre 0° y 170°.",
+"The trishear zone is too wide for this fault: its upper edge overlaps the backlimb. Reduce φ to {}° or less.": "La zona de trishear es muy ancha para esta falla: su borde superior se traslapa con el limbo trasero. Reduce φ a {}° o menos.",
+"The trishear zone is too wide for this fault: its upper edge overlaps the backlimb. Reduce φ.": "La zona de trishear es muy ancha para esta falla: su borde superior se traslapa con el limbo trasero. Reduce φ.",
+"Inclined simple shear needs a shear direction steeper than the fault: a stretch dipping {}° is parallel to it or overturned. Change the shear angle.": "La cizalla simple inclinada necesita una dirección de cizalla más empinada que la falla: un tramo de {}° es paralelo a ella o está volcado. Cambia el ángulo de cizalla.",
+"bed length {} %": "longitud de capa {} %",
+"{} lines": "{} líneas",
+"{} line": "{} línea",
+"drawn backthrust, {}° at the root": "retrocabalgamiento dibujado, {}° en la raíz",
+"Active fault: {} (drawn geometry)": "Falla activa: {} (geometría dibujada)",
+"Active fault: {} (parametric ramp)": "Falla activa: {} (rampa paramétrica)",
 "The unit colour overrides this while the line belongs to a unit": "Si la línea pertenece a una unidad, prevalece el color de la unidad",
 "The usual way of marking an inferred or projected segment": "Para tramos inferidos o proyectados",
 "The velocity model sets depths, thicknesses and dips.": "El modelo de velocidad fija profundidades, espesores y manteos.",
@@ -3277,6 +3289,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 "backlimb at {} m": "limbo trasero en {} m",
 "backlimb bend is not concave: sharp kink there": "el quiebre del limbo trasero no es cóncavo: kink agudo ahí",
 "backlimb fan {}°": "abanico del limbo trasero {}°",
+"backlimb fan {}° (a wider one does not fit)": "abanico del limbo trasero {}° (uno más ancho no cabe)",
 "backthrust root at {} m": "raíz del retrocabalgamiento en {} m",
 "backthrust β {}°": "retrocabalgamiento β {}°",
 "bad image": "imagen dañada",
@@ -3395,6 +3408,7 @@ body.touch-input .ctxmenu-item { padding: 11px 14px; }
 "selection ({})": "selección ({})",
 "semblance coherence of the analytic trace over {} traces × {} ms, scanning dips up to ±{} ms/trace": "coherencia por semblanza de la traza analítica en {} trazas × {} ms, manteos hasta ±{} ms/traza",
 "shape type {} is not supported (points, multipoints, polylines and polygons are)": "tipo de geometría {} no compatible (sí puntos, multipuntos, polilíneas y polígonos)",
+"sharp backlimb kink (no room for the fan)": "charnela aguda del limbo trasero (el abanico no cabe)",
 "sharp backlimb kink": "kink agudo en el limbo trasero",
 "shear {}° from vertical": "cizalla a {}° de la vertical",
 "slip > ramp length: the crest widens": "deslizamiento > largo de rampa: la cresta se ensancha",
@@ -3586,7 +3600,7 @@ if (window.navigator && window.navigator.standalone)
   document.documentElement.classList.add("ios-app");
 SW.APP = {
   name: "StructuralSketcher",
-  version: "0.45.0",
+  version: "0.46.0",
   stage: "beta",
   author: "Mauricio Espinoza",
   org: "Universidad de Concepción",
@@ -3598,6 +3612,11 @@ SW.APP = {
     "and must be checked by a qualified geologist before being relied " +
     "upon.",
   changelog: [
+    { version: "0.46.0", date: "2026-12-27", highlights: [
+      "Propagation fold: exact Suppe & Medwedeff (1990) geometry for ramps up to 55°, with P/S given by the dip.",
+      "Listric faults, trishear and backthrust wedge preserve area in every block.",
+      "Settings without a valid solution show a message instead of a broken section.",
+    ] },
     { version: "0.45.0", date: "2026-12-24", highlights: [
       "Interface in English or Spanish: EN / ES button in the header, no reload.",
       "Phone: the second bar shows that it scrolls, without duplicated zoom buttons.",
@@ -6600,6 +6619,172 @@ SW.restore = (function () {
     return q;
   }
 
+  /* -- franjas de flujo paralelo a una polilínea -----------------------------
+   * El lado izquierdo de `f` se reparte en franjas, una por tramo, limitadas
+   * por las bisectrices de sus quiebres. Cuando dos bisectrices vecinas se
+   * cortan (fallas lístricas, sobre su radio de curvatura) el tramo que
+   * encierran desaparece de las láminas de más arriba y sus vecinos pasan a
+   * compartir una bisectriz: es el esqueleto recto de la polilínea. Sin eso
+   * las láminas se cruzan consigo mismas y la roca se invierte.
+   * Los tramos extremos no tienen límite.
+   *   locate(p) → {j, h}: tramo y altura sobre él; null si no está a la izquierda.
+   *   walk(p, u) → p corrido u metros por su lámina (> 0 hacia el final). */
+  function flowStrips(poly) {
+    const f = [];
+    for (const q of poly)
+      if (!f.length || Math.hypot(q[0] - f[f.length - 1][0], q[1] - f[f.length - 1][1]) > EPS) f.push(q);
+    const n = Math.max(0, f.length - 1);           // tramos
+    if (!n)
+      return { dirs: [], locate: () => null, walk: p => [p[0], p[1]], side: () => 0 };
+    const dir = [], len = [];
+    for (let j = 0; j < n; j++) {
+      const dx = f[j + 1][0] - f[j][0], dz = f[j + 1][1] - f[j][1], L = Math.hypot(dx, dz);
+      dir.push([dx / L, dz / L]); len.push(L);
+    }
+    // avance del vértice entre los tramos a y b por unidad de altura
+    const mitre = function (a, b) {
+      const bx = -dir[a][1] - dir[b][1], bz = dir[a][0] + dir[b][0], L = Math.hypot(bx, bz);
+      if (L < 1e-3) return null;
+      const c = Math.max(0.02, (-bx * dir[a][1] + bz * dir[a][0]) / L);
+      return [bx / L / c, bz / L / c];
+    };
+    // límites de cada tramo: piezas {h0, h1, o, m, nb} (nb: tramo vecino)
+    const lo = [], hi = [], death = [], prev = [], next = [];
+    for (let j = 0; j < n; j++) {
+      lo.push([]); hi.push([]); death.push(Infinity);
+      prev.push(j - 1); next.push(j + 1 < n ? j + 1 : -1);
+    }
+    const last = a => a[a.length - 1];
+    const join = function (a, b, o, h) {
+      const m = mitre(a, b) || [-dir[a][1], dir[a][0]];
+      hi[a].push({ h0: h, h1: Infinity, o: o, m: m, nb: b });
+      lo[b].push({ h0: h, h1: Infinity, o: o, m: m, nb: a });
+    };
+    for (let j = 1; j < n; j++) join(j - 1, j, f[j], 0);
+    const at = (pc, h) => [pc.o[0] + pc.m[0] * (h - pc.h0), pc.o[1] + pc.m[1] * (h - pc.h0)];
+    const collapse = function (j) {                // altura a la que el tramo se anula
+      const A = last(lo[j]), B = last(hi[j]);
+      if (!A || !B) return Infinity;
+      const h0 = Math.max(A.h0, B.h0), a = at(A, h0), b = at(B, h0);
+      const L = (b[0] - a[0]) * dir[j][0] + (b[1] - a[1]) * dir[j][1];
+      const w = (A.m[0] - B.m[0]) * dir[j][0] + (A.m[1] - B.m[1]) * dir[j][1];
+      return w > 1e-12 ? h0 + Math.max(0, L) / w : Infinity;
+    };
+    const when = dir.map((_, j) => collapse(j));
+    for (let guard = 0; guard < n; guard++) {
+      let j = -1;
+      for (let i = 0; i < n; i++) if (when[i] < Infinity && (j < 0 || when[i] < when[j])) j = i;
+      if (j < 0) break;
+      const h = when[j], a = prev[j], b = next[j], o = at(last(lo[j]), h);
+      death[j] = h; when[j] = Infinity;
+      last(lo[j]).h1 = last(hi[j]).h1 = last(hi[a]).h1 = last(lo[b]).h1 = h;
+      next[a] = b; prev[b] = a;
+      join(a, b, o, h);
+      when[a] = collapse(a); when[b] = collapse(b);
+    }
+    const piece = function (list, h) {              // h0 crece en la lista
+      let a = 0, b = list.length;
+      while (b - a > 1) { const m = (a + b) >> 1; if (h >= list[m].h0) a = m; else b = m; }
+      return list[a];
+    };
+    // cuánto se pasa p del límite de la franja j (≤ 0: está dentro)
+    const beyond = function (list, j, h, p, sg) {
+      if (!list.length) return -Infinity;
+      const pc = piece(list, h), u = dir[j], k = h - pc.h0;
+      return sg * ((p[0] - pc.o[0] - pc.m[0] * k) * u[0] + (p[1] - pc.o[1] - pc.m[1] * k) * u[1]);
+    };
+    // ¿a la izquierda? según el punto más cercano; en un vértice, según los
+    // dos tramos que llegan a él
+    const mono = dir.every(u => u[0] > 1e-9);
+    const under = function (x) {                   // tramo bajo la abscisa x
+      let a = 0, b = n;
+      while (b - a > 1) { const m = (a + b) >> 1; if (f[m][0] <= x) a = m; else b = m; }
+      return a;
+    };
+    // ¿curvada siempre hacia el mismo lado?
+    let bent = 0;
+    for (let j = 1; j < n; j++) {
+      const k = dir[j - 1][0] * dir[j][1] - dir[j - 1][1] * dir[j][0], c = Math.abs(k) > 1e-9 ? Math.sign(k) : 0;
+      if (c && bent !== 2) bent = !bent || bent === c ? c : 2;
+    }
+    const chain = bent !== 2;
+    function side(p) {
+      if (mono) {                                  // la falla es una función de x
+        const a = under(p[0]);
+        return dir[a][0] * (p[1] - f[a][1]) - dir[a][1] * (p[0] - f[a][0]);
+      }
+      let bd = Infinity, sg = 0;
+      for (let j = 0; j < n; j++) {
+        const wx = p[0] - f[j][0], wz = p[1] - f[j][1];
+        const t = wx * dir[j][0] + wz * dir[j][1], h = dir[j][0] * wz - dir[j][1] * wx;
+        const lowEnd = t < 0 && j > 0, highEnd = t > len[j] && j < n - 1;
+        const d = lowEnd ? Math.hypot(wx, wz)
+                : highEnd ? Math.hypot(p[0] - f[j + 1][0], p[1] - f[j + 1][1]) : Math.abs(h);
+        if (d >= bd) continue;
+        bd = d;
+        if (lowEnd || highEnd) {
+          const i = lowEnd ? j - 1 : j, V = f[i + 1];
+          const nx = -dir[i][1] - dir[i + 1][1], nz = dir[i][0] + dir[i + 1][0];
+          sg = (p[0] - V[0]) * nx + (p[1] - V[1]) * nz;
+        } else sg = h;
+      }
+      return sg;
+    }
+    function locate(p) {
+      if (!(side(p) > 0)) return null;
+      if (mono) {
+        // de vecina en vecina: en una falla curvada hacia un solo lado se
+        // parte del tramo entre cuyas bisectrices está p; si no, o si no
+        // sirve, del que tiene debajo
+        let a0 = 0, b0 = n;
+        while (chain && b0 - a0 > 1) {
+          const m = (a0 + b0) >> 1, u = dir[m - 1], w = dir[m];
+          if ((p[0] - f[m][0]) * (u[0] + w[0]) + (p[1] - f[m][1]) * (u[1] + w[1]) >= 0) a0 = m; else b0 = m;
+        }
+        for (let from = chain ? 0 : 1; from < 2; from++) {
+          let j = from ? under(p[0]) : a0;
+          for (let guard = 0; guard < 2 * n + 4; guard++) {
+            const h = dir[j][0] * (p[1] - f[j][1]) - dir[j][1] * (p[0] - f[j][0]);
+            if (!(h > 0)) break;
+            const eps = 1e-9 * (1 + h);
+            const a = beyond(lo[j], j, h, p, -1), b = beyond(hi[j], j, h, p, 1);
+            if (h <= death[j] && a <= eps && b <= eps) return { j: j, h: h };
+            j = (a > b ? piece(lo[j], h) : piece(hi[j], h)).nb;
+          }
+        }
+      }
+      let best = null, miss = Infinity;
+      for (let j = 0; j < n; j++) {
+        const h = dir[j][0] * (p[1] - f[j][1]) - dir[j][1] * (p[0] - f[j][0]);
+        if (!(h > 0) || h > death[j]) continue;
+        const out = Math.max(0, beyond(lo[j], j, h, p, -1), beyond(hi[j], j, h, p, 1));
+        const inside = out <= 1e-9 * (1 + h);
+        if (inside ? !(miss === 0 && best.h <= h) : out < miss) {
+          best = { j: j, h: h }; miss = inside ? 0 : out;
+        }
+      }
+      return best;
+    }
+    function walk(p, u, loc) {
+      loc = loc || locate(p);
+      if (!loc) return [p[0], p[1]];
+      const h = loc.h, fwd = u >= 0;
+      let j = loc.j, q = [p[0], p[1]], left = Math.abs(u);
+      for (let guard = 0; guard <= n; guard++) {
+        const list = fwd ? hi[j] : lo[j], sg = fwd ? 1 : -1;
+        const pc = list.length ? piece(list, h) : null;
+        const e = pc ? at(pc, h) : null;
+        const room = e ? sg * ((e[0] - q[0]) * dir[j][0] + (e[1] - q[1]) * dir[j][1]) : Infinity;
+        if (left <= room) break;
+        left -= Math.max(0, room);
+        q = e; j = pc.nb;
+      }
+      const m = (fwd ? 1 : -1) * left;
+      return [q[0] + m * dir[j][0], q[1] + m * dir[j][1]];
+    }
+    return { dirs: dir, locate: locate, walk: walk, side: side };
+  }
+
   /* -- Fault Parallel Flow --------------------------------------------------- */
   function faultParallelFlow(fault, points, slip, hwSide, moveFootwall, margin) {
     hwSide = hwSide === undefined ? 1 : hwSide;
@@ -6612,19 +6797,22 @@ SW.restore = (function () {
     const faultExt = extendEnds(faultLR,
       margin === undefined || margin === null ? defaultMargin(faultLR) : margin);
 
+    // cada lado se mueve con las franjas de su propia cara de la falla
+    const strips = {};
+    const face = side => strips[side] || (strips[side] =
+      flowStrips(side > 0 ? faultExt : faultExt.slice().reverse()));
     const out = [];
     let moved = 0, unmoved = 0;
     for (const p of pts) {
-      const px = p[0], pz = p[1];
-      const [j, , q] = geom.nearestPointOnPolyline(faultExt, [px, pz]);
-      const [nx, ny] = leftNormal(faultExt, j);
-      const h = (px - q[0]) * nx + (pz - q[1]) * ny;
-      const side = h >= 0 ? 1 : -1;
-      if (side !== hwSide && !moveFootwall) { out.push([px, pz]); unmoved++; continue; }
-      const lamina = geom.offsetPolyline(faultExt, h, UNCLAMPED_MITER);
-      const [lj, lt] = geom.nearestPointOnPolyline(lamina, [px, pz]);
-      const u = arcLengthAt(lamina, lj, lt);
-      out.push(pointAtArclength(lamina, u + slip));
+      const h = face(1).side(p), side = h >= 0 ? 1 : -1;
+      if (side !== hwSide && !moveFootwall) { out.push(p); unmoved++; continue; }
+      // justo sobre la falla: se corre un pelo para que tenga lámina
+      let q = p;
+      if (h === 0) {
+        const j = geom.nearestPointOnPolyline(faultExt, p)[0], nr = leftNormal(faultExt, j);
+        q = [p[0] + side * nr[0] * 1e-6, p[1] + side * nr[1] * 1e-6];
+      }
+      out.push(face(side).walk(q, side * slip));
       moved++;
     }
     return { points: out, info: { moved, unmoved, hw_side: hwSide } };
@@ -6749,7 +6937,7 @@ SW.restore = (function () {
 
   return {
     pointAtArclength, arcLengthAt,
-    faultParallelFlow, slipFromCutoffs, snapEndsToFault,
+    faultParallelFlow, flowStrips, slipFromCutoffs, snapEndsToFault,
     rootedEnds, seatEnds, cutoffPairs,
     hangingWallSide, flexuralSlipUnfold, pinShear, MAX_PIN_TILT_DEG,
     orientLR, leftNormal,
@@ -30461,23 +30649,38 @@ SW.forward = (function () {
   }
 
   /* -- Suppe y Medwedeff (1990), pliegue por propagación de espesor constante
-   * Con P/S = 2 el sinclinal frontal sale de sin(2γ*−θ) = 2 sin θ: sólo hay
-   * solución para θ ≤ 30°. `foldAt(θ)` devuelve las constantes del pliegue
-   * para una rampa de manteo θ (rad) o null si es imposible. */
-  const FPFOLD_MAX_DEG = 30;
+   * Rampa de manteo θ que nace de un despegue paralelo a las capas. De la
+   * conservación de largo y espesor sale
+   *     (1 + 2cos²γ*)/sin 2γ* = (2 − cos θ)/sin θ,
+   * que equivale a tan γ* = 3·tan(θ/2); la punta avanza
+   *     P/S = 1/(1 − sin θ/sin 2γ*),
+   * el flanco trasero mide el doble del slip y el frontal mantea
+   * 180° − 2γ*  − θ. La solución existe para θ < 60°; cerca de ahí P/S
+   * tiende a infinito, por eso el tope es 55°.
+   * Constantes para una rampa de manteo θ (rad), por unidad de slip:
+   *   ga  dirección del sinclinal frontal y de la charnela cresta–flanco
+   *   ps  avance de la punta;  fl  largo del flanco frontal
+   *   vf  velocidad del flanco frontal;  vc  salto de la cresta respecto del
+   *       flanco trasero (paralelo a su superficie axial). */
+  const FPFOLD_MAX_DEG = 55;
   function foldAt(th) {
-    const x = 2 * Math.sin(th);
-    if (!(th >= 0) || !(x <= 1 + 1e-9)) return null;
-    const gs = (th + Math.asin(Math.min(1, x))) / 2;
-    const lam = gs > 1e-9 ? 4 * Math.cos(gs) * Math.sin(gs - th) / Math.sin(gs) : 0;
-    return { th: th, gs: gs, lam: lam, v2: [lam * Math.cos(gs), lam * Math.sin(gs)] };
+    if (!(th >= 0) || th > FPFOLD_MAX_DEG * D2R + 1e-9) return null;
+    const q = Math.tan(th / 2), q2 = q * q;
+    const gst = Math.atan(3 * q), ga = gst + th / 2, t = 4 * q / (1 - 3 * q2);
+    const ps = 3 * (1 + q2) / (2 - 6 * q2);
+    const c = ps * (Math.cos(th) - (1 - 3 * q2) / (2 * (1 + q2)));   // avance de la charnela por la capa
+    const back = Math.PI / 2 + th / 2, vc = 2 * Math.sin(th / 2);
+    return { th: th, gst: gst, ga: ga, ps: ps, back: back,
+             fl: (1 - 3 * q2) * (1 + t * t) / (2 * (1 + q2)),
+             vf: [2 * c * Math.cos(ga) * Math.cos(ga), 2 * c * Math.cos(ga) * Math.sin(ga)],
+             vc: [vc * Math.cos(back), vc * Math.sin(back)] };
   }
   function fpfoldImpossible(deg, where) {
     return "No constant-thickness fault-propagation fold (Suppe & Medwedeff, 1990) " +
            "can be modelled for a fault dipping " + (Math.round(deg * 10) / 10) +
-           "°" + (where || "") + ": the solution only exists for dips up to " +
+           "°" + (where || "") + ": the solution holds for dips up to " +
            FPFOLD_MAX_DEG + "° (measured from the horizontal bedding). " +
-           "Lower the dip or use Trishear, Fault-bend fold or Parallel flow for steeper faults.";
+           "Use Trishear or Parallel flow for steeper faults.";
   }
 
   /* -- geometría paramétrica ------------------------------------------------
@@ -30500,6 +30703,64 @@ SW.forward = (function () {
         return [p.s0 + v * dx, p.zd + dz];
       },
     };
+  }
+
+  /* El campo del trishear supone que el triángulo, el abanico del backlimb y
+   * las superficies axiales de los demás quiebres no se traslapan: donde lo
+   * hacen, la velocidad normal salta y el área deja de conservarse. Aquí se
+   * estrechan el abanico (ψ) y el lado colgante del triángulo hasta que
+   * quepan bajo el tope de la sección, en la posición inicial y final de la
+   * punta. El abanico además no puede abrirse más que 160° − D, con D el
+   * giro de su quiebre (a 180° − D su velocidad se anula en el centro). Mensaje de error o null. */
+  const FAN_GAP = 20 * D2R;
+  function fitTrishear(g, slip) {
+    const T = g.tl, GAP = 1 * D2R;
+    // ¿se cortan dos rayos (origen, dirección) antes del tope?
+    const meet = function (o, a, q, b) {
+      const u = dirv(a), w = dirv(b), den = cross(u[0], u[1], w[0], w[1]);
+      if (Math.abs(den) < 1e-9) return false;
+      const dx = q[0] - o[0], dz = q[1] - o[1];
+      const t = cross(dx, dz, w[0], w[1]) / den, k = cross(dx, dz, u[0], u[1]) / den;
+      return t > 1e-6 && k > 1e-6 && o[1] + t * u[1] < g.topL;
+    };
+    let limU = Infinity, limP = Infinity;
+    const psi0 = g.psi;
+    for (const sl of slip ? [0, Math.abs(slip)] : [0]) {
+      const c = triState(g, sl), a = c.S.dirs.map(u => Math.atan2(u[1], u[0]));
+      const d = a[a.length - 1];
+      const ax = [];
+      for (let i = 1; i < c.f.length - 1; i++)
+        if (Math.abs(a[i] - a[i - 1]) > 2e-3)
+          ax.push({ i: i, o: c.f[i], w: g.hw === "shear" ? Math.atan2(g.sh[1], g.sh[0])
+                                                        : Math.PI / 2 + (a[i] + a[i - 1]) / 2 });
+      for (const x of ax)
+        if (meet(x.o, x.w, c.tip, d + g.phiU) || (g.L0 < 1e-6 && x.i === c.f.length - 2))
+          limU = Math.min(limU, x.w - d - GAP);
+      const F = c.fan && ax.find(x => x.i === T.bi);
+      if (!F) continue;
+      // bisectrices ya fundidas entre sí: a un lado u otro del abanico
+      for (const m of fpfSkeleton(c.f, i => i === T.bi))
+        if (m.i < 0)
+          ax.push({ i: cross(Math.cos(F.w), Math.sin(F.w), m.o[0] - F.o[0], m.o[1] - F.o[1]) > 0 ? 0 : Infinity,
+                    o: m.o, w: Math.atan2(m.u[1], m.u[0]) });
+      limP = Math.min(limP, Math.PI - c.fan.D - FAN_GAP);
+      for (const x of ax) {
+        if (x.i < F.i && meet(x.o, x.w, F.o, F.w + psi0 / 2)) limP = Math.min(limP, 2 * (x.w - F.w));
+        if (x.i > F.i && meet(F.o, F.w - psi0 / 2, x.o, x.w)) limP = Math.min(limP, 2 * (F.w - x.w));
+      }
+      const up = d + Math.min(g.phiU, limU);
+      if (meet(F.o, F.w - psi0 / 2, c.tip, up)) limP = Math.min(limP, 2 * (F.w - up));
+    }
+    T.memo.clear();
+    if (limP < psi0) { g.psiCut = true; g.psi = limP < 3 * D2R ? 0 : limP; }
+    if (g.phiU > limU) {
+      const phi = g.phiU + g.phiD;
+      g.phiU = limU; g.phiD = phi - limU;
+      if (!(limU > 2 * D2R) || g.phiD > 85 * D2R)
+        return "The trishear zone is too wide for this fault: its upper edge overlaps the " +
+               "backlimb. Reduce φ" + (limU > 2 * D2R ? " to " + Math.floor((limU + 85 * D2R) / D2R) + "° or less" : "") + ".";
+    }
+    return null;
   }
 
   /* Prepara las constantes de cada método; devuelve {ok, error, info, ...}. */
@@ -30532,62 +30793,44 @@ SW.forward = (function () {
                   "slip ratio R = " + g.R.toFixed(3),
                   "ramp length = " + g.L.toFixed(0) + " m");
       if (slip > g.L) g.info.push("slip > ramp length: the crest widens");
-    } else if (p.method === "fpfold" && usesLine(p)) {
-      // sobre la traza dibujada: no hay rampa teórica; el manteo que manda
-      // es el del tramo bajo la punta, y la punta recorre la traza
-      g.ps = 2;
+    } else if (p.method === "fpfold") {
+      // la rampa paramétrica es una traza de un solo tramo: el mismo modelo
+      // sirve para ella y para la falla dibujada, donde manda el manteo del
+      // tramo que recorre la punta
       g.hw = "fpf";           // detrás de la punta: flujo paralelo a la falla
       g.psi = 0;              // (sin abanico de backlimb)
-      const err = setupTriLine(p, g);
+      const err = setupTriLine(p, g) || setupFold(g, slip);
       if (err) return { error: err };
-      const bad = checkFoldLine(g.tl, g.ps * Math.abs(slip));
-      if (bad) return { error: bad };
-      const f0 = foldAt(tlDipAt(g.tl, g.tl.L0));
-      const dips = tlDipRange(g.tl, g.ps * Math.abs(slip));
+      const f0 = g.tl.legs[0].fd, tip = tipAt(g, slip);
+      const dips = tlDipRange(g.tl, tip.arc - g.tl.L0);
       if (dips.max - dips.min > 1)
         g.info.push("the drawn fault changes dip (" + dips.min.toFixed(0) + "°–" +
                     dips.max.toFixed(0) + "°) along the tip path: the fold is recomputed " +
                     "at each dip (a single planar ramp gives the textbook fold)");
       g.info.push("tip dip " + (f0.th / D2R).toFixed(1) + "°",
-                  "γ* = " + (f0.gs / D2R).toFixed(1) + "°",
-                  "forelimb dip = " + (180 - 2 * f0.gs / D2R).toFixed(1) + "°",
-                  "P/S = 2 → tip advances " + (2 * slip).toFixed(0) + " m");
-    } else if (p.method === "fpfold") {
-      const f = foldAt(th);
-      if (!f) return { error: fpfoldImpossible(p.theta, " (parametric ramp)") };
-      const gs = f.gs;
-      g.gs = gs;
-      g.ps = 2;
-      g.lam = f.lam;
-      g.v2 = f.v2;
-      g.L0 = Math.max(0, +p.L0 || 0);
-      g.uA = dirv(Math.PI / 2 + th / 2);
-      g.info.push("γ* = " + (gs / D2R).toFixed(1) + "°",
-                  "forelimb dip = " + (180 - 2 * gs / D2R).toFixed(1) + "°",
-                  "P/S = 2 → tip advances " + (2 * slip).toFixed(0) + " m");
+                  "γ* = " + (f0.gst / D2R).toFixed(1) + "°",
+                  "forelimb dip = " + (180 - 2 * f0.ga / D2R).toFixed(1) + "°",
+                  "P/S = " + f0.ps.toFixed(2) + " → tip advances " +
+                  (tip.arc - g.tl.L0).toFixed(0) + " m");
     } else if (p.method === "trishear") {
       const phi = (+p.phi || 0) * D2R;
-      if (!(phi > 0 && phi < 179 * D2R))
-        return { error: "The trishear angle must be between 0° and 179°." };
+      if (!(phi > 0))
+        return { error: "The trishear angle must be between 0° and 170°." };
       g.m = Math.tan(phi / 2);
       // simetría: fracción del ángulo φ que cae del lado del bloque
       // colgante (0.5 = triángulo simétrico respecto de la falla)
       const sym = Math.max(0.05, Math.min(0.95,
         p.sym === undefined || p.sym === null || p.sym === "" ? 0.5 : +p.sym));
-      g.phiU = phi * sym; g.phiD = phi * (1 - sym);
-      g.mu = Math.tan(g.phiU); g.md = Math.tan(g.phiD);
-      g.symm = Math.abs(sym - 0.5) < 1e-3;
-      g.pw = g.md / g.mu;
+      // cada lado del triángulo tiene que quedar bajo 90° (su borde es una
+      // recta delante de la punta)
+      const half = 85 * D2R;
+      if (phi > 2 * half)
+        return { error: "The trishear angle must be between 0° and 170°." };
+      g.phiU = Math.max(phi - half, Math.min(half, phi * sym)); g.phiD = phi - g.phiU;
       g.ps = Math.max(0, +p.ps || 0);
       g.conc = Math.max(0.1, +p.conc || 1);
       g.psi = Math.max(0, Math.min(170, +p.psi || 0)) * D2R;
       g.L0 = Math.max(0, +p.L0 || 0);
-      g.am = Math.PI / 2 + th / 2;
-      if (g.psi > 0) {
-        g.k = 1 + th / g.psi;
-        g.ck = Math.cos(g.k * g.psi / 2);
-        g.ex = th / (g.psi * g.k);
-      }
       // fuera del triángulo, detrás de la punta: flujo paralelo a la falla
       // (superficies axiales en las bisectrices) o cizalla simple inclinada
       g.hw = p.triHW === "shear" ? "shear" : "fpf";
@@ -30596,16 +30839,19 @@ SW.forward = (function () {
         if (Math.abs(a) >= 89 * D2R)
           return { error: "The shear angle must be within ±89° of vertical." };
         g.sh = [-Math.sin(a), Math.cos(a)];
-        g.farP = Math.max(1, Math.abs((p.x1 - p.x0) || 1)) * 2;
       }
-      if (usesLine(p)) {
-        const err = setupTriLine(p, g);
-        if (err) return { error: err };
-      }
+      const err = setupTriLine(p, g);
+      if (err) return { error: err };
+      const bad = fitTrishear(g, slip);
+      if (bad) return { error: bad };
+      g.mu = Math.tan(g.phiU); g.md = Math.tan(g.phiD);
+      g.symm = Math.abs(g.phiU - g.phiD) < 1e-3 * phi;
+      g.pw = g.md / g.mu;
       g.info.push("tip advances " + (g.ps * Math.abs(slip)).toFixed(0) + " m",
                   g.hw === "shear" ? "hanging wall: inclined shear " + (+p.alpha || 0) + "°"
-                  : g.psi > 0 ? "backlimb fan " + (+p.psi) + "°"
-                              : "sharp backlimb kink");
+                  : g.psi > 0 ? "backlimb fan " + (g.psi / D2R).toFixed(0) + "°" +
+                                (g.psiCut ? " (a wider one does not fit)" : "")
+                  : g.psiCut ? "sharp backlimb kink (no room for the fan)" : "sharp backlimb kink");
       if (!g.symm)
         g.info.push("asymmetric: " + (g.phiU / D2R).toFixed(0) + "° hanging wall / " +
                     (g.phiD / D2R).toFixed(0) + "° footwall");
@@ -30619,15 +30865,6 @@ SW.forward = (function () {
                   " m along the fault");
     } else if (p.method === "fpf") {
       g.info.push("slip " + slip.toFixed(0) + " m along the fault");
-    }
-    if (p.isSplay) {
-      // en el marco del splay (x a lo largo de la rampa principal, origen en
-      // la rama) la base de la rampa principal está en (−d, 0); detrás de su
-      // bisectriz el bloque colgante desliza sobre el despegue horizontal
-      const tm = (+p.mainTheta || 0) * D2R;
-      g.splay = { d: Math.max(0, +p.mainD || 0),
-                  uAm: dirv(Math.PI / 2 - tm / 2),
-                  flat: dirv(-tm) };
     }
     g.ok = true;
     return g;
@@ -30646,21 +30883,6 @@ SW.forward = (function () {
         ? g.r : [g.R, 0];
     return leftOf(x, z, g.P2[0], g.P2[1], g.uB0[0], g.uB0[1])
       ? g.r : [1, 0];
-  }
-
-  function vFPFold(g, x, z, s) {
-    const th = g.th;
-    const Lt = g.L0 + g.ps * s;
-    const tx = Lt * g.r[0], tz = Lt * g.r[1];
-    if (x <= 0) { if (z <= 0) return [0, 0]; }
-    else if (x <= tx && z <= x * Math.tan(th)) return [0, 0];
-    if (leftOf(x, z, 0, 0, g.uA[0], g.uA[1])) return [1, 0];
-    let a = Math.atan2(z - tz, x - tx);
-    if (a < th - Math.PI) a += 2 * Math.PI;          // a ∈ [θ−π, θ+π)
-    if (a < th) return [0, 0];                        // delante, bajo la prolongación
-    if (a < g.gs) return [0, 0];                      // delante del sinclinal
-    if (a < 2 * g.gs) return g.v2;                    // flanco frontal activo
-    return g.r;                                       // bloque colgante
   }
 
   /* Velocidad dentro del triángulo, en el marco de la punta (x a lo largo
@@ -30689,65 +30911,28 @@ SW.forward = (function () {
    * queda paralela a e y el salto entre tramos es paralelo a sh (el campo
    * conserva área). Se escala para que sobre el tramo de la punta valga d
    * (unitaria), como el borde superior del triángulo. */
-  function shearHW(g, f, x, z, d) {
-    const sh = g.sh;
-    let e = null, bt = -Infinity;
-    for (let i = 0; i < f.length - 1; i++) {
-      const ex = f[i + 1][0] - f[i][0], ez = f[i + 1][1] - f[i][1];
-      const den = cross(sh[0], sh[1], ex, ez);
-      if (Math.abs(den) < EPS) continue;
-      const wx = f[i][0] - x, wz = f[i][1] - z;
-      const t = cross(wx, wz, ex, ez) / den;
-      const u = cross(wx, wz, sh[0], sh[1]) / den;
-      if (u >= -1e-9 && u <= 1 + 1e-9 && t <= 1e-9 && t > bt) {
-        bt = t;
-        const L = Math.hypot(ex, ez) || 1;
-        e = [ex / L, ez / L];
-      }
+  function shearHW(g, c, x, z) {
+    const f = c.f, sh = g.sh;
+    if (!c.shv) {
+      // la cizalla es más empinada que todos los tramos (checkShear): la
+      // coordenada transversal a ella crece a lo largo de la falla
+      const vel = function (u) {
+        const lam = u[1] / cross(sh[0], sh[1], u[0], u[1]);
+        return [1 - lam * sh[0], -lam * sh[1]];
+      };
+      const vd = vel(c.d), k = vd[0] * c.d[0] + vd[1] * c.d[1];
+      c.shw = f.map(q => -cross(sh[0], sh[1], q[0], q[1]));
+      c.shv = c.S.dirs.map(u => { const w = vel(u); return [w[0] / k, w[1] / k]; });
     }
-    const vel = function (u) {
-      const lam = u[1] / cross(sh[0], sh[1], u[0], u[1]);
-      return [1 - lam * sh[0], -lam * sh[1]];
-    };
-    const vd = vel(d), k = vd[0] * d[0] + vd[1] * d[1];
-    const v = e ? vel(e) : [1, 0];
-    return Math.abs(k) > EPS ? [v[0] / k, v[1] / k] : v;
+    const w = -cross(sh[0], sh[1], x, z);
+    let a = 0, b = f.length - 1;                    // tramo a..a+1 bajo el punto
+    while (b - a > 1) { const m = (a + b) >> 1; if (c.shw[m] <= w) a = m; else b = m; }
+    return [c.shv[a][0], c.shv[a][1]];
   }
 
-  function vTrishear(g, x, z, s) {
-    if (g.tl) return vTriLine(g, x, z, s);
-    const th = g.th, r = g.r;
-    const Lt = g.L0 + g.ps * Math.abs(s);
-    const tx = Lt * r[0], tz = Lt * r[1];
-    const dx = x - tx, dz = z - tz;
-    const xt = dx * r[0] + dz * r[1];               // a lo largo de la falla
-    const yt = -dx * r[1] + dz * r[0];              // normal (hacia el colgante)
-    if (xt > 0) {
-      if (yt <= -xt * g.md) return [0, 0];
-      if (yt < xt * g.mu) {
-        const v = triVel(g, yt / xt), vx = v[0], vy = v[1];
-        return [vx * r[0] - vy * r[1], vx * r[1] + vy * r[0]];
-      }
-      // por encima del triángulo: bloque colgante (sigue abajo)
-    } else if (x <= 0) {
-      // detrás de la punta: yaciente bajo el despegue o la rampa
-      if (z <= 0) return [0, 0];
-    } else if (yt <= 0) return [0, 0];
-    if (g.hw === "shear")
-      return shearHW(g, [[-g.farP, 0], [0, 0], [tx, tz]], x, z, r);
-    // flanco trasero: kink bisector o abanico de Cristallini & Allmendinger
-    const al = Math.atan2(z, x);
-    const tau = al - g.am;
-    if (!(g.psi > 0)) return tau > 0 ? [1, 0] : r;
-    if (tau >= g.psi / 2) return [1, 0];
-    if (tau <= -g.psi / 2) return r;
-    const beta = th / 2 - th / g.psi * tau;
-    const V = Math.pow(g.ck / Math.cos(g.k * tau), g.ex);
-    return [V * Math.cos(beta), V * Math.sin(beta)];
-  }
-
-  /* -- trishear sobre la traza dibujada ----------------------------------
-   * La falla es EXACTAMENTE la polilínea seleccionada, orientada de su
+  /* -- trishear ------------------------------------------------------------
+   * La falla es la polilínea seleccionada (o la rampa paramétrica, que es una
+   * traza de un solo tramo), orientada de su
    * extremo bajo a la punta, con un despegue horizontal detrás del extremo
    * bajo. Marco local: origen en ese extremo, x hacia donde sube la falla
    * (el colgante queda a la izquierda). Detrás de la punta el colgante
@@ -30758,7 +30943,16 @@ SW.forward = (function () {
    * punta avanza P/S·|slip| sobre la traza y, pasado su extremo, en la
    * dirección del último tramo. */
   function setupTriLine(p, g) {
-    const raw = (p.faultLine || []).map(q => [q[0], q[1]]);
+    if (!usesLine(p)) {
+      const far = Math.max(1, Math.abs(p.x0) || 0, Math.abs((p.x1 - p.x0) || 1));
+      const F = frame(p), L0 = Math.max(0, +p.L0 || 0), u = Math.max(1, L0);
+      g.L0 = L0;
+      g.topL = Math.max(1, (+p.top || 0) - (+p.zd || 0));
+      g.tl = { F: F, v: F.v, full: [[-far, 0], [0, 0], [u * g.r[0], u * g.r[1]]],
+               cum: [0, far, far + u], far: far, len: u, L0: L0, bi: 1, biArc: 0, memo: new Map(), strips: new Map() };
+      return null;
+    }
+    const raw = (p.faultLine || []).filter(q => isFinite(q[0]) && isFinite(q[1])).map(q => [q[0], q[1]]);
     const P = [];
     for (const q of raw)
       if (!P.length || Math.hypot(q[0] - P[P.length - 1][0], q[1] - P[P.length - 1][1]) > 1e-9)
@@ -30774,6 +30968,8 @@ SW.forward = (function () {
     for (let i = 1; i < full.length; i++)
       cum.push(cum[i - 1] + Math.hypot(full[i][0] - full[i - 1][0], full[i][1] - full[i - 1][1]));
     const len = cum[cum.length - 1] - far;          // largo de la traza dibujada
+    const topL = Math.max(1, (+p.top || 0) - P[0][1]);
+    g.topL = topL;
     const turn = i => {                             // giro en el vértice i
       const a0 = Math.atan2(full[i][1] - full[i - 1][1], full[i][0] - full[i - 1][0]);
       const a1 = Math.atan2(full[i + 1][1] - full[i][1], full[i + 1][0] - full[i][0]);
@@ -30802,7 +30998,7 @@ SW.forward = (function () {
     }
     const L0 = p.L0 === undefined || p.L0 === null || !(+p.L0 > 0) ? len : +p.L0;
     g.tl = { F: F, v: v, full: full, cum: cum, far: far, len: len, L0: L0,
-             bi: bi, biArc: bi > 0 ? cum[bi] - far : null, lru: [] };
+             bi: bi, biArc: bi > 0 ? cum[bi] - far : null, memo: new Map(), strips: new Map() };
     g.L0 = L0;
     g.info.push("on the drawn fault (" + P.length + " vertices, " + len.toFixed(0) + " m)");
     if (bi > 0 && g.psi > 0 && turn(bi) <= 1e-3)
@@ -30864,40 +31060,34 @@ SW.forward = (function () {
     return null;
   }
 
-  /* Franjas de flujo paralelo de una polilínea: cada punto pertenece al
-   * tramo entre las bisectrices de sus extremos (el de |h| mínimo); h > 0
-   * a la izquierda. Misma construcción que fpfMapper. */
-  function stripsOf(f) {
-    const n = f.length;
-    const nrm = [], dirs = [], bis = [];
-    for (let i = 0; i < n - 1; i++) {
-      const dx = f[i + 1][0] - f[i][0], dz = f[i + 1][1] - f[i][1];
-      const L = Math.hypot(dx, dz) || 1;
-      nrm.push([-dz / L, dx / L]); dirs.push([dx / L, dz / L]);
-    }
-    for (let i = 0; i < n; i++) {
-      if (i === 0) { bis.push(nrm[0]); continue; }
-      if (i === n - 1) { bis.push(nrm[n - 2]); continue; }
-      const bx = nrm[i - 1][0] + nrm[i][0], bz = nrm[i - 1][1] + nrm[i][1];
-      const L = Math.hypot(bx, bz);
-      bis.push(L < EPS ? nrm[i] : [bx / L, bz / L]);
-    }
-    function locate(p) {
-      let best = null;
-      for (let j = 0; j < n - 1; j++) {
-        const a = f[j], c = f[j + 1];
-        const h = (p[0] - a[0]) * nrm[j][0] + (p[1] - a[1]) * nrm[j][1];
-        const b0 = bis[j], b1 = bis[j + 1];
-        const s0 = cross(b0[0], b0[1], p[0] - a[0], p[1] - a[1]);
-        const r0 = cross(b0[0], b0[1], c[0] - a[0], c[1] - a[1]);
-        const s1 = cross(b1[0], b1[1], p[0] - c[0], p[1] - c[1]);
-        const r1 = cross(b1[0], b1[1], a[0] - c[0], a[1] - c[1]);
-        if (s0 * r0 < -EPS || s1 * r1 < -EPS) continue;
-        if (!best || Math.abs(h) < Math.abs(best.h)) best = { j: j, h: h };
+  /* Camino de la punta en el pliegue por propagación: tramos {s, arc, fl, fd}
+   * con el slip, el arco y el largo del flanco frontal al empezar cada uno
+   * (P/S depende del manteo). Devuelve el mensaje de error o null. */
+  function setupFold(g, slip) {
+    const T = g.tl;
+    const legs = [];
+    let i = tlSegAt(T, T.L0, true), s = 0, arc = T.L0, fl = 0;
+    for (;; i++) {
+      const fd = foldAt(tlSegDip(T, i));
+      const end = i < T.full.length - 2 ? T.cum[i + 1] - T.far : Infinity;
+      if (!fd) {
+        if (legs.length && s >= Math.abs(slip) - 1e-9) break;       // no alcanza a llegar
+        return checkFoldLine(T, arc - T.L0 + 1e-3) || fpfoldImpossible(tlSegDip(T, i) / D2R);
       }
-      return best;
+      legs.push({ s: s, arc: arc, fl: fl, fd: fd });
+      if (end === Infinity) break;
+      const ds = (end - arc) / fd.ps;
+      s += ds; arc = end; fl += ds * fd.fl;
     }
-    return { f: f, nrm: nrm, dirs: dirs, bis: bis, locate: locate };
+    T.legs = legs;
+    return null;
+  }
+  function tipAt(g, sAbs) {
+    const L = g.tl.legs;
+    let k = 0;
+    while (k < L.length - 1 && L[k + 1].s <= sAbs) k++;
+    const ds = sAbs - L[k].s, fd = L[k].fd;
+    return { arc: L[k].arc + ds * fd.ps, fl: L[k].fl + ds * fd.fl, fd: fd };
   }
 
   /* Superficies axiales activas del flujo paralelo a una polilínea (h > 0 a
@@ -30970,31 +31160,35 @@ SW.forward = (function () {
    * al campo miles de veces con el mismo s). */
   function triState(g, sAbs) {
     const T = g.tl;
-    // RK2 alterna s y s + ds/2 en cada punto: se guardan los últimos cuatro
-    for (const e of T.lru) if (e.s === sAbs) return e.c;
+    const hit = T.memo.get(sAbs);
+    if (hit) return hit;
     // pliegue: 1 mm de ventaja para que la punta, parada en un vértice,
     // ya tenga el manteo del tramo que va a recorrer
-    const target = T.far + Math.max(1e-6, T.L0 + g.ps * sAbs) +
-                   (g.method === "fpfold" ? 1e-3 : 0);
+    const ft = T.legs ? tipAt(g, sAbs) : null;
+    const target = T.far + (ft ? ft.arc + 1e-3 : Math.max(1e-6, T.L0 + g.ps * sAbs));
     const full = T.full, cum = T.cum, tot = cum[cum.length - 1];
     let f;
     if (target >= tot - 1e-9) {
-      f = full.map(q => q.slice());
+      f = full.slice();
       const a = full[full.length - 2], b = full[full.length - 1];
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       const ex = target - tot;
-      if (ex > 1e-9) f.push([b[0] + (b[0] - a[0]) / L * ex, b[1] + (b[1] - a[1]) / L * ex]);
+      // la punta pasó el extremo dibujado: el último tramo se alarga en recta
+      if (ex > 1e-9) f[f.length - 1] = [b[0] + (b[0] - a[0]) / L * ex, b[1] + (b[1] - a[1]) / L * ex];
     } else {
-      f = [full[0].slice()];
+      f = [full[0]];
       for (let i = 1; i < full.length; i++) {
-        if (cum[i] < target - 1e-9) { f.push(full[i].slice()); continue; }
+        if (cum[i] < target - 1e-9) { f.push(full[i]); continue; }
         const L = cum[i] - cum[i - 1] || 1, t = (target - cum[i - 1]) / L;
         f.push([full[i - 1][0] + t * (full[i][0] - full[i - 1][0]),
                 full[i - 1][1] + t * (full[i][1] - full[i - 1][1])]);
         break;
       }
     }
-    const S = stripsOf(f);
+    // las franjas dependen de qué tramos hay detrás de la punta, no de cuánto
+    // haya avanzado sobre el último: se guardan por tramo
+    let S = T.strips.get(f.length);
+    if (!S) T.strips.set(f.length, S = SW.restore.flowStrips(f));
     const tip = f[f.length - 1], d = S.dirs[S.dirs.length - 1];
     let fan = null;
     // el abanico sólo existe si su quiebre ya está detrás de la punta
@@ -31004,20 +31198,27 @@ SW.forward = (function () {
       while (D > Math.PI) D -= 2 * Math.PI;
       while (D < -Math.PI) D += 2 * Math.PI;
       if (D > 1e-3) {
-        const k = 1 + D / g.psi;
-        fan = { B: f[T.bi], din: din, nin: [-din[1], din[0]], D: D, k: k,
-                ck: Math.cos(k * g.psi / 2), ex: D / (g.psi * k),
+        const psi = Math.min(g.psi, Math.PI - D - FAN_GAP), k = 1 + D / psi;
+        fan = { B: f[T.bi], din: din, nin: [-din[1], din[0]], D: D, k: k, psi: psi,
+                ck: Math.cos(k * psi / 2), ex: D / (psi * k),
                 am: Math.PI / 2 + D / 2 };
       }
     }
     const out = { f: f, S: S, tip: tip, d: d, fan: fan,
-                  fold: g.method === "fpfold" ? foldAt(Math.atan2(d[1], d[0])) : null };
-    T.lru.unshift({ s: sAbs, c: out });
-    if (T.lru.length > 4) T.lru.pop();
+                  fold: ft ? ft.fd : null };
+    if (ft) {
+      // E: donde el flanco trasero, el frontal y la cresta se juntan
+      const u = dirv(2 * ft.fd.ga);
+      out.E = [tip[0] + ft.fl * u[0], tip[1] + ft.fl * u[1]];
+      out.fl = ft.fl;
+      out.uf = dirv(ft.fd.ga); out.ub = dirv(ft.fd.back);
+    }
+    if (T.memo.size > 512) T.memo.clear();
+    T.memo.set(sAbs, out);
     return out;
   }
 
-  function vTriLine(g, x, z, s) {
+  function vTrishear(g, x, z, s) {
     const c = triState(g, Math.abs(s));
     const d = c.d, dx = x - c.tip[0], dz = z - c.tip[1];
     const xt = dx * d[0] + dz * d[1], yt = -dx * d[1] + dz * d[0];
@@ -31027,18 +31228,18 @@ SW.forward = (function () {
         const v = triVel(g, yt / xt);
         return [v[0] * d[0] - v[1] * d[1], v[0] * d[1] + v[1] * d[0]];
       }
-      return [d[0], d[1]];
     }
+    // fuera del triángulo: el colgante, también sobre la punta
     const loc = c.S.locate([x, z]);
-    if (!loc || loc.h <= 0) return [0, 0];
-    if (g.hw === "shear") return shearHW(g, c.f, x, z, d);
+    if (!loc) return [0, 0];
+    if (g.hw === "shear") return shearHW(g, c, x, z);
     const fan = c.fan;
     if (fan) {
       const qx = (x - fan.B[0]) * fan.din[0] + (z - fan.B[1]) * fan.din[1];
       const qz = (x - fan.B[0]) * fan.nin[0] + (z - fan.B[1]) * fan.nin[1];
       const tau = Math.atan2(qz, qx) - fan.am;
-      if (Math.abs(tau) < g.psi / 2) {
-        const beta = fan.D / 2 - fan.D / g.psi * tau;
+      if (Math.abs(tau) < fan.psi / 2) {
+        const beta = fan.D / 2 - fan.D / fan.psi * tau;
         const V = Math.pow(fan.ck / Math.cos(fan.k * tau), fan.ex);
         const lx = V * Math.cos(beta), lz = V * Math.sin(beta);
         return [lx * fan.din[0] + lz * fan.nin[0], lx * fan.din[1] + lz * fan.nin[1]];
@@ -31048,65 +31249,65 @@ SW.forward = (function () {
     return [u[0], u[1]];
   }
 
-  /* Pliegue por propagación sobre la traza dibujada. La punta está en el
-   * arco L0 + P/S·|s| de la traza (recta pasado su extremo). Detrás del
-   * plano normal a la falla en la punta, el colgante fluye paralelo a cada
-   * tramo (como el trishear sobre la traza); delante, el pliegue de Suppe y
-   * Medwedeff con el manteo θ del tramo bajo la punta: yaciente quieto
-   * hasta el sinclinal (a < γ*), flanco frontal con velocidad paralela al
-   * sinclinal (γ* ≤ a < 2γ*) y colgante paralelo a la falla (a ≥ 2γ*). Como
-   * 2γ* − θ ≤ 90° el flanco nunca cruza el plano de la punta, y el campo es
-   * continuo en la normal a ambos lados. */
-  function vFPFoldLine(g, x, z, s) {
+  /* Pliegue por propagación de Suppe y Medwedeff. Dominios, con T la punta y
+   * E el punto donde se juntan los dos flancos y la cresta (sobre la capa
+   * que pasa por T):
+   *   - yaciente y lo que está delante del sinclinal T→γ: quieto;
+   *   - flanco frontal, entre ese sinclinal, la capa T–E y la charnela E→γ;
+   *   - cresta, entre las charnelas que suben de E: flujo paralelo más un
+   *     salto paralelo a la charnela trasera;
+   *   - el resto del colgante: flujo paralelo a la falla.
+   * Entre dominios la velocidad normal es continua (conserva el área) y las
+   * capas que cruzan una charnela conservan su largo. */
+  function vFPFold(g, x, z, s) {
     const c = triState(g, Math.abs(s)), d = c.d, fd = c.fold;
     const dx = x - c.tip[0], dz = z - c.tip[1];
-    if (dx * d[0] + dz * d[1] > 0) {
-      if (!fd) return [d[0], d[1]];
-      if (Math.atan2(dz, dx) < fd.gs) return [0, 0];
-      if (Math.atan2(dz, dx) < 2 * fd.gs) return fd.v2;
-      return [d[0], d[1]];
-    }
+    if (dx * d[0] + dz * d[1] > 0 && cross(c.uf[0], c.uf[1], dx, dz) <= 0) return [0, 0];
     const loc = c.S.locate([x, z]);
-    if (!loc || loc.h <= 0) return [0, 0];
+    if (!loc) return [0, 0];
     const u = c.S.dirs[loc.j];
+    const ex = x - c.E[0], ez = z - c.E[1];
+    const beyondF = cross(c.uf[0], c.uf[1], ex, ez) <= 0;           // delante de E→γ
+    if (beyondF) {
+      const a = Math.atan2(dz, dx);
+      if (a > fd.ga && a < 2 * fd.ga) return fd.vf;
+    } else if (cross(c.ub[0], c.ub[1], ex, ez) < 0)
+      return [u[0] + fd.vc[0], u[1] + fd.vc[1]];
     return [u[0], u[1]];
   }
-  function vFPFoldAny(g, x, z, s) {
-    return g.tl ? vFPFoldLine(g, x, z, s) : vFPFold(g, x, z, s);
-  }
 
-  const VFIELD = { fbf: vFBF, fpfold: vFPFoldAny, trishear: vTrishear };
+  const VFIELD = { fbf: vFBF, fpfold: vFPFold, trishear: vTrishear };
 
   /* Integra una nube de puntos (marco local) con RK2 de punto medio, del
    * slip acumulado sA al sB (la posición de la punta y el cambio de régimen
    * del FBF dependen del slip ACUMULADO, no del incremento). */
-  /* Campo de un splay: el de su método, salvo detrás de la base de la
-   * rampa principal, donde el bloque colgante desliza paralelo al
-   * despegue (kink bisector en esa base, como en la falla principal). */
-  function splayField(vf) {
-    return function (g, x, z, s) {
-      const m = g.splay;
-      if (leftOf(x, z, -m.d, 0, m.uAm[0], m.uAm[1]))
-        return leftOf(x, z, -m.d, 0, m.flat[0], m.flat[1]) ? m.flat : [0, 0];
-      return vf(g, x, z, s);
-    };
-  }
-
   function integrate(g, pts, sA, sB, steps) {
-    const vf = g.splay ? splayField(VFIELD[g.method]) : VFIELD[g.method];
+    const vf = VFIELD[g.method];
+    return advect((q, s) => vf(g, q[0], q[1], s), pts, sA, sB, steps);
+  }
+  /* RK2 de punto medio con paso adaptativo. Un punto que cruza una superficie
+   * axial o el borde de un bloque a mitad del paso cambia de velocidad de
+   * golpe: si las velocidades al empezar, a la mitad y al final no coinciden,
+   * el tramo se parte en dos (hasta 2⁻⁶ del paso). Así cada capa se quiebra
+   * donde corresponde y no en el paso siguiente. */
+  function advect(vf, pts, sA, sB, steps) {
     const n = Math.max(1, Math.round(steps) || 1);
     const ds = (sB - sA) / n;
     const out = pts.map(p => [p[0], p[1]]);
     if (!(Math.abs(ds) > 0)) return out;
-    for (let k = 0; k < n; k++) {
-      const s = sA + k * ds;
-      for (const p of out) {
-        const v1 = vf(g, p[0], p[1], s);
-        const mx = p[0] + v1[0] * ds / 2, mz = p[1] + v1[1] * ds / 2;
-        const v2 = vf(g, mx, mz, s + ds / 2);
-        p[0] += v2[0] * ds; p[1] += v2[1] * ds;
-      }
+    const TOL = 0.05, far = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) > TOL;
+    function leap(q, s, h, v1, depth) {             // deja q avanzado; velocidad final
+      const v2 = vf([q[0] + v1[0] * h / 2, q[1] + v1[1] * h / 2], s + h / 2);
+      const e = [q[0] + v2[0] * h, q[1] + v2[1] * h];
+      const v3 = vf(e, s + h);
+      if (depth > 0 && (far(v1, v2) || far(v2, v3)))
+        return leap(q, s + h / 2, h / 2, leap(q, s, h / 2, v1, depth - 1), depth - 1);
+      q[0] = e[0]; q[1] = e[1];
+      return v3;
     }
+    const v = out.map(p => vf(p, sA));
+    for (let k = 0; k < n; k++)
+      for (let i = 0; i < out.length; i++) v[i] = leap(out[i], sA + k * ds, ds, v[i], 6);
     return out;
   }
 
@@ -31128,37 +31329,45 @@ SW.forward = (function () {
               [far, far * Math.tan(th)]];
     }
     const Lt = g.L0 + g.ps * Math.abs(slip);
-    if (p.isSplay) return [[0, 0], [Lt * g.r[0], Lt * g.r[1]]];
     return [[Math.min(x0, -1), 0], [0, 0], [Lt * g.r[0], Lt * g.r[1]]];
   }
 
   /* -- superficies axiales activas, al slip dado ---------------------------
    * Rayos en el marco local {o, u, kind}; `axialRays` los pasa a la sección
    * y los corta en la cota `top`. */
+  function pointAtArc(f, arc) {
+    let i = 1;
+    while (i < f.length - 1 && Math.hypot(f[i][0] - f[i - 1][0], f[i][1] - f[i - 1][1]) < arc) {
+      arc -= Math.hypot(f[i][0] - f[i - 1][0], f[i][1] - f[i - 1][1]); i++;
+    }
+    const a = f[i - 1], b = f[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [a[0] + (b[0] - a[0]) / L * arc, a[1] + (b[1] - a[1]) / L * arc];
+  }
   function raysLocal(p, g, slip) {
     const out = [];
     const ray = (o, u, kind) => out.push({ o: o, u: u, kind: kind });
     if (p.method === "fbf") {
       ray([0, 0], g.uA, "A");
       ray(g.P2, slip < g.L ? g.uB : g.uB0, slip < g.L ? "B" : "B0");
-    } else if (p.method === "fpfold" && g.tl) {
-      const c = triState(g, Math.abs(slip));
-      if (c.fold && c.fold.gs > 1e-6) {
-        ray(c.tip, dirv(c.fold.gs), "syncline");
-        ray(c.tip, dirv(2 * c.fold.gs), "forelimb");
+    } else if (p.method === "fpfold") {
+      const c = triState(g, Math.abs(slip)), fd = c.fold;
+      if (fd.ga > 1e-6) {
+        ray(c.tip, c.uf, "syncline");
+        if (c.fl > 1e-6) {
+          ray(c.E, c.uf, "forelimb");
+          // charnela entre los flancos: de E a la capa cortada en la punta
+          // inicial, que ya viajó `slip` por la falla
+          out.push({ o: pointAtArc(c.f, g.tl.far + g.tl.L0 + Math.abs(slip)), e: c.E,
+                     u: dirv(fd.ga + fd.th / 2), kind: "hinge" });
+        }
+        ray(c.E, c.ub, "backlimb");
       }
       for (const r of fpfSkeleton(c.f)) {
         const kind = r.i === 1 ? "A" : "bend";
         if (r.e) out.push({ o: r.o, e: r.e, u: r.u, kind: kind });
         else ray(r.o, r.u, kind);
       }
-    } else if (p.method === "fpfold") {
-      const Lt = g.L0 + g.ps * Math.abs(slip);
-      const T = [Lt * g.r[0], Lt * g.r[1]];
-      ray([0, 0], g.uA, "A");
-      ray(T, dirv(g.gs), "syncline");
-      ray(T, dirv(2 * g.gs), "forelimb");
-    } else if (p.method === "trishear" && g.tl) {
+    } else if (p.method === "trishear") {
       const c = triState(g, Math.abs(slip));
       const ad = Math.atan2(c.d[1], c.d[0]);
       ray(c.tip, dirv(ad + g.phiU), "trishear");
@@ -31173,8 +31382,8 @@ SW.forward = (function () {
         const fanAt = c.fan ? g.tl.bi : -1;
         if (c.fan) {
           const ain = Math.atan2(c.fan.din[1], c.fan.din[0]);
-          ray(c.f[fanAt], dirv(ain + c.fan.am - g.psi / 2), "backlimb");
-          ray(c.f[fanAt], dirv(ain + c.fan.am + g.psi / 2), "backlimb");
+          ray(c.f[fanAt], dirv(ain + c.fan.am - c.fan.psi / 2), "backlimb");
+          ray(c.f[fanAt], dirv(ain + c.fan.am + c.fan.psi / 2), "backlimb");
         }
         for (const r of fpfSkeleton(c.f, i => i === fanAt)) {
           const kind = r.i === g.tl.bi ? "A" : "bend";
@@ -31182,16 +31391,6 @@ SW.forward = (function () {
           else ray(r.o, r.u, kind);
         }
       }
-    } else if (p.method === "trishear") {
-      const Lt = g.L0 + g.ps * Math.abs(slip);
-      const T = [Lt * g.r[0], Lt * g.r[1]];
-      ray(T, dirv(g.th + g.phiU), "trishear");
-      ray(T, dirv(g.th - g.phiD), "trishear");
-      if (g.hw === "shear") ray([0, 0], g.sh, "A");
-      else if (g.psi > 0) {
-        ray([0, 0], dirv(g.am - g.psi / 2), "backlimb");
-        ray([0, 0], dirv(g.am + g.psi / 2), "backlimb");
-      } else ray([0, 0], dirv(g.am), "A");
     }
     return out;
   }
@@ -31243,86 +31442,13 @@ SW.forward = (function () {
 
   /* -- Fault Parallel Flow (coordenadas de la sección) ---------------------
    * Láminas de flujo = paralelas a la falla con esquinas a inglete sobre
-   * las bisectrices de cada quiebre. Cada punto pertenece a la franja entre
-   * las bisectrices de los extremos de UN segmento (la de |h| mínimo si hay
-   * varias, del lado cóncavo), así su lámina es exacta también en el
-   * abanico de un quiebre convexo, donde el punto más cercano de la falla
-   * es el vértice y no dice de qué lado del quiebre está el punto. */
+   * las bisectrices de cada quiebre (ver SW.restore.flowStrips). */
   function fpfMapper(faultLR, margin) {
-    const f = extendEnds(faultLR, margin);
-    const n = f.length;
-    const nrm = [], bis = [];
-    for (let i = 0; i < n - 1; i++) {
-      const dx = f[i + 1][0] - f[i][0], dz = f[i + 1][1] - f[i][1];
-      const L = Math.hypot(dx, dz) || 1;
-      nrm.push([-dz / L, dx / L]);
-    }
-    for (let i = 0; i < n; i++) {
-      let b;
-      if (i === 0) b = nrm[0];
-      else if (i === n - 1) b = nrm[n - 2];
-      else {
-        const bx = nrm[i - 1][0] + nrm[i][0], bz = nrm[i - 1][1] + nrm[i][1];
-        const L = Math.hypot(bx, bz);
-        b = L < EPS ? nrm[i] : [bx / L, bz / L];
-      }
-      // inglete: su proyección sobre la normal de cada segmento vecino es 1
-      const c = Math.max(0.05, b[0] * (i < n - 1 ? nrm[i] : nrm[i - 1])[0] +
-                               b[1] * (i < n - 1 ? nrm[i] : nrm[i - 1])[1]);
-      bis.push({ b: b, m: [b[0] / c, b[1] / c] });
-    }
-    function lamina(h) {
-      return f.map((v, i) => [v[0] + h * bis[i].m[0], v[1] + h * bis[i].m[1]]);
-    }
-    function locate(p) {
-      let best = null;
-      for (let j = 0; j < n - 1; j++) {
-        const a = f[j], c = f[j + 1];
-        const h = (p[0] - a[0]) * nrm[j][0] + (p[1] - a[1]) * nrm[j][1];
-        const b0 = bis[j].b, b1 = bis[j + 1].b;
-        const s0 = cross(b0[0], b0[1], p[0] - a[0], p[1] - a[1]);
-        const r0 = cross(b0[0], b0[1], c[0] - a[0], c[1] - a[1]);
-        const s1 = cross(b1[0], b1[1], p[0] - c[0], p[1] - c[1]);
-        const r1 = cross(b1[0], b1[1], a[0] - c[0], a[1] - c[1]);
-        if (s0 * r0 < -EPS || s1 * r1 < -EPS) continue;
-        if (!best || Math.abs(h) < Math.abs(best.h)) best = { j: j, h: h };
-      }
-      return best;
-    }
-    function mapper(p, slip) {
-      const loc = locate(p);
-      if (!loc || loc.h <= 0) return [p[0], p[1]];       // yaciente
-      const lam = lamina(loc.h);
-      const j = loc.j;
-      const cum = [0];
-      for (let i = 1; i < lam.length; i++)
-        cum.push(cum[i - 1] + Math.hypot(lam[i][0] - lam[i - 1][0],
-                                         lam[i][1] - lam[i - 1][1]));
-      const a = lam[j], c = lam[j + 1];
-      const L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
-      const t = ((p[0] - a[0]) * (c[0] - a[0]) + (p[1] - a[1]) * (c[1] - a[1])) / L;
-      let u = cum[j] + t + slip;
-      // punto a arco u sobre la lámina, prolongando los extremos en recta
-      let k = 0;
-      if (u <= 0) k = 0;
-      else if (u >= cum[cum.length - 1]) k = lam.length - 2;
-      else while (k < lam.length - 2 && cum[k + 1] < u) k++;
-      const A = lam[k], B = lam[k + 1];
-      const seg = cum[k + 1] - cum[k] || 1;
-      const tt = (u - cum[k]) / seg;
-      return [A[0] + tt * (B[0] - A[0]), A[1] + tt * (B[1] - A[1])];
-    }
-    // ¿bloque colgante? (lado izquierdo = arriba de la falla orientada)
-    mapper.isHW = function (p) { const loc = locate(p); return !!loc && loc.h > 0; };
-    // dirección unitaria (izq → der) de la lámina que pasa por p, es decir
-    // la velocidad del flujo por unidad de slip; null en el yaciente
-    mapper.dir = function (p) {
-      const loc = locate(p);
-      if (!loc || loc.h <= 0) return null;
-      const a = f[loc.j], c = f[loc.j + 1];
-      const L = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
-      return [(c[0] - a[0]) / L, (c[1] - a[1]) / L];
-    };
+    const S = SW.restore.flowStrips(extendEnds(faultLR, margin));
+    const mapper = (p, slip) => S.walk(p, slip);          // el yaciente no se mueve
+    mapper.isHW = p => !!S.locate(p);
+    // velocidad (izq → der) por unidad de slip; null en el yaciente
+    mapper.dir = p => { const loc = S.locate(p); return loc ? S.dirs[loc.j].slice() : null; };
     return mapper;
   }
 
@@ -31370,6 +31496,33 @@ SW.forward = (function () {
     };
   }
 
+  // una falla con coordenadas válidas y al menos dos puntos distintos
+  function hasTrace(line) {
+    const q = line || [];
+    return q.length >= 2 && q.every(v => isFinite(v[0]) && isFinite(v[1])) &&
+           q.some(v => Math.hypot(v[0] - q[0][0], v[1] - q[0][1]) > 1e-6);
+  }
+
+  /* La cizalla inclinada proyecta cada punto sobre la falla a lo largo de la
+   * dirección de cizalla: ésta tiene que ser más empinada que todos los
+   * tramos (White et al., 1986). Mensaje de error o null. */
+  function checkShear(p, g, F) {
+    if (p.method !== "shear" && !(p.method === "trishear" && g.hw === "shear")) return null;
+    const f = g.tl ? triState(g, Math.abs(+p.slip || 0)).f
+                   : trace(p, g, +p.slip || 0).map(F.toLocal);
+    const lr = f[0][0] <= f[f.length - 1][0] ? f : f.slice().reverse();
+    const a = (+p.alpha || 0) * D2R, sh = [-Math.sin(a), Math.cos(a)];
+    for (let i = 0; i < lr.length - 1; i++) {
+      const ex = lr[i + 1][0] - lr[i][0], ez = lr[i + 1][1] - lr[i][1];
+      const L = Math.hypot(ex, ez);
+      if (L > EPS && cross(ex / L, ez / L, sh[0], sh[1]) < Math.sin(2 * D2R))
+        return "Inclined simple shear needs a shear direction steeper than the fault: " +
+               "a stretch dipping " + Math.round(Math.abs(Math.atan2(ez, Math.abs(ex))) / D2R) +
+               "° is parallel to it or overturned. Change the shear angle.";
+    }
+    return null;
+  }
+
   /* -- API principal ---------------------------------------------------------
    * prepare(p) -> modelo listo para mover puntos en incrementos de slip:
    *   {ok, error, info, g, verg,
@@ -31382,9 +31535,11 @@ SW.forward = (function () {
   function prepare(p) {
     const g = setup(p);
     if (!g.ok) return { ok: false, error: g.error };
-    if (usesLine(p) && (p.faultLine || []).length < 2)
+    if (usesLine(p) && !hasTrace(p.faultLine))
       return { ok: false, error: "Click a fault line on the section first." };
     const F = g.tl ? g.tl.F : frame(p);
+    const bad = checkShear(p, g, F);
+    if (bad) return { ok: false, error: bad };
     const span = Math.max(1, Math.abs((p.x1 - p.x0) || 1));
     const m = { ok: true, info: g.info, g: g, verg: F.v, p: p };
     m.fault = slip => trace(p, g, slip || 0);
@@ -31556,11 +31711,13 @@ SW.forward = (function () {
     if (!g.ok) return { error: g.error };
     if (p.method !== "fpf")
       return { error: "The backthrust wedge works with Fault Parallel Flow." };
-    if (usesLine(p) && (p.faultLine || []).length < 2)
+    if (usesLine(p) && !hasTrace(p.faultLine))
       return { error: "Click a fault line on the section first." };
     const tr = trace(p, g, 0);
     if (tr.length < 2) return { error: "The main fault is missing." };
-    const v = p.verg < 0 ? -1 : 1;
+    const v = usesLine(p) ? (tr[0][1] <= tr[tr.length - 1][1] ? 1 : -1) *
+                            (tr[tr.length - 1][0] >= tr[0][0] ? 1 : -1)
+                          : p.verg < 0 ? -1 : 1;
     // camino de la principal desde la base (paramétrica) o su extremo bajo
     let path, behind;
     if (usesLine(p)) {
@@ -31608,8 +31765,8 @@ SW.forward = (function () {
      * tramo: por ahí se propaga la punta), dirección del tramo hacia arriba
      * de la falla y k = cuántos vértices del camino quedan detrás. */
     function at(u) {
-      let i = 0;
-      while (i < path.length - 2 && cum[i + 1] < u) i++;
+      let i = 0, e = path.length - 1;
+      while (e - i > 1) { const m = (i + e) >> 1; if (cum[m] < u) i = m; else e = m; }
       const a = path[i], b = path[i + 1];
       const L = cum[i + 1] - cum[i] || 1;
       const dir = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
@@ -31693,25 +31850,79 @@ SW.forward = (function () {
       const w = rel(j, q0);                                // techo
       return [F[0] + (1 - a) * w[0], F[1] + (1 - a) * w[1]];
     }
+    /* El retro es una línea material de la cuña: si la madre tiene quiebres
+     * detrás de J, la cuña se pliega sobre ellos y el retro con ella. Su
+     * traza a slip s son los puntos iniciales llevados por el flujo de la
+     * madre, más los puntos donde cruza una superficie axial. El techo no se
+     * mueve en la horizontal respecto del bloque delantero: sube lo que
+     * empuja la cuña bajo él, u_z − m·u_x (m: pendiente del retro), que es la
+     * única velocidad vertical con la normal continua sobre el retro; el
+     * límite con el bloque delantero es la vertical por J. */
+    const gridS = Math.max(1, span / 1000, Math.abs(+p.slip || 0) / 200);
+    const memo = new Map(), stripOf = q => { const u = fpf.dir(q); return u ? u[0] + "," + u[1] : ""; };
+    // agrega entre A y B (material inicial) los cambios de tramo a slip s
+    function cross2(A, B, s, out, depth) {
+      const a1 = fpf(A, s * v), b1 = fpf(B, s * v);
+      if (depth === 0 || stripOf(a1) === stripOf(b1)) return;
+      const M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+      cross2(A, M, s, out, depth - 1);
+      if (depth === 1) out.push(M);
+      cross2(M, B, s, out, depth - 1);
+    }
+    const nudge = 1e-6 * Math.max(1, span);
+    const btBase = [];                              // vértices y cruces iniciales
+    for (let i = 0; i < bt0.length; i++) {
+      const q = i ? bt0[i].slice() : [J0[0], J0[1] + nudge];
+      if (i) cross2(btBase[btBase.length - 1], q, 0, btBase, 16);
+      btBase.push(q);
+    }
+    function btAt(s) {
+      let c = memo.get(s);
+      if (c) return c;
+      const J = at(Math.max(0, d + s)).pt, mat = [btBase[0]];
+      for (let i = 1; i < btBase.length; i++) {
+        cross2(btBase[i - 1], btBase[i], s, mat, 16);
+        mat.push(btBase[i]);
+      }
+      const pts = mat.map((q, i) => i ? fpf(q, s * v) : J.slice());
+      // abscisas hacia el traspaís; false si el retro se vuelve sobre sí mismo
+      const x = pts.map(q => -v * (q[0] - J[0]));
+      c = { J: J, pts: pts, x: x, ok: x.every((t, i) => !i || t > x[i - 1] - nudge) };
+      if (memo.size > 512) memo.clear();
+      memo.set(s, c);
+      return c;
+    }
+    const S0 = +p.slip || 0;
+    const rigid = [0, S0].every(s => btAt(s).pts.every(q => {
+      const u = fpf.dir([q[0], q[1] + nudge]);
+      return u && Math.abs(v * u[0] - at(d).dir[0]) + Math.abs(v * u[1] - at(d).dir[1]) < 1e-6;
+    }));
+    // un retro curvo sobre una cuña rígida: el techo fluye paralelo a él
+    const parallel = (bt0.length > 2 && rigid) || !btAt(0).ok || !btAt(S0).ok;
+    function velVertical(q, s) {
+      const u = fpf.dir(q);
+      if (!u) return [0, 0];                               // yaciente
+      const F = [a * v * u[0], a * v * u[1]];
+      if (v * (q[0] - at(Math.max(0, d + s)).pt[0]) >= 0) return F;     // bloque delantero
+      // el retro se calcula en una grilla de slips y el punto se lleva hasta
+      // ella con la cuña: queda del mismo lado
+      const sg = Math.round(s / gridS) * gridS, c = btAt(sg);
+      const o = fpf(q, (sg - s) * v), x = Math.max(0, -v * (o[0] - c.J[0]));
+      let i = 0, k = c.pts.length - 1;
+      while (k - i > 1) { const m = (i + k) >> 1; if (c.x[m] <= x) i = m; else k = m; }
+      const A = c.pts[i], B = c.pts[i + 1], dx = B[0] - A[0];
+      const m = Math.abs(dx) > EPS ? (B[1] - A[1]) / dx : 0;
+      const z = A[1] + m * (o[0] - A[0]);
+      if (o[1] <= z) return [v * u[0], v * u[1]];          // cuña
+      const w = fpf.dir([o[0], z]) || fpf.dir([o[0], z + nudge]) || u;
+      return [F[0], F[1] + (1 - a) * v * (w[1] - m * w[0])];
+    }
     // subpaso máximo: la roca que cruza la vertical por J se clasifica una
     // vez por subpaso, así el error queda acotado por él
-    const dsMax = Math.max(1, span) / 4000;
+    const dsMax = Math.max(1, span / 400, Math.abs(+p.slip || 0) / 200);
     function move(pts, sA, sB, increments) {
-      const out = pts.map(q => [q[0], q[1]]);
-      const n = Math.max(1, Math.round(increments) || 1,
-                         Math.ceil(Math.abs((sB || 0) - (sA || 0)) / dsMax));
-      const ds = ((sB || 0) - (sA || 0)) / n;
-      if (!(Math.abs(ds) > 0)) return out;
-      for (let k = 0; k < n; k++) {
-        const s = sA + k * ds;
-        for (const q of out) {
-          const v1 = vel(q, s);
-          const m = [q[0] + v1[0] * ds / 2, q[1] + v1[1] * ds / 2];
-          const v2 = vel(m, s + ds / 2);
-          q[0] += v2[0] * ds; q[1] += v2[1] * ds;
-        }
-      }
-      return out;
+      return advect(parallel ? vel : velVertical, pts, sA || 0, sB || 0, Math.max(1, Math.round(increments) || 1,
+                    Math.ceil(Math.abs((sB || 0) - (sA || 0)) / dsMax)));
     }
     const arcAt = s => Math.max(0, d + (s || 0));
     // traza activa de la madre: hasta la punta, o entera si sigue deslizando
@@ -31722,6 +31933,14 @@ SW.forward = (function () {
     }
     // el retro viaja con la punta (línea material de la cuña)
     function bt(s) {
+      if (!parallel) {
+        const out = [];
+        for (const q of btAt(s || 0).pts) {
+          const e = out[out.length - 1];
+          if (!e || Math.hypot(q[0] - e[0], q[1] - e[1]) > 10 * nudge) out.push(q.slice());
+        }
+        return out;
+      }
       const J = at(arcAt(s)).pt, dx = J[0] - J0[0], dz = J[1] - J0[1];
       return bt0.map(q => [q[0] + dx, q[1] + dz]);
     }
@@ -31729,6 +31948,7 @@ SW.forward = (function () {
     function front(s, top) {
       const j = at(arcAt(s)), J = j.pt;
       if (!(a < 1) || !(top > J[1])) return null;
+      if (!parallel) return [J.slice(), [J[0], top]];
       const dx = J[0] - J0[0], dz = J[1] - J0[1];
       const out = [];
       for (const q of frontLine(j)) {
@@ -31824,50 +32044,15 @@ SW.forward = (function () {
     return [];
   }
 
-  /* Restricción de largo de capa (deslizamiento flexural): tras mover una
-   * pieza de capa, cada tramo recupera exactamente el largo que tenía antes
-   * del paso (se conserva su dirección). La pieza se ancla en su vértice que
-   * menos se movió; lo que sobra se desliza paralelo a la capa. */
-  function keepBedLength(prev, cur, faults, tol) {
-    const n = cur.length;
-    if (n < 2 || prev.length !== n) return cur;
-    let pin = 0, best = Infinity;
-    for (let i = 0; i < n; i++) {
-      const d = Math.hypot(cur[i][0] - prev[i][0], cur[i][1] - prev[i][1]);
-      if (d < best) { best = d; pin = i; }
-    }
-    // un extremo apoyado en una falla (el corte) manda: se ancla ahí y el
-    // resto cede, así el corte no se despega de la falla ni vuelve a cortarse
-    let nearest = tol;
-    for (const e of [0, n - 1]) {
-      for (const f of faults || []) {
-        for (let k = 0; k < f.length - 1; k++) {
-          const ax = f[k][0], az = f[k][1], dx = f[k + 1][0] - ax, dz = f[k + 1][1] - az;
-          const L2 = dx * dx + dz * dz;
-          const t = L2 > 0 ? Math.max(0, Math.min(1, ((cur[e][0] - ax) * dx + (cur[e][1] - az) * dz) / L2)) : 0;
-          const d = Math.hypot(ax + t * dx - cur[e][0], az + t * dz - cur[e][1]);
-          if (d < nearest) { nearest = d; pin = e; }
-        }
-      }
-    }
-    const seg = function (i, j) {                 // de i a j = i ± 1
-      const L = Math.hypot(prev[j][0] - prev[i][0], prev[j][1] - prev[i][1]);
-      let dx = cur[j][0] - cur[i][0], dz = cur[j][1] - cur[i][1];
-      let M = Math.hypot(dx, dz);
-      if (M < 1e-12) { dx = prev[j][0] - prev[i][0]; dz = prev[j][1] - prev[i][1]; M = Math.hypot(dx, dz) || 1; }
-      return [dx / M * L, dz / M * L];
-    };
-    const out = cur.map(q => q.slice());
-    out[pin] = cur[pin].slice();
-    for (let i = pin; i < n - 1; i++) {
-      const v = seg(i, i + 1);
-      out[i + 1] = [out[i][0] + v[0], out[i][1] + v[1]];
-    }
-    for (let i = pin; i > 0; i--) {
-      const v = seg(i, i - 1);
-      out[i - 1] = [out[i][0] + v[0], out[i][1] + v[1]];
-    }
-    return out;
+  /* Traza con que se CORTAN las capas. Flujo paralelo y cizalla simple
+   * prolongan la falla dibujada en recta más allá de su extremo (así mueven
+   * también lo que queda sobre él): hay que cortar con esa prolongación, o
+   * las capas de arriba quedan sin corte y con un tramo estirado. Con cuña,
+   * sólo si parte del slip sigue más allá de la punta. */
+  function cutLine(f, p, bt) {
+    return (p.method === "fpf" || p.method === "shear") && usesLine(p) && f && f.length >= 2 &&
+           (!bt || bt.beyond > 0)
+      ? extendEnds(f, Math.max(1, Math.abs((p.x1 - p.x0) || 1)) * 3) : f;
   }
 
   /* -- simulación por pasos -------------------------------------------------
@@ -31906,7 +32091,7 @@ SW.forward = (function () {
     for (const sp of cfg.splays || []) {
       const m = prepare(sp.p);
       if (!m.ok) return { ok: false, error: "Splay: " + m.error };
-      sps.push({ m: m, frac: sp.frac });
+      sps.push({ m: m, p: sp.p, frac: sp.frac });
     }
     const n = Math.max(1, Math.round(cfg.n) || 1);
     const from = Math.max(0, Math.round(cfg.from) || 0);
@@ -32000,7 +32185,7 @@ SW.forward = (function () {
     const lenAt = (m, sl) => SW.geom.polylineLength(m.fault(sgn * sl));
     const grow = Math.max(0, lenAt(mm, S) - lenAt(mm, 0),
                           ...sps.map((sp, si) => lenAt(sp.m, S) - lenAt(sp.m, 0)));
-    const CH = Math.max(1, Math.min(32, Math.ceil(grow / n / Math.max(span / 800, 1e-9))));
+    const CH = Math.max(1, Math.min(32, Math.ceil(320 / n), Math.ceil(grow / n / Math.max(span / 800, 1e-9))));
     for (let k = from + 1; k <= n; k++) {
       const kA = (k - 1) * S / n, kB = k * S / n;
       for (let ch = 0; ch < CH; ch++) {
@@ -32026,26 +32211,17 @@ SW.forward = (function () {
         idx.forEach((i, j) => { moved[i] = res[j]; });
       });
       let i = 0;
-      const before = {};
       for (const key of keys) {
-        before[key] = sets[key];
         sets[key] = moved.slice(i, i + sets[key].length); i += sets[key].length;
-      }
-      // pliegue de espesor constante: las capas conservan su largo
-      if (p.method === "fpfold") {
-        const fl = [mm.fault(sgn * slipOf(0, sB))]
-          .concat(sps.map((sp, si) => sp.m.fault(sgn * slipOf(si + 1, sB))));
-        for (const key of keys)
-          if (isLayer(key)) sets[key] = keepBedLength(before[key], sets[key], fl, cutEps * 6);
       }
       // toda capa que cruza una falla viva se corta ahí (se corta DESPUÉS de
       // mover el tramo, con la punta ya pasada): las dos piezas siguen cada
       // una con su bloque y nunca queda un tramo que las una y se estire
       {
         const live = [];
-        if (!carried[0]) live.push(mm.fault(sgn * slipOf(0, sB)));
+        if (!carried[0]) live.push(cutLine(mm.fault(sgn * slipOf(0, sB)), p, cfg.wedge));
         if (W) live.push(W.bt(sgn * slipOf(0, sB)));
-        sps.forEach((sp, si) => { if (!carried[si + 1]) live.push(sp.m.fault(sgn * slipOf(si + 1, sB))); });
+        sps.forEach((sp, si) => { if (!carried[si + 1]) live.push(cutLine(sp.m.fault(sgn * slipOf(si + 1, sB)), sp.p)); });
         for (const key of Object.keys(sets)) {
           if (!isLayer(key)) continue;
           let pcs = [sets[key]];
@@ -32111,7 +32287,7 @@ SW.forward = (function () {
   function faultTrace(p, slip) {
     const g = setup(p);
     if (!g.ok) return null;
-    if (usesLine(p) && (p.faultLine || []).length < 2) return null;
+    if (usesLine(p) && !hasTrace(p.faultLine)) return null;
     return trace(p, g, slip === undefined ? +p.slip || 0 : slip);
   }
 
@@ -32183,6 +32359,14 @@ SW.forward = (function () {
              center: [cx, cz] };
   }
 
+  // el vértice i cae justo sobre la falla f0–f1: ¿la capa la cruza ahí?
+  function crossesAt(verts, i, f0, f1) {
+    const c = verts[i + 1], a = verts[i - 1];
+    if (!c) return false;
+    const ex = f1[0] - f0[0], ez = f1[1] - f0[1];
+    return cross(ex, ez, a[0] - f0[0], a[1] - f0[1]) * cross(ex, ez, c[0] - f0[0], c[1] - f0[1]) < 0;
+  }
+
   /* Corta una polilínea deformada donde un segmento cruza la falla (el
    * tramo que uniría bloque colgante y yaciente) y APOYA cada orilla del
    * corte sobre la falla: la pieza se prolonga por su propia dirección
@@ -32201,9 +32385,14 @@ SW.forward = (function () {
     for (let i = 1; i < verts.length; i++) {
       const a = verts[i - 1], b = verts[i];
       let cut = false;
+      const sx0 = Math.min(a[0], b[0]), sx1 = Math.max(a[0], b[0]);
+      const sz0 = Math.min(a[1], b[1]), sz1 = Math.max(a[1], b[1]);
       for (let k = 0; k < fault.length - 1 && !cut; k++) {
-        const h = SW.geom.segmentIntersection(a, b, fault[k], fault[k + 1]);
-        if (h && h[0] > 1e-7 && h[0] < 1 - 1e-7) cut = true;
+        const f0 = fault[k], f1 = fault[k + 1];
+        if (Math.max(f0[0], f1[0]) < sx0 || Math.min(f0[0], f1[0]) > sx1 ||
+            Math.max(f0[1], f1[1]) < sz0 || Math.min(f0[1], f1[1]) > sz1) continue;
+        const h = SW.geom.segmentIntersection(a, b, f0, f1);
+        if (h && h[0] > 1e-7 && (h[0] < 1 - 1e-7 || crossesAt(verts, i, f0, f1))) cut = true;
       }
       if (cut) {
         const reach = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -32267,10 +32456,11 @@ SW.forward = (function () {
         if (Math.max(f0[0], f1[0]) < sx0 || Math.min(f0[0], f1[0]) > sx1 ||
             Math.max(f0[1], f1[1]) < sz0 || Math.min(f0[1], f1[1]) > sz1) continue;
         const h = SW.geom.segmentIntersection(a, b, f0, f1);
-        if (h && h[0] > 1e-9 && h[0] < 1 - 1e-9) hits.push([h[0], k]);
+        if (h && h[0] > 1e-9 && (h[0] < 1 - 1e-9 || crossesAt(verts, i, f0, f1))) hits.push([h[0], k]);
       }
       hits.sort((x, y) => x[0] - y[0]);
       const L = cum[i] - cum[i - 1];
+      let onEnd = false;                          // el corte cayó justo en b
       for (const [t, k] of hits) {
         // ninguna pieza minúscula: un cruce pegado al extremo o a otro corte
         // es el borde de un corte anterior que oscila con la falla
@@ -32291,8 +32481,9 @@ SW.forward = (function () {
         cur.push(before);
         out.push(cur);
         cur = [after];
+        onEnd = t >= 1 - 1e-9;
       }
-      cur.push(b.slice());
+      if (!onEnd) cur.push(b.slice());
     }
     if (cur.length >= 2) out.push(cur);
     return out;
@@ -32300,7 +32491,7 @@ SW.forward = (function () {
 
   return { METHODS, run, prepare, simulate, splayParams, growthBed, nudgeRoot, setup, faultTrace, suppeGamma, strainGrid, ellipseOf,
            wedge, wedgeFaults,
-           splitAtFault, cutAtFault, cutPieces, sampleLine, extendEnds,
+           splitAtFault, cutAtFault, cutPieces, cutLine, sampleLine, extendEnds,
            _v: VFIELD, _integrate: integrate };
 })();
 
@@ -32697,15 +32888,6 @@ window.SW = window.SW || {};
     return out;
   }
 
-  /* Traza con que se CORTAN las capas. Flujo paralelo y cizalla simple
-   * prolongan la falla en recta más allá de su extremo dibujado (así mueven
-   * también lo que queda sobre él): hay que cortar con esa prolongación, o
-   * las capas de arriba quedan sin corte y con un tramo estirado. */
-  function cutTrace(f, p, span) {
-    return (p.method === "fpf" || p.method === "shear") && usesLine() && f && f.length >= 2
-      ? SW.forward.extendEnds(f, span * 3) : f;
-  }
-
   /* -- cálculo --------------------------------------------------------------- */
   function compute() {
     const pp = params();
@@ -32717,14 +32899,14 @@ window.SW = window.SW || {};
     const sp = span / 400;
     // fallas iniciales donde se cortan las líneas: la principal (con cuña,
     // sólo hasta la raíz del retro) y el retro
-    const cuts = pp.bt ? (SW.forward.wedgeFaults(p, pp.bt, 0) || [])
-                       : [cutTrace(SW.forward.faultTrace(p, 0), p, span)].filter(Boolean);
+    const cuts = (pp.bt ? SW.forward.wedgeFaults(p, pp.bt, 0) || [] : [SW.forward.faultTrace(p, 0)])
+      .filter(Boolean).map((f, i) => i ? f : SW.forward.cutLine(f, p, pp.bt));
     // las copias (splays) también cortan las capas desde el inicio
     if (!pp.bt && pp.splays) {
       const specs = splaySpecs(pp);
       if (Array.isArray(specs))
         for (const sp_ of specs) {
-          const t = cutTrace(SW.forward.faultTrace(sp_.p, 0), sp_.p, span);
+          const t = SW.forward.cutLine(SW.forward.faultTrace(sp_.p, 0), sp_.p);
           if (t) cuts.push(t);
         }
     }
@@ -32798,7 +32980,7 @@ window.SW = window.SW || {};
   function frameView(res, i) {
     if (res.views[i]) return res.views[i];
     const fr = res.frames[i];
-    const cutF = res.pp.bt ? fr.faults : fr.faults.map(f => cutTrace(f, res.pp.p, res.span || res.pp.span));
+    const cutF = fr.faults.map((f, i) => i && res.pp.bt ? f : SW.forward.cutLine(f, res.pp.p, res.pp.bt));
     const cut = function (pl) {
       let pcs = [pl];
       for (const f of cutF) {
@@ -32893,6 +33075,17 @@ window.SW = window.SW || {};
     bits.push(n ? n + " line" + (n === 1 ? "" : "s") : "no lines to deform");
     let rmax = 1;
     for (const m of view.markers) if (m.ell) rmax = Math.max(rmax, m.ell.ratio);
+    // los pliegues de Suppe conservan el largo de las capas; sobre una falla
+    // dibujada con quiebres sólo en parte: se muestra cuánto cambió
+    if (st.method === "fbf" || st.method === "fpfold") {
+      const total = i => frameView(res, i).lines.reduce((a, e) => e.line.kind === "fault" ? a :
+        a + e.pieces.reduce((b, pc) => b + SW.geom.polylineLength(pc), 0), 0);
+      const L0 = total(0), L1 = total(shownIndex(res));
+      if (L0 > 0) {
+        const d = (L1 / L0 - 1) * 100;
+        bits.push("bed length " + (Math.abs(d) < 0.05 ? "±0.0" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1)) + " %");
+      }
+    }
     if (view.markers.length) bits.push("max strain ratio " + rmax.toFixed(2));
     el.textContent = bits.join(" · ");
     const stepEl = $("fwd-stepinfo");
@@ -33559,7 +33752,8 @@ window.SW = window.SW || {};
         // más alta deformada
         if (pp.bt && j === 1) {
           // nunca por debajo del extremo dibujado del retro
-          const nd = pp.bt.line ? Math.min(pp.bt.line.length, f.length) : 0;
+          const top = pp.bt.line ? Math.max(...pp.bt.line.map(q => q[1])) : 0;
+          const nd = !pp.bt.line ? 0 : f.length - (top < pp.p.top ? 1 : 0);
           let zc = topOf(view) + 0.03 * pp.span;
           for (let i = 0; i < nd; i++) zc = Math.max(zc, f[i][1]);
           f = clipAbove(f, zc);
@@ -33729,7 +33923,7 @@ window.SW = window.SW || {};
       hint: "Forward model (" + SW.forward.METHODS[method].short + "): the " +
             "fault geometry defines the hanging wall; slip + = up (reverse), " +
             "− = down (normal). " + (method === "fpfold" ? "The drawn fault is used by " +
-            "default (its dip must be ≤ 30°). " : "") + "Drag the handles (base, ramp top/tip — across " +
+            "default (its dip must be ≤ 55°). " : "") + "Drag the handles (base, ramp top/tip — across " +
             "the base flips the dip —, slip arrow, splays, datum) or the " +
             "sliders; click a fault to model on it. Shift snaps angles to 5°.",
       activate: function () {

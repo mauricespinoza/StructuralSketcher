@@ -448,23 +448,32 @@ trace involved:
   shear, any fault line clicked on the section. Methods:
   - *Fault Parallel Flow* (Egan et al., 1997) — hanging wall carried along
     flow lines parallel to the fault, axial surfaces on the bisectors of the
-    fault bends.
+    fault bends. Where two bisectors meet (above the curvature radius of a
+    listric fault) they merge into one, so laminae never cross.
   - *Fault-bend fold* (Suppe, 1983), mode I — kink-band velocity domains
     bounded by the lower-bend bisector and the upper-bend axial surface of
     Suppe's equation (slip ratio R = sin(γ−θ)/sin γ); once the slip exceeds
     the ramp length the crest widens and the forelimb is carried along.
   - *Fault-propagation fold* (Suppe & Medwedeff, 1990), constant thickness —
-    tip advancing at P/S = 2, forelimb syncline pinned to the tip with
-    sin(2γ*−θ) = 2 sin θ and forelimb dip 180°−2γ*. By default it runs on
-    the drawn fault (the only drawn fault, the selected one or the one you
-    click); the parametric ramp is the alternative. It only exists for
-    dips up to 30°: steeper faults, or a drawn fault that turns vertical or
-    overturned where the tip passes, give an error message with the angle.
+    kink-band solution for a ramp of dip θ off a bedding-parallel
+    detachment: (1 + 2cos²γ*)/sin 2γ* = (2 − cos θ)/sin θ, i.e.
+    tan γ* = 3 tan(θ/2); P/S = 1/(1 − sin θ/sin 2γ*) (1.5 for a very gentle
+    ramp, 1.7 at 20°, 2.05 at 30°, 5.3 at 50°); backlimb length = 2 × slip;
+    forelimb dip = 180° − 2γ* − θ. By default it runs on the drawn fault
+    (the only drawn fault, the selected one or the one you click); the
+    parametric ramp is the alternative. The solution ends at 60°, where P/S
+    is infinite; the tool accepts dips up to 55°. Steeper faults, or a drawn
+    fault that turns vertical or overturned where the tip passes, give an
+    error message with the angle.
   - *Trishear* (Erslev, 1991; Zehnder & Allmendinger, 2000) with apical
     angle, P/S and concentration factor, plus the backlimb trishear fan of
     Cristallini & Allmendinger (2002) at the fault bend (0° = sharp kink).
+    The fan and the triangle are narrowed when they would overlap each other
+    or the axial surface of another bend, where the field stops preserving
+    area; the panel shows the angle used.
   - *Inclined simple shear* (White et al., 1986) — hanging-wall collapse
-    over any fault shape with a shear direction inclined from the vertical.
+    over any fault shape with a shear direction inclined from the vertical,
+    which has to be steeper than every stretch of the fault.
 
   By default the tool works on the **selected fault** (the ramp is fitted to
   its geometry; Parallel flow and Simple shear move directly over its trace)
@@ -506,8 +515,10 @@ trace involved:
     a = 0: the main fault ends at the tip; a = 100 %: no backthrust slip
     (plain Parallel flow). The tip and the backthrust are material lines of
     the wedge: the tip advances S along the main fault and the backthrust
-    never cuts it; the roof flows parallel to the backthrust (Egan et al.,
-    1997), so a drawn backthrust keeps its whole shape. Both faults cut and
+    never cuts it. If the main fault bends behind the tip, the wedge folds
+    over the bend and carries the backthrust with it. The roof rises
+    vertically over a straight or folded backthrust, and flows parallel to a
+    curved one on an unbent main fault (Egan et al., 1997). Both faults cut and
     offset the layers. **Negative slip restores** (the same field run
     backward) and **Join cutoffs** welds the layers back across the main
     fault and the backthrust. Each stage updates the drawn main fault (its
@@ -581,8 +592,11 @@ With the Propagation tool the hanging wall flows parallel to each segment of
 the drawn trace (axial surfaces on the bisectors of the bends) and the
 Suppe & Medwedeff fold grows ahead of the tip with the dip of the segment the
 tip is on. The tip starts at the drawn end (editable: *Initial tip*, or drag
-its handle) and advances 2 × slip along the trace, straight beyond its end.
-If the drawn fault dips more than 30° anywhere the tip travels, the model
+its handle) and advances P/S × slip along the trace, P/S being the one of the
+dip under it, straight beyond the drawn end. On a planar ramp bed length and
+thickness are exact; on a fault with bends area is exact and the panel shows
+how much the bed length changes.
+If the drawn fault dips more than 55° anywhere the tip travels, the model
 reports the angle and where it occurs instead of drawing a wrong fold.
 
 ## Trishear on the selected fault
